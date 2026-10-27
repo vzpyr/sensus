@@ -1,0 +1,40 @@
+name: sensus
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dynamic_color: ^2.1.0
+  flutter_staggered_grid_view: ^0.7.0
+  material_color_utilities: ^0.13.0
+  uuid: ^4.6.0
+  cryptography: ^2.9.0
+  drift: ^2.35.3
+  drift_flutter: ^0.3.1
+  package_info_plus: ^10.2.2
+  share_plus: ^13.3.1
+  image_picker: ^1.2.4
+  file_picker: ^13.3.0
+  record: ^7.1.2
+  audioplayers: ^6.8.1
+  pasteboard: ^0.6.0
+  uri_content: ^4.0.1
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icons/
+
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.17.1
+  drift_dev: ^2.35.2

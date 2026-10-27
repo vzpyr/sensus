@@ -1,0 +1,76 @@
+enum AttachmentType { drawing, audio, media, file }
+
+class NoteAttachment {
+  final String id;
+  final AttachmentType type;
+  final String name;
+  final String data;
+  final int? sizeBytes;
+  final int? durationMs;
+
+  const NoteAttachment({
+    required this.id,
+    required this.type,
+    required this.name,
+    required this.data,
+    this.sizeBytes,
+    this.durationMs,
+  });
+
+  NoteAttachment copyWith({
+    String? id,
+    AttachmentType? type,
+    String? name,
+    String? data,
+    int? sizeBytes,
+    int? durationMs,
+  }) {
+    return NoteAttachment(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      name: name ?? this.name,
+      data: data ?? this.data,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      durationMs: durationMs ?? this.durationMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type.name,
+    'name': name,
+    'data': data,
+    'sizeBytes': sizeBytes,
+    'durationMs': durationMs,
+  };
+
+  factory NoteAttachment.fromJson(Map<String, dynamic> json) {
+    final typeName = json['type'] as String? ?? 'file';
+    final type = AttachmentType.values.firstWhere(
+      (e) => e.name == typeName,
+      orElse: () => AttachmentType.file,
+    );
+    return NoteAttachment(
+      id: json['id'] as String? ?? '',
+      type: type,
+      name: json['name'] as String? ?? '',
+      data: json['data'] as String? ?? '',
+      sizeBytes: json['sizeBytes'] as int?,
+      durationMs: json['durationMs'] as int?,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NoteAttachment &&
+          id == other.id &&
+          type == other.type &&
+          name == other.name &&
+          data == other.data &&
+          sizeBytes == other.sizeBytes &&
+          durationMs == other.durationMs;
+
+  @override
+  int get hashCode => Object.hash(id, type, name, data, sizeBytes, durationMs);
+}
