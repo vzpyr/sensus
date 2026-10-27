@@ -292,7 +292,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.only(left: 12, right: 4),
         child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) {
@@ -351,18 +351,6 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                     ),
                   ),
                 ),
-                if (matchText.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      matchText,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ],
                 IconButton(
                   icon: const Icon(Icons.keyboard_arrow_up_rounded),
                   tooltip: 'Previous match',
@@ -375,6 +363,18 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   tooltip: 'Next match',
                   onPressed: hasMatches ? widget.controller.nextMatch : null,
                 ),
+                if (matchText.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(
+                      matchText,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   tooltip: 'Close search',

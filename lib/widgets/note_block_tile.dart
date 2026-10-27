@@ -11,7 +11,7 @@ import '../models/note_table.dart';
 import '../theme/sensus_icons.dart';
 import 'editor_content_width.dart';
 import 'note_attachment_card.dart';
-import 'note_audio_recorder_card.dart';
+import 'note_audio_card.dart';
 import 'note_checklist_view.dart';
 import 'note_drawing_canvas.dart';
 import 'note_table_view.dart';
@@ -123,8 +123,8 @@ class NoteBlockTile extends StatelessWidget {
       case NoteBlockType.attachment:
         final attachment = block.attachment;
         if (attachment == null) return const SizedBox.shrink();
-        if (attachment.type == AttachmentType.audio) {
-          return NoteAudioRecorderCard(
+        if (attachment.type == AttachmentType.audio || attachment.isAudio) {
+          return NoteAudioCard(
             attachment: attachment,
             onUpdated: (updated) =>
                 onBlockChanged(block.copyWith(attachment: updated)),

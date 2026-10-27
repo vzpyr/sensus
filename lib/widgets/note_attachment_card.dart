@@ -6,6 +6,8 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 import '../models/note_attachment.dart';
 import '../theme/sensus_icons.dart';
 import '../theme/sensus_shapes.dart';
+import '../utils/media_utils.dart';
+import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
 
 class NoteAttachmentCard extends StatelessWidget {
@@ -19,14 +21,6 @@ class NoteAttachmentCard extends StatelessWidget {
     required this.onDeleted,
     this.showDeleteAction = true,
   });
-
-  String _formatFileSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
 
   Future<void> _shareFile(BuildContext context) async {
     if (attachment.data.isEmpty) return;
@@ -57,8 +51,17 @@ class NoteAttachmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    if (attachment.type == AttachmentType.drawing ||
-        attachment.type == AttachmentType.media) {
+    // If audio, render using the standardized audio card
+    if (attachment.isAudio) {
+      return NoteAudioCard(
+        attachment: attachment,
+        onDeleted: onDeleted,
+        showDeleteAction: showDeleteAction,
+      );
+    }
+
+    // Supported images and drawings render as image cards
+    if (attachment.isImage) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4.0),
         child: Card.outlined(
@@ -113,6 +116,8 @@ class NoteAttachmentCard extends StatelessWidget {
       );
     }
 
+    // Remaining files render as file cards
+    final fileIcon = fileIconForName(attachment.name);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Card.outlined(
@@ -123,7 +128,7 @@ class NoteAttachmentCard extends StatelessWidget {
           leading: CircleAvatar(
             backgroundColor: theme.colorScheme.primaryContainer,
             child: Icon(
-              Icons.attach_file_rounded,
+              fileIcon,
               color: theme.colorScheme.onPrimaryContainer,
               size: SensusIconSizes.standard,
             ),
@@ -134,12 +139,23 @@ class NoteAttachmentCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           subtitle: attachment.sizeBytes != null
-              ? Text(_formatFileSize(attachment.sizeBytes!))
+              ? Text(formatFileSize(attachment.sizeBytes!))
               : null,
-          trailing: IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: 'Export file',
-            onPressed: () => _shareFile(context),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: const Icon(Icons.download_rounded),
+                tooltip: 'Export file',
+                onPressed: () => _shareFile(context),
+              ),
+              if (showDeleteAction)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  tooltip: 'Remove',
+                  onPressed: onDeleted,
+                ),
+            ],
           ),
         ),
       ),

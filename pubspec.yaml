@@ -2,6 +2,15 @@ name: sensus
 publish_to: 'none'
 version: 1.0.0+1
 
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+  fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/GoogleSansFlex.ttf
+
 environment:
   sdk: ^3.13.7
 
@@ -23,16 +32,8 @@ dependencies:
   audioplayers: ^6.8.1
   pasteboard: ^0.6.0
   uri_content: ^4.0.1
-flutter:
-  uses-material-design: true
+  archive: ^4.5.2
 
-  assets:
-    - assets/icons/
-
-  fonts:
-    - family: Google Sans
-      fonts:
-        - asset: assets/fonts/GoogleSansFlex.ttf
 dev_dependencies:
   flutter_test:
     sdk: flutter

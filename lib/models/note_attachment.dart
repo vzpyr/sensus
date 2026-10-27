@@ -1,3 +1,5 @@
+import '../utils/media_utils.dart';
+
 enum AttachmentType { drawing, audio, media, file }
 
 class NoteAttachment {
@@ -16,6 +18,31 @@ class NoteAttachment {
     this.sizeBytes,
     this.durationMs,
   });
+
+  String get mimeType {
+    if (data.startsWith('data:')) {
+      final semicolon = data.indexOf(';');
+      if (semicolon > 5) {
+        return data.substring(5, semicolon).toLowerCase();
+      }
+    }
+    return detectMimeType(name: name);
+  }
+
+  bool get isDrawing => type == AttachmentType.drawing;
+
+  bool get isAudio {
+    if (type == AttachmentType.audio) return true;
+    return isAudioMedia(name: name, mimeType: mimeType, data: data);
+  }
+
+  bool get isImage {
+    if (isAudio) return false;
+    if (type == AttachmentType.drawing) return true;
+    return isImageMedia(name: name, mimeType: mimeType, data: data);
+  }
+
+  bool get isFile => !isAudio && !isImage && !isDrawing;
 
   NoteAttachment copyWith({
     String? id,

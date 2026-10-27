@@ -1,11 +1,9 @@
-import 'dart:convert';
 import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:uuid/uuid.dart';
 
@@ -25,8 +23,7 @@ import '../services/clipboard_paste_service.dart';
 import '../theme/sensus_shapes.dart';
 import '../utils/attachment_builder.dart';
 import '../utils/clipboard_paste_platform.dart';
-import '../utils/export_filename_formatter.dart';
-import '../utils/image_utils.dart';
+import '../utils/note_exporter.dart';
 import '../widgets/editor_content_width.dart';
 import '../widgets/editor_format_bar.dart';
 import '../widgets/note_add_bottom_sheet.dart';
@@ -177,7 +174,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     switch (result) {
       case ClipboardPasteAttachments(:final attachments):
-        _insertAttachments(attachments, anchorId: block.id);
+        await _insertAttachments(attachments, anchorId: block.id);
       case ClipboardPasteText(:final text):
         _pasteTextIntoBlock(block, text);
       case ClipboardPasteEmpty():
@@ -185,19 +182,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  void _insertAttachments(
+  Future<void> _insertAttachments(
     List<PastedAttachment> attachments, {
     String? anchorId,
-  }) {
+  }) async {
     var anchor = anchorId;
     for (final pasted in attachments) {
-      final block = pasted.isImage
-          ? buildImageBlock(
-              name: pasted.name,
-              bytes: pasted.bytes,
-              mimeType: pasted.mimeType,
-            )
-          : buildFileBlock(name: pasted.name, bytes: pasted.bytes);
+      final block = await buildMediaBlock(
+        name: pasted.name,
+        bytes: pasted.bytes,
+        mimeType: pasted.mimeType,
+      );
       _insertBlock(block, anchorId: anchor);
       anchor = block.id;
     }
@@ -211,7 +206,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final prepared = await PastedAttachment.fromKeyboardContent(content)
         .preparedForStorage();
     if (!mounted) return;
-    _insertAttachments([prepared], anchorId: block.id);
+    await _insertAttachments([prepared], anchorId: block.id);
   }
 
   ContentInsertionConfiguration _contentInsertionConfiguration(
@@ -233,7 +228,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final firstText = _blocks
         .where((b) => b.type == NoteBlockType.text)
         .firstOrNull;
-    _insertAttachments([prepared], anchorId: firstText?.id);
+    await _insertAttachments([prepared], anchorId: firstText?.id);
   }
 
   void _pasteTextIntoBlock(NoteBlock block, String text) {
@@ -642,12 +637,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _exportNote() async {
     _syncTextControllersToBlocks();
     final title = _titleController.text.trim();
-    final content = _blocks
-        .where((b) => b.type == NoteBlockType.text && b.text.isNotEmpty)
-        .map((b) => b.text)
-        .join('\n\n');
 
-    if (title.isEmpty && content.isEmpty) {
+    final hasContent = title.isNotEmpty ||
+        _blocks.any((b) {
+          if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
+          if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
+          if (b.type == NoteBlockType.table) return b.table != null;
+          if (b.type == NoteBlockType.drawing) {
+            return b.drawing != null && b.drawing!.strokes.isNotEmpty;
+          }
+          if (b.type == NoteBlockType.attachment) {
+            return b.attachment != null && b.attachment!.data.isNotEmpty;
+          }
+          return false;
+        });
+
+    if (!hasContent) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Cannot export empty note')),
@@ -658,29 +663,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     _saveCurrentNote();
 
-    final markdown = title.isNotEmpty
-        ? (content.isNotEmpty ? '# $title\n\n$content\n' : '# $title\n')
-        : '$content\n';
-
-    final fileName = ExportFilenameFormatter.formatNoteFilename(title);
-
-    final box = context.findRenderObject() as RenderBox?;
-    final origin = box != null
-        ? box.localToGlobal(Offset.zero) & box.size
-        : null;
-
-    final bytes = Uint8List.fromList(utf8.encode(markdown));
-    final file = XFile.fromData(
-      bytes,
-      mimeType: 'text/markdown',
-      name: fileName,
-    );
-
     try {
+      final payload = NoteExporter.exportNote(
+        title: title,
+        blocks: _blocks,
+        labels: _labels,
+      );
+
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
+
+      final file = payload.toXFile();
+
       await SharePlatform.instance.share(
         ShareParams(
           files: [file],
-          fileNameOverrides: [fileName],
+          fileNameOverrides: [payload.fileName],
           subject: title.isNotEmpty ? title : null,
           sharePositionOrigin: origin,
         ),
@@ -904,14 +904,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       case NoteAddOption.drawing:
         _addDrawing();
         break;
+      case NoteAddOption.media:
+        _addMediaAttachment();
+        break;
       case NoteAddOption.audio:
         _addAudioRecording();
-        break;
-      case NoteAddOption.image:
-        _addImageAttachment();
-        break;
-      case NoteAddOption.file:
-        _addFileAttachment();
         break;
     }
   }
@@ -959,7 +956,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         .where(
           (b) =>
               b.type == NoteBlockType.attachment &&
-              b.attachment?.type == AttachmentType.audio,
+              (b.attachment?.type == AttachmentType.audio ||
+                  (b.attachment?.isAudio ?? false)),
         )
         .length;
     _insertBlock(
@@ -976,31 +974,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  Future<void> _addImageAttachment() async {
-    try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (file == null) return;
-      final bytes = await prepareImageBytes(await file.readAsBytes());
-      _insertBlock(
-        buildImageBlock(
-          name: file.name,
-          bytes: bytes,
-          mimeType: imageMimeTypeFor(file),
-        ),
-      );
-    } catch (error) {
-      _showAttachmentError('image', error);
-    }
-  }
-
-  Future<void> _addFileAttachment() async {
+  Future<void> _addMediaAttachment() async {
     try {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      _insertBlock(buildFileBlock(name: file.name, bytes: bytes));
+      final block = await buildMediaBlock(
+        name: file.name,
+        bytes: bytes,
+      );
+      _insertBlock(block);
     } catch (error) {
-      _showAttachmentError('file', error);
+      _showAttachmentError('media', error);
     }
   }
 

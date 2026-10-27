@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/note.dart';
@@ -12,7 +11,6 @@ import '../screens/note_editor_screen.dart';
 import '../theme/sensus_icons.dart';
 import '../theme/sensus_shapes.dart';
 import '../utils/attachment_builder.dart';
-import '../utils/image_utils.dart';
 import 'note_add_bottom_sheet.dart';
 
 class ExpandableFab extends StatefulWidget {
@@ -116,10 +114,8 @@ class ExpandableFabState extends State<ExpandableFab>
 
   void _handleOption(BuildContext context, NoteAddOption option) {
     switch (option) {
-      case NoteAddOption.image:
-        _pickAndCreateImageNote(context);
-      case NoteAddOption.file:
-        _pickAndCreateFileNote(context);
+      case NoteAddOption.media:
+        _pickAndCreateMediaNote(context);
       case NoteAddOption.checklist ||
           NoteAddOption.drawing ||
           NoteAddOption.audio ||
@@ -234,66 +230,35 @@ class ExpandableFabState extends State<ExpandableFab>
     }
   }
 
-  Future<void> _pickAndCreateImageNote(BuildContext context) async {
-    try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery);
-      if (file == null) return;
-      final bytes = await prepareImageBytes(await file.readAsBytes());
-      if (!context.mounted) return;
-      _openNoteWithOptions(
-        context,
-        initialNote: Note(
-          id: const Uuid().v4(),
-          title: '',
-          blocks: [
-            buildImageBlock(
-              name: file.name,
-              bytes: bytes,
-              mimeType: imageMimeTypeFor(file),
-            ),
-          ],
-        ),
-        key: _optionKeys[NoteAddOption.image]!,
-        child: _buildItemContent(
-          Theme.of(context),
-          Icons.image_outlined,
-          'Image',
-        ),
-      );
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not add image: $error')));
-      }
-    }
-  }
-
-  Future<void> _pickAndCreateFileNote(BuildContext context) async {
+  Future<void> _pickAndCreateMediaNote(BuildContext context) async {
     try {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
+      final block = await buildMediaBlock(
+        name: file.name,
+        bytes: bytes,
+      );
       if (!context.mounted) return;
       _openNoteWithOptions(
         context,
         initialNote: Note(
           id: const Uuid().v4(),
           title: '',
-          blocks: [buildFileBlock(name: file.name, bytes: bytes)],
+          blocks: [block],
         ),
-        key: _optionKeys[NoteAddOption.file]!,
+        key: _optionKeys[NoteAddOption.media]!,
         child: _buildItemContent(
           Theme.of(context),
-          Icons.attach_file_rounded,
-          'File',
+          Icons.perm_media_outlined,
+          'Media',
         ),
       );
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Could not add file: $error')));
+        ).showSnackBar(SnackBar(content: Text('Could not add media: $error')));
       }
     }
   }

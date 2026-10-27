@@ -6,6 +6,18 @@ import 'package:uuid/uuid.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 
+export 'media_utils.dart'
+    show
+        buildMediaBlock,
+        buildAudioBlock,
+        isAudioMedia,
+        isImageMedia,
+        isFileMedia,
+        detectMimeType,
+        formatFileSize,
+        formatDuration,
+        fileIconForName;
+
 const _uuid = Uuid();
 
 NoteBlock buildAttachmentBlock({
@@ -40,11 +52,15 @@ NoteBlock buildImageBlock({
   );
 }
 
-NoteBlock buildFileBlock({required String name, required Uint8List bytes}) {
+NoteBlock buildFileBlock({
+  required String name,
+  required Uint8List bytes,
+  String mimeType = 'application/octet-stream',
+}) {
   return buildAttachmentBlock(
     type: AttachmentType.file,
     name: name,
     bytes: bytes,
-    mimeType: 'application/octet-stream',
+    mimeType: mimeType,
   );
 }

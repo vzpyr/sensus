@@ -66,13 +66,14 @@ class NoteImageAttachment extends StatelessWidget {
       if (bytes == null) {
         return errorPlaceholder;
       }
+      final isGif = imageUrl.startsWith('data:image/gif');
       return Image.memory(
         bytes,
         fit: fit,
         width: width,
         height: height,
-        cacheWidth: cacheWidth,
-        cacheHeight: cacheHeight,
+        cacheWidth: isGif ? null : cacheWidth,
+        cacheHeight: isGif ? null : cacheHeight,
         gaplessPlayback: true,
         errorBuilder: (_, __, ___) => errorPlaceholder,
       );

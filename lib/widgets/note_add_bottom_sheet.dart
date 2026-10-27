@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 enum NoteAddOption {
   checklist(label: 'Checklist', icon: Icons.check_box_outlined),
   drawing(label: 'Drawing', icon: Icons.brush_outlined),
-  file(label: 'File', icon: Icons.attach_file_rounded),
-  image(label: 'Image', icon: Icons.image_outlined),
+  media(label: 'Media', icon: Icons.perm_media_outlined),
   audio(label: 'Recording', icon: Icons.mic_none_outlined),
   table(label: 'Table', icon: Icons.table_chart_outlined);
 

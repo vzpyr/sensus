@@ -32,11 +32,19 @@ class ExportFilenameFormatter {
     return '$y-$m-$d-$h$min$s';
   }
 
-  static String formatNoteFilename(String title, [DateTime? timestamp]) {
+  static String formatNoteBaseName(String title, [DateTime? timestamp]) {
     final slug = sluggify(title);
     if (slug.isNotEmpty) {
-      return '$slug.md';
+      return slug;
     }
-    return '${formatTimestamp(timestamp)}.md';
+    return formatTimestamp(timestamp);
+  }
+
+  static String formatNoteFilename(String title, [DateTime? timestamp]) {
+    return '${formatNoteBaseName(title, timestamp)}.md';
+  }
+
+  static String formatZipFilename(String title, [DateTime? timestamp]) {
+    return '${formatNoteBaseName(title, timestamp)}.zip';
   }
 }

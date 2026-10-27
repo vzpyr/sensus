@@ -40,7 +40,7 @@ class NoteCard extends StatelessWidget {
         .where(
           (a) =>
               a.type == AttachmentType.drawing ||
-              a.type == AttachmentType.media,
+              a.isImage,
         )
         .firstOrNull;
     final bannerImage = hasDirectImage ? note.imageUrl : mediaAttachment?.data;
@@ -203,8 +203,9 @@ class NoteCard extends StatelessWidget {
                           if (note.tables.isNotEmpty ||
                               note.attachments.any(
                                 (a) =>
-                                    a.type == AttachmentType.audio ||
-                                    a.type == AttachmentType.file,
+                                    a.isAudio ||
+                                    (!a.isImage &&
+                                        a.type != AttachmentType.drawing),
                               )) ...[
                             const SizedBox(height: 8),
                             Wrap(
@@ -232,22 +233,24 @@ class NoteCard extends StatelessWidget {
                                 ...note.attachments
                                     .where(
                                       (a) =>
-                                          a.type == AttachmentType.audio ||
-                                          a.type == AttachmentType.file,
+                                          a.isAudio ||
+                                          (!a.isImage &&
+                                              a.type !=
+                                                  AttachmentType.drawing),
                                     )
                                     .map(
                                       (a) => Chip(
                                         visualDensity: VisualDensity.compact,
                                         avatar: Icon(
-                                          a.type == AttachmentType.audio
-                                              ? Icons.mic_rounded
+                                          a.isAudio
+                                              ? Icons.graphic_eq_rounded
                                               : Icons.attach_file_rounded,
                                           size: SensusIconSizes.inline,
                                         ),
                                         label: Text(
                                           a.name.isNotEmpty
                                               ? a.name
-                                              : (a.type == AttachmentType.audio
+                                              : (a.isAudio
                                                     ? 'Audio'
                                                     : 'File'),
                                           style: theme.textTheme.labelSmall,

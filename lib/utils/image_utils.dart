@@ -8,6 +8,15 @@ const storageImageMaxDimension = 1280;
 Future<Uint8List> prepareImageBytes(Uint8List source) async {
   if (source.isEmpty) return source;
 
+  // Preserve animated GIFs as-is without flattening to static PNG frames
+  if (source.length >= 4 &&
+      source[0] == 0x47 &&
+      source[1] == 0x49 &&
+      source[2] == 0x46 &&
+      source[3] == 0x38) {
+    return source;
+  }
+
   ui.ImmutableBuffer? buffer;
   ui.ImageDescriptor? descriptor;
   ui.Codec? codec;
