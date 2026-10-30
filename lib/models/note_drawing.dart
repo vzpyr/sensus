@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../theme/sensus_tokens.dart';
+
 class NoteDrawingStroke {
   final List<double> points;
   final int colorValue;
@@ -34,7 +36,7 @@ class NoteDrawingStroke {
     return NoteDrawingStroke(
       points: rawPoints.map((p) => (p as num).toDouble()).toList(),
       colorValue: json['colorValue'] as int? ?? 0xFF000000,
-      strokeWidth: (json['strokeWidth'] as num?)?.toDouble() ?? 3.0,
+      strokeWidth: (json["strokeWidth"] as num?)?.toDouble() ?? SensusStroke.heavy,
     );
   }
 

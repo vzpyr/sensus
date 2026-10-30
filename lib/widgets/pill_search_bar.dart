@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/sensus_tokens.dart';
 
 final ValueNotifier<Object?> _noController = ValueNotifier<Object?>(null);
 
@@ -30,7 +31,7 @@ class PillSearchBar extends StatelessWidget {
       hintText: hintText,
       leading: IconButton(
         icon: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: SensusMotion.moderate,
           switchInCurve: Curves.fastOutSlowIn,
           switchOutCurve: Curves.fastOutSlowIn,
           transitionBuilder: (child, animation) {
@@ -56,17 +57,17 @@ class PillSearchBar extends StatelessWidget {
                 controller != null &&
                 controller!.text.isNotEmpty;
             return AnimatedScale(
-              scale: showClear ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 180),
+              scale: showClear ? SensusOpacity.opaque : SensusOpacity.transparent,
+              duration: SensusMotion.fast,
               curve: Curves.fastOutSlowIn,
               child: AnimatedOpacity(
-                opacity: showClear ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 180),
+                opacity: showClear ? SensusOpacity.opaque : SensusOpacity.transparent,
+                duration: SensusMotion.fast,
                 curve: Curves.fastOutSlowIn,
                 child: IgnorePointer(
                   ignoring: !showClear,
                   child: IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
                     onPressed: () {
                       controller?.clear();
                       onChanged?.call('');

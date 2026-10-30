@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import 'image_utils.dart';
+import '../theme/sensus_tokens.dart';
 
 const _uuid = Uuid();
 
@@ -344,15 +345,15 @@ IconData fileIconForName(String name) {
 }
 
 String formatFileSize(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) {
-    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  if (bytes < SensusMetrics.kilobyte) return '$bytes B';
+  if (bytes < SensusMetrics.kilobyte * SensusMetrics.kilobyte) {
+    return '${(bytes / SensusMetrics.kilobyte).toStringAsFixed(1)} KB';
   }
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  return '${(bytes / (SensusMetrics.kilobyte * SensusMetrics.kilobyte)).toStringAsFixed(1)} MB';
 }
 
 String formatDuration(int seconds) {
-  final m = seconds ~/ 60;
-  final s = seconds % 60;
+  final m = seconds ~/ SensusMetrics.secondsPerMinute;
+  final s = seconds % SensusMetrics.secondsPerMinute;
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }

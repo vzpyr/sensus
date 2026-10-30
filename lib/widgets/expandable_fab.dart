@@ -8,10 +8,9 @@ import '../models/note.dart';
 import '../navigation/dual_origin_page_route.dart';
 import '../repositories/notes_repository.dart';
 import '../screens/note_editor_screen.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_shapes.dart';
 import '../utils/attachment_builder.dart';
 import 'note_add_bottom_sheet.dart';
+import '../theme/sensus_tokens.dart';
 
 class ExpandableFab extends StatefulWidget {
   final NotesRepository repository;
@@ -44,8 +43,8 @@ class ExpandableFabState extends State<ExpandableFab>
     super.initState();
     _controller = AnimationController(
       value: 0.0,
-      duration: const Duration(milliseconds: 250),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: SensusMotion.moderate,
+      reverseDuration: SensusMotion.standard,
       vsync: this,
     );
     _expandAnimation = CurvedAnimation(
@@ -90,7 +89,7 @@ class ExpandableFabState extends State<ExpandableFab>
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -99,7 +98,7 @@ class ExpandableFabState extends State<ExpandableFab>
               color: theme.colorScheme.onSurfaceVariant,
               size: SensusIconSizes.standard,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: SensusSpacing.sm),
             Text(
               label,
               style: theme.textTheme.labelLarge?.copyWith(
@@ -141,11 +140,11 @@ class ExpandableFabState extends State<ExpandableFab>
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+      padding: const EdgeInsets.only(bottom: SensusSpacing.md),
       child: FloatingActionButton.extended(
         heroTag: null,
         key: key,
-        elevation: kFloatingActionButtonElevation,
+        elevation: SensusElevation.low,
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
         foregroundColor: theme.colorScheme.onSurfaceVariant,
         icon: Icon(icon, size: SensusIconSizes.standard),
@@ -204,7 +203,7 @@ class ExpandableFabState extends State<ExpandableFab>
           startColor: buttonColor,
           startClosedChild: Material(
             color: buttonColor,
-            shape: RoundedRectangleBorder(
+            shape: const RoundedRectangleBorder(
               borderRadius: SensusShapes.cardRadius,
             ),
             child: child,
@@ -278,7 +277,7 @@ class ExpandableFabState extends State<ExpandableFab>
               child: Opacity(
                 opacity: _expandAnimation.value,
                 child: Transform.translate(
-                  offset: Offset(0, 16 * (1 - _expandAnimation.value)),
+                  offset: Offset(0, SensusSpacing.lg * (1 - _expandAnimation.value)),
                   child: child,
                 ),
               ),

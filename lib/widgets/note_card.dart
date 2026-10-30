@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_metrics.dart';
 
 import '../models/note.dart';
 import '../models/note_attachment.dart';
 import '../models/note_color_presets.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_layout.dart';
-import '../theme/sensus_shapes.dart';
 import '../utils/markdown_formatter.dart';
 import 'note_drawing_canvas.dart';
 import 'note_image_attachment.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteCard extends StatelessWidget {
   final Note note;
@@ -54,15 +51,15 @@ class NoteCard extends StatelessWidget {
         noteColor ??
         (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow);
     final selectedColor = theme.colorScheme.primaryContainer.withValues(
-      alpha: 0.35,
+      alpha: SensusOpacity.mediumLight,
     );
     final defaultBorderColor = theme.colorScheme.outlineVariant.withValues(
-      alpha: 0.5,
+      alpha: SensusOpacity.half,
     );
     final selectedBorderColor = theme.colorScheme.primary;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
+      duration: SensusMotion.standard,
       curve: Curves.fastOutSlowIn,
       decoration: BoxDecoration(
         color: isSelected ? selectedColor : defaultColor,
@@ -72,7 +69,7 @@ class NoteCard extends StatelessWidget {
         borderRadius: SensusShapes.cardRadius,
         border: Border.all(
           color: isSelected ? selectedBorderColor : defaultBorderColor,
-          width: isSelected ? 2.0 : 1.0,
+          width: isSelected ? SensusStroke.medium : SensusStroke.thin,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -95,10 +92,10 @@ class NoteCard extends StatelessWidget {
                         imageUrl: bannerImage,
                         fit: BoxFit.fitWidth,
                         width: double.infinity,
-                        cacheWidth: 600,
+                        cacheWidth: SensusMetrics.imageCacheWidth,
                       ),
                     Padding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding: const EdgeInsets.all(SensusSpacing.lg),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -107,8 +104,8 @@ class NoteCard extends StatelessWidget {
                             Padding(
                               padding: EdgeInsets.only(
                                 right:
-                                    (isSelectionMode ? 24.0 : 0.0) +
-                                    (hasLabels ? 48.0 : 0.0),
+                                    (isSelectionMode ? SensusSpacing.xxl : 0.0) +
+                                    (hasLabels ? SensusSpacing.huge : 0.0),
                               ),
                               child: Text(
                                 note.title,
@@ -119,14 +116,14 @@ class NoteCard extends StatelessWidget {
                             ),
                           if (hasTitle &&
                               (hasContent || note.checklist.isNotEmpty))
-                            const SizedBox(height: 8),
+                            const SizedBox(height: SensusSpacing.sm),
                           if (note.checklist.isNotEmpty) ...[
                             ...note.checklist
                                 .take(4)
                                 .map(
                                   (item) => Padding(
                                     padding: const EdgeInsets.symmetric(
-                                      vertical: 2.0,
+                                      vertical: SensusSpacing.xxs,
                                     ),
                                     child: Row(
                                       children: [
@@ -140,7 +137,7 @@ class NoteCard extends StatelessWidget {
                                               ? theme.colorScheme.primary
                                               : theme.colorScheme.outline,
                                         ),
-                                        const SizedBox(width: 8),
+                                        const SizedBox(width: SensusSpacing.sm),
                                         Expanded(
                                           child: Text(
                                             item.text.isEmpty
@@ -170,7 +167,7 @@ class NoteCard extends StatelessWidget {
                                 ),
                             if (note.checklist.length > 4)
                               Padding(
-                                padding: const EdgeInsets.only(top: 2.0),
+                                padding: const EdgeInsets.only(top: SensusSpacing.xxs),
                                 child: Text(
                                   '+ ${note.checklist.length - 4} more',
                                   style: theme.textTheme.labelSmall?.copyWith(
@@ -178,7 +175,7 @@ class NoteCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (hasContent) const SizedBox(height: 8),
+                            if (hasContent) const SizedBox(height: SensusSpacing.sm),
                           ],
                           if (hasContent)
                             Text.rich(
@@ -194,7 +191,7 @@ class NoteCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ),
                           if (note.drawings.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: SensusSpacing.sm),
                             DrawingPreviewWidget(
                               drawing: note.drawings.first,
                               maxHeight: SensusLayout.drawingPreviewHeight,
@@ -207,10 +204,10 @@ class NoteCard extends StatelessWidget {
                                     (!a.isImage &&
                                         a.type != AttachmentType.drawing),
                               )) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: SensusSpacing.sm),
                             Wrap(
-                              spacing: 8,
-                              runSpacing: 4,
+                              spacing: SensusSpacing.sm,
+                              runSpacing: SensusSpacing.xs,
                               children: [
                                 if (note.tables.isNotEmpty)
                                   Chip(
@@ -227,7 +224,7 @@ class NoteCard extends StatelessWidget {
                                     ),
                                     padding: EdgeInsets.zero,
                                     labelPadding: const EdgeInsets.only(
-                                      right: 6,
+                                      right: SensusSpacing.sm,
                                     ),
                                   ),
                                 ...note.attachments
@@ -257,7 +254,7 @@ class NoteCard extends StatelessWidget {
                                         ),
                                         padding: EdgeInsets.zero,
                                         labelPadding: const EdgeInsets.only(
-                                          right: 6,
+                                          right: SensusSpacing.sm,
                                         ),
                                       ),
                                     ),
@@ -284,48 +281,39 @@ class NoteCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasLabels || isSelectionMode)
+              if (hasLabels)
                 Positioned(
-                  top: 8,
-                  right: 8,
-                  left: 8,
-                  child: Row(
-                    children: [
-                      if (isSelectionMode)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ExcludeSemantics(
-                            child: IgnorePointer(
-                              child: Checkbox(
-                                value: isSelected,
-                                onChanged: (_) {},
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (hasLabels)
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(
-                                maxWidth: SensusLayout.bannerMaxWidth,
-                              ),
-                              child: Badge(
-                                backgroundColor:
-                                    theme.colorScheme.secondaryContainer,
-                                textColor:
-                                    theme.colorScheme.onSecondaryContainer,
-                                label: Text(
-                                  note.labels.join(', '),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                  top: SensusSpacing.sm,
+                  left: SensusSpacing.sm,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: SensusLayout.bannerMaxWidth,
+                    ),
+                    child: Badge(
+                      backgroundColor: theme.colorScheme.secondaryContainer,
+                      textColor: theme.colorScheme.onSecondaryContainer,
+                      label: Text(
+                        note.labels.join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+              if (isSelectionMode)
+                Positioned(
+                  top: SensusSpacing.sm,
+                  right: SensusSpacing.sm,
+                  child: ExcludeSemantics(
+                    child: IgnorePointer(
+                      child: Checkbox(
+                        value: isSelected,
+                        onChanged: (_) {},
+                        visualDensity: VisualDensity.compact,
+                        materialTapTargetSize:
+                            MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
                   ),
                 ),
             ],

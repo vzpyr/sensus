@@ -2,19 +2,18 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_metrics.dart';
 
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_drawing.dart';
 import '../models/note_table.dart';
-import '../theme/sensus_icons.dart';
 import 'editor_content_width.dart';
 import 'note_attachment_card.dart';
 import 'note_audio_card.dart';
 import 'note_checklist_view.dart';
 import 'note_drawing_canvas.dart';
 import 'note_table_view.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteBlockTile extends StatelessWidget {
   final NoteBlock block;
@@ -70,7 +69,7 @@ class NoteBlockTile extends StatelessWidget {
             hintText: isOnlyBlock && !hasBackgroundImage ? 'Note' : null,
             hintStyle: theme.textTheme.bodyLarge?.copyWith(
               height: SensusMetrics.noteLineHeight,
-              color: theme.colorScheme.outline.withValues(alpha: 0.6),
+              color: theme.colorScheme.outline.withValues(alpha: SensusOpacity.high),
             ),
             border: InputBorder.none,
             contentPadding: EdgeInsets.zero,
@@ -142,7 +141,7 @@ class NoteBlockTile extends StatelessWidget {
 
   Widget _buildTrailingControls(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 4.0, left: 4.0),
+      padding: const EdgeInsets.only(top: SensusSpacing.xs, left: SensusSpacing.xs),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -194,21 +193,21 @@ class NoteBlockTile extends StatelessWidget {
 
     if (block.type == NoteBlockType.text) {
       final effectiveViewportHeight =
-          viewportHeight ?? MediaQuery.sizeOf(context).height * 0.7;
+          viewportHeight ?? MediaQuery.sizeOf(context).height * SensusLayout.viewportHeightFactor;
       final minHeight = index == blockCount - 1
-          ? math.max(effectiveViewportHeight - 140.0, 300.0)
+          ? math.max(effectiveViewportHeight - SensusMetrics.imagePreviewHeight, SensusLayout.minTextBlockHeight)
           : 0.0;
       return Container(
         key: tileKey,
         constraints: BoxConstraints(minHeight: minHeight),
-        padding: const EdgeInsets.symmetric(horizontal: 2.0),
+        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxs),
         child: content,
       );
     }
 
     return Container(
       key: tileKey,
-      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      margin: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

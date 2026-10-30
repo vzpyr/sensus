@@ -3,11 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_metrics.dart';
 
 import '../models/note_drawing.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_shapes.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteDrawingCanvas extends StatefulWidget {
   final NoteDrawing drawing;
@@ -29,7 +27,7 @@ class NoteDrawingCanvas extends StatefulWidget {
 
 class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
   int _selectedColorValue = 0xFF000000;
-  double _selectedStrokeWidth = 3.0;
+  double _selectedStrokeWidth = SensusStroke.heavy;
   double _canvasWidth = 1.0;
   List<double>? _currentStrokePoints;
 
@@ -94,7 +92,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
         });
       },
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
+        margin: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
         width: SensusMetrics.canvasSwatchSize,
         height: SensusMetrics.canvasSwatchSize,
         decoration: BoxDecoration(
@@ -130,7 +128,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
       child: Card.outlined(
         color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
@@ -138,7 +136,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12.0, 6.0, 8.0, 6.0),
+              padding: const EdgeInsets.fromLTRB(SensusSpacing.md, SensusSpacing.sm, SensusSpacing.sm, SensusSpacing.sm),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -149,7 +147,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                         size: SensusIconSizes.compact,
                         color: theme.colorScheme.primary,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: SensusSpacing.sm),
                       Text(
                         'Drawing',
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -205,14 +203,14 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                 ],
               ),
             ),
-            const Divider(height: 1),
+            const Divider(height: SensusSpacing.hairline),
             LayoutBuilder(
               builder: (context, constraints) {
                 final canvasWidth = constraints.maxWidth;
                 return AspectRatio(
                   aspectRatio: 1,
                   child: ColoredBox(
-                    color: theme.colorScheme.surface,
+                    color: Colors.white,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onPanStart: (details) =>
@@ -242,7 +240,7 @@ class DrawingPreviewWidget extends StatelessWidget {
   const DrawingPreviewWidget({
     super.key,
     required this.drawing,
-    this.maxHeight = 120.0,
+    this.maxHeight = SensusMetrics.imageAttachmentHeight,
   });
 
   @override
@@ -251,8 +249,8 @@ class DrawingPreviewWidget extends StatelessWidget {
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+      decoration: const BoxDecoration(
+        color: Colors.white,
         borderRadius: SensusShapes.cardRadius,
       ),
       clipBehavior: Clip.antiAlias,
@@ -276,6 +274,8 @@ class _DrawingCanvasPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (strokes.isEmpty || size.isEmpty) return;
+
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
 
     var scale = size.width;
 

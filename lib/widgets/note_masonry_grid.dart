@@ -8,6 +8,7 @@ import '../navigation/note_card_registry.dart';
 import '../repositories/notes_repository.dart';
 import '../screens/note_editor_screen.dart';
 import 'note_card.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteMasonryGrid extends StatelessWidget {
   final List<Note> notes;
@@ -22,7 +23,7 @@ class NoteMasonryGrid extends StatelessWidget {
     super.key,
     required this.notes,
     required this.repository,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    this.padding = const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.sm),
     this.selectedNoteIds = const {},
     this.isSelectionMode = false,
     this.onToggleSelect,
@@ -111,8 +112,8 @@ class NoteMasonryGrid extends StatelessWidget {
                 padding: resolvedPadding,
                 sliver: SliverMasonryGrid.count(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
+                  mainAxisSpacing: SensusSpacing.md,
+                  crossAxisSpacing: SensusSpacing.md,
                   childCount: notes.length,
                   itemBuilder: (context, index) =>
                       _buildCard(context, notes[index]),
@@ -129,7 +130,7 @@ class NoteMasonryGrid extends StatelessWidget {
                 resolvedPadding.left,
                 resolvedPadding.top,
                 resolvedPadding.right,
-                8,
+                SensusSpacing.sm,
               ),
               sliver: SliverToBoxAdapter(
                 child: Text(
@@ -150,8 +151,8 @@ class NoteMasonryGrid extends StatelessWidget {
               ),
               sliver: SliverMasonryGrid.count(
                 crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
+                mainAxisSpacing: SensusSpacing.md,
+                crossAxisSpacing: SensusSpacing.md,
                 childCount: pinnedNotes.length,
                 itemBuilder: (context, index) =>
                     _buildCard(context, pinnedNotes[index]),
@@ -161,9 +162,9 @@ class NoteMasonryGrid extends StatelessWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   resolvedPadding.left,
-                  16,
+                  SensusSpacing.lg,
                   resolvedPadding.right,
-                  8,
+                  SensusSpacing.sm,
                 ),
                 sliver: SliverToBoxAdapter(
                   child: Text(
@@ -184,8 +185,8 @@ class NoteMasonryGrid extends StatelessWidget {
                 ),
                 sliver: SliverMasonryGrid.count(
                   crossAxisCount: 2,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
+                  mainAxisSpacing: SensusSpacing.md,
+                  crossAxisSpacing: SensusSpacing.md,
                   childCount: unpinnedNotes.length,
                   itemBuilder: (context, index) =>
                       _buildCard(context, unpinnedNotes[index]),

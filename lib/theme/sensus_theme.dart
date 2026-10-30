@@ -3,10 +3,11 @@ import 'package:flutter/material.dart' as f;
 import 'sensus_icons.dart';
 import 'sensus_shapes.dart';
 
+
 class SensusTheme {
   static const String fontFamily = 'Google Sans';
 
-  static final f.ColorScheme lightMonochrome = f.ColorScheme(
+  static const f.ColorScheme lightMonochrome = f.ColorScheme(
     brightness: f.Brightness.light,
     primary: const f.Color(0xFF1F1F1F),
     onPrimary: const f.Color(0xFFFFFFFF),
@@ -41,7 +42,7 @@ class SensusTheme {
     inversePrimary: const f.Color(0xFFC7C7C7),
   );
 
-  static final f.ColorScheme darkMonochrome = f.ColorScheme(
+  static const f.ColorScheme darkMonochrome = f.ColorScheme(
     brightness: f.Brightness.dark,
     primary: const f.Color(0xFFE3E3E3),
     onPrimary: const f.Color(0xFF1F1F1F),

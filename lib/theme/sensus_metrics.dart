@@ -16,4 +16,13 @@ abstract final class SensusMetrics {
   static const double dragProxyScale = 1.02;
   static const double noteLineHeight = 1.5;
   static const double previewLineHeight = 1.4;
+  static const double imageAttachmentHeight = 120;
+  static const double searchBarHeight = 56;
+  static const int imageCacheWidth = 600;
+  static const int attachmentCacheWidth = 800;
+  static const int formImageCacheWidth = 400;
+  static const int editorImageCacheWidth = 1080;
+  static const int storageImageMaxDimension = 1280;
+  static const int kilobyte = 1024;
+  static const int secondsPerMinute = 60;
 }

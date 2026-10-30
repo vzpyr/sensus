@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_metrics.dart';
 
 import 'package:flutter/services.dart';
 
 import '../controllers/rich_markdown_editing_controller.dart';
 import '../models/format_state.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_shapes.dart';
+import '../theme/sensus_tokens.dart';
+import 'floating_toolbar.dart';
 
 class EditorFormatBar extends StatefulWidget {
   final RichMarkdownEditingController controller;
@@ -93,19 +92,13 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
         break;
     }
 
-    return Material(
-      elevation: kFloatingSurfaceElevation,
-      shape: const StadiumBorder(),
-      color: theme.colorScheme.surfaceContainerHighest,
-      clipBehavior: Clip.antiAlias,
+    return FloatingToolbar(
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 300),
+        duration: SensusMotion.slow,
         curve: Curves.fastOutSlowIn,
         alignment: Alignment.centerLeft,
-        child: SizedBox(
-          height: SensusMetrics.floatingBarHeight,
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
+        child: AnimatedSwitcher(
+            duration: SensusMotion.slow,
             switchInCurve: Curves.fastOutSlowIn,
             switchOutCurve: Curves.fastOutSlowIn,
             layoutBuilder: (currentChild, previousChildren) {
@@ -113,7 +106,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                 alignment: Alignment.centerLeft,
                 children: [
                   ...previousChildren.map(
-                    (child) => Positioned(left: 0, top: 0, child: child),
+                    (child) => Positioned(left: SensusSpacing.none, top: SensusSpacing.none, child: child),
                   ),
                   if (currentChild != null) currentChild,
                 ],
@@ -123,7 +116,6 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                 FadeTransition(opacity: animation, child: child),
             child: currentChild,
           ),
-        ),
       ),
     );
   }
@@ -132,9 +124,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
     return SizedBox(
       key: const ValueKey('collapsed_bar'),
       height: SensusMetrics.floatingBarHeight,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Row(
+      child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
@@ -165,7 +155,6 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -191,7 +180,6 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 4),
         child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) {
@@ -225,7 +213,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   onPressed: () =>
                       _runAction(widget.controller.toggleStrikethrough),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: SensusSpacing.xs),
                 SegmentedButton<HeadingLevel>(
                   showSelectedIcon: false,
                   style: const ButtonStyle(
@@ -269,10 +257,10 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                     );
                   },
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: SensusSpacing.xs),
                 IconButton(
                   focusNode: _nonFocusable,
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
                   tooltip: 'Close formatting',
                   onPressed: () =>
                       widget.onModeChanged(EditorBarMode.collapsed),
@@ -292,7 +280,6 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.only(left: 12, right: 4),
         child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) {
@@ -311,7 +298,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   size: SensusIconSizes.standard,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: SensusSpacing.sm),
                 SizedBox(
                   width: SensusMetrics.searchFieldWidth,
                   child: Focus(
@@ -365,7 +352,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                 ),
                 if (matchText.isNotEmpty) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
                     child: Text(
                       matchText,
                       style: theme.textTheme.labelMedium?.copyWith(
@@ -376,7 +363,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   ),
                 ],
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
                   tooltip: 'Close search',
                   onPressed: () {
                     widget.controller.clearSearch();

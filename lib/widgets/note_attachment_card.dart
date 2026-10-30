@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note_attachment.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_shapes.dart';
 import '../utils/media_utils.dart';
 import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteAttachmentCard extends StatelessWidget {
   final NoteAttachment attachment;
@@ -63,7 +62,7 @@ class NoteAttachmentCard extends StatelessWidget {
     // Supported images and drawings render as image cards
     if (attachment.isImage) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
+        padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
         child: Card.outlined(
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -72,12 +71,12 @@ class NoteAttachmentCard extends StatelessWidget {
                 imageUrl: attachment.data,
                 fit: BoxFit.fitWidth,
                 width: double.infinity,
-                cacheWidth: 800,
+                cacheWidth: SensusMetrics.attachmentCacheWidth,
               ),
               if (showDeleteAction)
                 Positioned(
-                  top: 8,
-                  right: 8,
+                  top: SensusSpacing.sm,
+                  right: SensusSpacing.sm,
                   child: IconButton.filledTonal(
                     icon: const Icon(
                       Icons.delete_outline_rounded,
@@ -89,16 +88,16 @@ class NoteAttachmentCard extends StatelessWidget {
                 ),
               if (attachment.name.isNotEmpty)
                 Positioned(
-                  bottom: 8,
-                  left: 8,
+                  bottom: SensusSpacing.sm,
+                  left: SensusSpacing.sm,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
+                      horizontal: SensusSpacing.sm,
+                      vertical: SensusSpacing.xs,
                     ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.inverseSurface.withValues(
-                        alpha: 0.9,
+                        alpha: SensusOpacity.almostOpaque,
                       ),
                       borderRadius: SensusShapes.cardRadius,
                     ),
@@ -119,7 +118,7 @@ class NoteAttachmentCard extends StatelessWidget {
     // Remaining files render as file cards
     final fileIcon = fileIconForName(attachment.name);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(
         color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,

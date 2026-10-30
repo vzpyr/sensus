@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../theme/sensus_tokens.dart';
 
 class _Base64ImageCache {
   static final Map<String, Uint8List> _cache = {};
@@ -51,7 +52,7 @@ class NoteImageAttachment extends StatelessWidget {
     final theme = Theme.of(context);
     final errorPlaceholder = Container(
       width: width,
-      height: height ?? 120,
+      height: height ?? SensusMetrics.imageAttachmentHeight,
       color: theme.colorScheme.surfaceContainerHighest,
       child: Center(
         child: Icon(

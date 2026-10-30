@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/note_checklist_item.dart';
-import '../theme/sensus_icons.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteChecklistView extends StatefulWidget {
   final List<NoteChecklistItem> items;
@@ -108,7 +108,7 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
+      padding: const EdgeInsets.only(bottom: SensusSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -119,7 +119,7 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
 
             return Padding(
               key: ValueKey(item.id),
-              padding: const EdgeInsets.symmetric(vertical: 2.0),
+              padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xxs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -142,7 +142,7 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
                         hintText: 'List item',
                         border: InputBorder.none,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        contentPadding: EdgeInsets.symmetric(vertical: SensusSpacing.sm),
                       ),
                       onChanged: (val) => _updateText(index, val),
                       onSubmitted: (_) => _addNewItem(),

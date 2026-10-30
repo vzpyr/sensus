@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'note_card_registry.dart';
+import '../theme/sensus_tokens.dart';
 
 class DualOriginPopConfig {
   final Rect endRect;
@@ -38,7 +39,7 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
     this.endShape,
     this.startColor,
     this.endColor,
-    this.transitionDuration = const Duration(milliseconds: 320),
+    this.transitionDuration = SensusMotion.slower,
     super.settings,
   });
 

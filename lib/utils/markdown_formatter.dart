@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/format_state.dart';
+import '../theme/sensus_tokens.dart';
 
 class MarkdownFormatter {
   static final RegExp _boldRegex = RegExp(r'\*\*(.+?)\*\*', dotAll: true);
@@ -278,7 +279,7 @@ class MarkdownFormatter {
     final baseStyle =
         defaultStyle ?? theme.textTheme.bodyLarge ?? const TextStyle();
     final markerStyle = baseStyle.copyWith(
-      color: theme.colorScheme.outline.withValues(alpha: 0.4),
+      color: theme.colorScheme.outline.withValues(alpha: SensusOpacity.medium),
       fontWeight: FontWeight.normal,
       fontStyle: FontStyle.normal,
       decoration: TextDecoration.none,

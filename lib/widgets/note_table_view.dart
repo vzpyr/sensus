@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/note_table.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_layout.dart';
-import '../theme/sensus_shapes.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteTableView extends StatefulWidget {
   final NoteTable table;
@@ -105,7 +103,7 @@ class _NoteTableViewState extends State<NoteTableView> {
     final hasMultipleColumns = table.headers.length > 1;
 
     final content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
       child: Card.outlined(
         color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
@@ -114,14 +112,14 @@ class _NoteTableViewState extends State<NoteTableView> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: 12.0,
-                vertical: 4.0,
+                horizontal: SensusSpacing.md,
+                vertical: SensusSpacing.xs,
               ),
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 4,
+                spacing: SensusSpacing.sm,
+                runSpacing: SensusSpacing.xs,
                 children: [
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -131,7 +129,7 @@ class _NoteTableViewState extends State<NoteTableView> {
                         size: SensusIconSizes.compact,
                         color: theme.colorScheme.primary,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: SensusSpacing.sm),
                       Text(
                         'Table',
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -141,8 +139,8 @@ class _NoteTableViewState extends State<NoteTableView> {
                     ],
                   ),
                   Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
+                    spacing: SensusSpacing.xs,
+                    runSpacing: SensusSpacing.xs,
                     children: [
                       IconButton(
                         icon: const Icon(Icons.table_rows_outlined),
@@ -165,10 +163,10 @@ class _NoteTableViewState extends State<NoteTableView> {
                 ],
               ),
             ),
-            const Divider(height: 1),
+            const Divider(height: SensusSpacing.hairline),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(SensusSpacing.sm),
               child: ClipRRect(
                 borderRadius: SensusShapes.cardRadius,
                 child: Table(
@@ -200,8 +198,8 @@ class _NoteTableViewState extends State<NoteTableView> {
                         for (var col = 0; col < table.headers.length; col++)
                           Padding(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
+                              horizontal: SensusSpacing.sm,
+                              vertical: SensusSpacing.xs,
                             ),
                             child: Row(
                               children: [
@@ -219,7 +217,7 @@ class _NoteTableViewState extends State<NoteTableView> {
                                 ),
                                 if (hasMultipleColumns)
                                   IconButton(
-                                    icon: const Icon(Icons.close_rounded),
+                                    icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
                                     tooltip: 'Delete column',
                                     onPressed: () => widget.onChanged(
                                       table.deleteColumn(col),
@@ -237,8 +235,8 @@ class _NoteTableViewState extends State<NoteTableView> {
                           for (var col = 0; col < table.rows[row].length; col++)
                             Padding(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
+                                horizontal: SensusSpacing.sm,
+                                vertical: SensusSpacing.xs,
                               ),
                               child: _buildCellEditor(
                                 key: _cellKey(row, col),

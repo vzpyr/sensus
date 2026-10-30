@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../models/note.dart';
 import '../models/note_sort_option.dart';
 import '../repositories/notes_repository.dart';
-import '../theme/sensus_layout.dart';
 import '../utils/markdown_importer.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_notes_view.dart';
@@ -16,6 +15,7 @@ import '../widgets/floating_note_toolbar.dart';
 import '../widgets/note_masonry_grid.dart';
 import '../widgets/note_sort_bottom_sheet.dart';
 import '../widgets/pill_search_bar.dart';
+import '../theme/sensus_tokens.dart';
 
 class HomeScreen extends StatefulWidget {
   final NotesRepository repository;
@@ -51,13 +51,14 @@ class _HomeScreenState extends State<HomeScreen>
   bool _isFabExpanded = false;
   String _searchQuery = '';
   NoteSortOption _sortOption = NoteSortOption.lastUpdated;
+  SortDirection _sortDirection = SortDirection.descending;
 
   @override
   void initState() {
     super.initState();
     _searchAnimationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 260),
+      duration: SensusMotion.emphasized,
     );
     _searchFadeAnimation = CurvedAnimation(
       parent: _searchAnimationController,
@@ -296,10 +297,10 @@ class _HomeScreenState extends State<HomeScreen>
       onToggleSelect: _onNoteToggle,
       onLongPressSelect: _onNoteLongPress,
       padding: EdgeInsets.fromLTRB(
-        16,
-        8,
-        16,
-        MediaQuery.paddingOf(context).bottom + 88,
+        SensusSpacing.lg,
+        SensusSpacing.sm,
+        SensusSpacing.lg,
+        MediaQuery.paddingOf(context).bottom + SensusSpacing.fabBottom,
       ),
     );
   }
@@ -417,8 +418,8 @@ class _HomeScreenState extends State<HomeScreen>
               : rawFolderNotes
                     .where((n) => n.labels.any(_selectedLabels.contains))
                     .toList();
-          final folderNotes = _sortOption.sort(labelFilteredNotes);
-          final filteredNotes = _sortOption.sort(_filterNotes(folderNotes));
+          final folderNotes = _sortOption.sort(labelFilteredNotes, direction: _sortDirection);
+          final filteredNotes = _sortOption.sort(_filterNotes(folderNotes), direction: _sortDirection);
           final activeNotes = _isSearchActive ? filteredNotes : folderNotes;
           final selectedNotes = activeNotes
               .where((n) => _selectedNoteIds.contains(n.id))
@@ -481,7 +482,7 @@ class _HomeScreenState extends State<HomeScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                          padding: const EdgeInsets.fromLTRB(SensusSpacing.lg, SensusSpacing.md, SensusSpacing.lg, SensusSpacing.sm),
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: ConstrainedBox(
@@ -512,7 +513,7 @@ class _HomeScreenState extends State<HomeScreen>
                                       },
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: SensusSpacing.sm),
                                   IconButton(
                                     key: const ValueKey('sort_button'),
                                     icon: const Icon(Icons.sort_rounded),
@@ -521,9 +522,16 @@ class _HomeScreenState extends State<HomeScreen>
                                       NoteSortBottomSheet.show(
                                         context: context,
                                         currentOption: _sortOption,
+                                        currentDirection: _sortDirection,
                                         onOptionSelected: (option) {
                                           setState(() {
                                             _sortOption = option;
+                                            _sortDirection = option.defaultDirection;
+                                          });
+                                        },
+                                        onDirectionSelected: (direction) {
+                                          setState(() {
+                                            _sortDirection = direction;
                                           });
                                         },
                                       );
@@ -536,7 +544,7 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                         Expanded(
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 220),
+                            duration: SensusMotion.medium,
                             child: KeyedSubtree(
                               key: ValueKey(_currentFolder),
                               child: AnimatedBuilder(
@@ -549,7 +557,7 @@ class _HomeScreenState extends State<HomeScreen>
                                       theme: theme,
                                     );
                                   }
-                                  if (_searchFadeAnimation.value == 1.0) {
+                                  if (_searchFadeAnimation.value == SensusOpacity.opaque) {
                                     return Container(
                                       color: theme.colorScheme.surface,
                                       child: _buildNotesView(
@@ -562,8 +570,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   return Stack(
                                     children: [
                                       Opacity(
-                                        opacity:
-                                            1.0 - _searchFadeAnimation.value,
+                                        opacity: SensusOpacity.opaque - _searchFadeAnimation.value,
                                         child: _buildNotesView(
                                           notes: folderNotes,
                                           isSearching: false,
@@ -596,8 +603,8 @@ class _HomeScreenState extends State<HomeScreen>
                     child: IgnorePointer(
                       ignoring: !_isFabExpanded,
                       child: AnimatedOpacity(
-                        duration: const Duration(milliseconds: 200),
-                        opacity: _isFabExpanded ? 1.0 : 0.0,
+                        duration: SensusMotion.standard,
+                        opacity: _isFabExpanded ? SensusOpacity.opaque : SensusOpacity.transparent,
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () {
@@ -605,7 +612,7 @@ class _HomeScreenState extends State<HomeScreen>
                           },
                           child: ColoredBox(
                             color: theme.colorScheme.scrim.withValues(
-                              alpha: 0.45,
+                              alpha: SensusOpacity.scrim,
                             ),
                           ),
                         ),
@@ -613,8 +620,8 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   Positioned(
-                    right: 84,
-                    bottom: MediaQuery.paddingOf(context).bottom + 16,
+                    right: SensusLayout.floatingToolbarRightOffset,
+                    bottom: MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
                     child: FloatingNoteToolbar(
                       isVisible: _isSelectionMode,
                       selectedCount: _selectedNoteIds.length,
@@ -630,8 +637,8 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   Positioned(
-                    right: 16,
-                    bottom: MediaQuery.paddingOf(context).bottom + 16,
+                    right: SensusSpacing.lg,
+                    bottom: MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
                     child: ExpandableFab(
                       key: _fabKey,
                       repository: widget.repository,

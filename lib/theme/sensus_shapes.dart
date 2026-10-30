@@ -19,9 +19,8 @@ abstract final class SensusShapes {
   );
 
   static const BorderRadius imageRadius = BorderRadius.all(_card);
+  static const BorderRadius pillRadius = BorderRadius.all(_dialog);
 
   static const BorderRadius topOnly = BorderRadius.vertical(top: _card);
 }
 
-const double kFloatingSurfaceElevation = 3;
-const double kFloatingActionButtonElevation = 3;

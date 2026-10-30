@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_layout.dart';
+import '../theme/sensus_tokens.dart';
 
 class EditorContentWidth extends StatelessWidget {
   final Widget child;

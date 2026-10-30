@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../models/note.dart';
-import '../theme/sensus_shapes.dart';
+import '../theme/sensus_tokens.dart';
+import 'floating_toolbar.dart';
 
 class FloatingNoteToolbar extends StatelessWidget {
   final bool isVisible;
@@ -74,56 +75,11 @@ class FloatingNoteToolbar extends StatelessWidget {
         ? Icons.push_pin_rounded
         : Icons.push_pin_outlined;
 
-    return IgnorePointer(
-      ignoring: !isVisible,
-      child: AnimatedSlide(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.fastOutSlowIn,
-        offset: isVisible ? Offset.zero : const Offset(0, 1.2),
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.fastOutSlowIn,
-          scale: isVisible ? 1.0 : 0.85,
-          child: AnimatedOpacity(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.fastOutSlowIn,
-            opacity: isVisible ? 1.0 : 0.0,
-            child: Material(
-              elevation: kFloatingSurfaceElevation,
-              shape: const StadiumBorder(),
-              color: theme.colorScheme.surfaceContainerHighest,
-              clipBehavior: Clip.antiAlias,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
+    return FloatingToolbar(
+      isVisible: isVisible,
+      child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Close',
-                      onPressed: onClearSelection,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            scale: animation,
-                            child: child,
-                          ),
-                        ),
-                        child: Text(
-                          '$selectedCount',
-                          key: ValueKey(selectedCount),
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ),
                     IconButton(
                       tooltip: isAllSelected
                           ? 'Select none'
@@ -131,7 +87,7 @@ class FloatingNoteToolbar extends StatelessWidget {
                                 ? 'Select remaining'
                                 : 'Select all'),
                       icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
+                        duration: SensusMotion.standard,
                         switchInCurve: Curves.fastOutSlowIn,
                         switchOutCurve: Curves.fastOutSlowIn,
                         transitionBuilder: (child, animation) =>
@@ -149,7 +105,7 @@ class FloatingNoteToolbar extends StatelessWidget {
                       IconButton(
                         tooltip: pinTooltip,
                         icon: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
+                          duration: SensusMotion.standard,
                           switchInCurve: Curves.fastOutSlowIn,
                           switchOutCurve: Curves.fastOutSlowIn,
                           transitionBuilder: (child, animation) =>
@@ -161,7 +117,7 @@ class FloatingNoteToolbar extends StatelessWidget {
                     IconButton(
                       tooltip: archiveTooltip,
                       icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
+                        duration: SensusMotion.standard,
                         switchInCurve: Curves.fastOutSlowIn,
                         switchOutCurve: Curves.fastOutSlowIn,
                         transitionBuilder: (child, animation) =>
@@ -173,7 +129,7 @@ class FloatingNoteToolbar extends StatelessWidget {
                     IconButton(
                       tooltip: trashTooltip,
                       icon: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
+                        duration: SensusMotion.standard,
                         switchInCurve: Curves.fastOutSlowIn,
                         switchOutCurve: Curves.fastOutSlowIn,
                         transitionBuilder: (child, animation) =>
@@ -182,13 +138,37 @@ class FloatingNoteToolbar extends StatelessWidget {
                       ),
                       onPressed: selectedCount > 0 ? onTrashPressed : null,
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
+                      child: AnimatedSwitcher(
+                        duration: SensusMotion.fast,
+                        transitionBuilder: (child, animation) => FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: animation,
+                            child: child,
+                          ),
+                        ),
+                        child: Text(
+                          '$selectedCount/$totalCount',
+                          key: ValueKey(selectedCount),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: SensusIconSizes.compact,
+                      ),
+                      tooltip: 'Close',
+                      onPressed: onClearSelection,
+                    ),
                   ],
                 ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+            );
   }
 }

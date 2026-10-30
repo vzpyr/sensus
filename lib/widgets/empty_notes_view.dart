@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/note.dart';
-import '../theme/sensus_icons.dart';
+import '../theme/sensus_tokens.dart';
 
 class EmptyNotesView extends StatelessWidget {
   final NoteFolder folder;
@@ -41,16 +41,16 @@ class EmptyNotesView extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32.0),
+        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
               size: SensusIconSizes.emptyState,
-              color: theme.colorScheme.outline.withValues(alpha: 0.6),
+              color: theme.colorScheme.outline.withValues(alpha: SensusOpacity.high),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: SensusSpacing.lg),
             Text(
               message,
               textAlign: TextAlign.center,

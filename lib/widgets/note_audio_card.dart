@@ -8,10 +8,8 @@ import 'package:record/record.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note_attachment.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_metrics.dart';
-import '../theme/sensus_shapes.dart';
 import '../utils/media_utils.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteAudioCard extends StatefulWidget {
   final NoteAttachment attachment;
@@ -318,15 +316,15 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
 
     if (_isRecording) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
+        padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
         child: Card.outlined(
-          color: theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+          color: theme.colorScheme.errorContainer.withValues(alpha: SensusOpacity.light),
           shape: RoundedRectangleBorder(
             borderRadius: SensusShapes.cardRadius,
             side: BorderSide(color: theme.colorScheme.error),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
             child: Row(
               children: [
                 Container(
@@ -337,7 +335,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: SensusSpacing.md),
                 Text(
                   'Recording... ${formatDuration(_recordElapsedSeconds)}',
                   style: theme.textTheme.labelLarge?.copyWith(
@@ -355,9 +353,9 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                   tooltip: 'Stop & Save',
                   onPressed: _stopRecording,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: SensusSpacing.xs),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
                   tooltip: 'Cancel',
                   onPressed: widget.onDeleted,
                 ),
@@ -385,12 +383,12 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
         : '';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(
         color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
           child: Row(
             children: [
               IconButton.filledTonal(
@@ -399,7 +397,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                 ),
                 onPressed: _togglePlay,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: SensusSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,7 +409,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: SensusSpacing.sm),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         return GestureDetector(
@@ -433,19 +431,19 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                             }
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4.0),
+                            padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
+                              borderRadius: BorderRadius.circular(SensusSpacing.xxs),
                               child: LinearProgressIndicator(
                                 value: progress,
-                                minHeight: 4,
+                                minHeight: SensusSpacing.xs,
                               ),
                             ),
                           ),
                         );
                       },
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: SensusSpacing.xxs),
                     Text(
                       '${formatDuration(curSeconds)} / ${formatDuration(totalSeconds)}$sizeInfo',
                       style: theme.textTheme.labelSmall?.copyWith(

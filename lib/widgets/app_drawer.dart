@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_metrics.dart';
 
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/note.dart';
+import '../theme/sensus_tokens.dart';
 
 class AppDrawer extends StatelessWidget {
   final NoteFolder selectedFolder;
@@ -51,7 +51,7 @@ class AppDrawer extends StatelessWidget {
       },
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
+          padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.xl, SensusSpacing.lg, SensusSpacing.lg),
           child: Row(
             children: [
               Image.asset(
@@ -59,7 +59,7 @@ class AppDrawer extends StatelessWidget {
                 width: SensusMetrics.brandMarkSize,
                 height: SensusMetrics.brandMarkSize,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: SensusSpacing.md),
               Text('sensus', style: theme.textTheme.titleLarge),
             ],
           ),
@@ -75,7 +75,7 @@ class AppDrawer extends StatelessWidget {
           SizedBox(
             height: SensusMetrics.floatingBarHeight,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 16, 0),
+              padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.none, SensusSpacing.lg, SensusSpacing.none),
               child: Row(
                 children: [
                   Text(
@@ -86,8 +86,8 @@ class AppDrawer extends StatelessWidget {
                   ),
                   const Spacer(),
                   AnimatedOpacity(
-                    opacity: selectedLabels.isNotEmpty ? 1.0 : 0.0,
-                    duration: const Duration(milliseconds: 200),
+                    opacity: selectedLabels.isNotEmpty ? SensusOpacity.opaque : SensusOpacity.transparent,
+                    duration: SensusMotion.standard,
                     curve: Curves.fastOutSlowIn,
                     child: IgnorePointer(
                       ignoring: selectedLabels.isEmpty,
@@ -111,7 +111,7 @@ class AppDrawer extends StatelessWidget {
                     : Icons.label_outline_rounded,
               ),
               dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              contentPadding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxl),
               onChanged: (_) => onToggleLabel?.call(label),
             ),
         ],
@@ -137,7 +137,7 @@ class AppDrawer extends StatelessWidget {
             final info = snapshot.data;
             if (info == null) {
               return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
+                padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.lg, SensusSpacing.lg, SensusSpacing.xxl),
                 child: Text('sensus', style: theme.textTheme.labelMedium),
               );
             }
@@ -145,7 +145,7 @@ class AppDrawer extends StatelessWidget {
                 ? 'v${info.version}+${info.buildNumber}'
                 : 'v${info.version}';
             return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 16, 24),
+              padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.lg, SensusSpacing.lg, SensusSpacing.xxl),
               child: Text(versionText, style: theme.textTheme.labelMedium),
             );
           },

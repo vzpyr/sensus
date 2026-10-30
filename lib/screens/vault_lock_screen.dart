@@ -6,9 +6,8 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../services/encryption_service.dart';
-import '../theme/sensus_icons.dart';
-import '../theme/sensus_layout.dart';
 import 'home_screen.dart';
+import '../theme/sensus_tokens.dart';
 
 class VaultLockScreen extends StatefulWidget {
   final AppDatabase database;
@@ -273,7 +272,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     final theme = Theme.of(context);
 
     if (_isLoading) {
-      return Scaffold(body: const Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -281,8 +280,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
-              horizontal: 24.0,
-              vertical: 32.0,
+              horizontal: SensusSpacing.xxl,
+              vertical: SensusSpacing.xxxl,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(
@@ -299,13 +298,13 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                     size: SensusIconSizes.emptyState,
                     color: theme.colorScheme.primary,
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: SensusSpacing.xxl),
                   Text(
                     _isConfigured ? 'Unlock vault' : 'Set up vault',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineSmall,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: SensusSpacing.sm),
                   Text(
                     _isConfigured
                         ? 'Enter your passphrase to access your encrypted notes'
@@ -313,62 +312,117 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 32),
-                  TextField(
-                    controller: _passphraseController,
-                    obscureText: _obscureText,
-                    textInputAction: _isConfigured
-                        ? TextInputAction.done
-                        : TextInputAction.next,
-                    onSubmitted: (_) {
-                      if (_isConfigured) {
-                        _unlockVault();
-                      }
-                    },
-                    decoration: InputDecoration(
-                      labelText: 'Passphrase',
-                      errorText: _errorMessage,
-                      prefixIcon: const Icon(Icons.key_rounded),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscureText
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            _obscureText = !_obscureText;
-                          });
-                        },
+                  const SizedBox(height: SensusSpacing.xxxl),
+                  Material(
+                    color: theme.colorScheme.surfaceContainerHigh,
+                    shape: const StadiumBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SensusSpacing.sm,
+                        vertical: SensusSpacing.sm,
+                      ),
+                      child: Row(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.all(SensusSpacing.sm),
+                            child: Icon(Icons.key_rounded),
+                          ),
+                          const SizedBox(width: SensusSpacing.sm),
+                          Expanded(
+                            child: TextField(
+                              controller: _passphraseController,
+                              obscureText: _obscureText,
+                              textInputAction: _isConfigured
+                                  ? TextInputAction.done
+                                  : TextInputAction.next,
+                              onSubmitted: (_) {
+                                if (_isConfigured) {
+                                  _unlockVault();
+                                }
+                              },
+                              style: theme.textTheme.bodyLarge,
+                              decoration: InputDecoration(
+                                hintText: 'Passphrase',
+                                errorText: _errorMessage,
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.zero,
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: SensusSpacing.sm),
+                          InkWell(
+                            onTap: () {
+                              setState(() {
+                                _obscureText = !_obscureText;
+                              });
+                            },
+                            borderRadius: SensusShapes.pillRadius,
+                            child: Padding(
+                              padding: const EdgeInsets.all(SensusSpacing.sm),
+                              child: Icon(
+                                _obscureText
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   if (!_isConfigured) ...[
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: _confirmController,
-                      obscureText: _obscureConfirm,
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _setupVault(),
-                      decoration: InputDecoration(
-                        labelText: 'Confirm passphrase',
-                        prefixIcon: const Icon(Icons.key_rounded),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscureConfirm
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _obscureConfirm = !_obscureConfirm;
-                            });
-                          },
+                    const SizedBox(height: SensusSpacing.lg),
+                    Material(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      shape: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SensusSpacing.sm,
+                          vertical: SensusSpacing.sm,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.key_rounded),
+                            const SizedBox(width: SensusSpacing.sm),
+                            Expanded(
+                              child: TextField(
+                                controller: _confirmController,
+                                obscureText: _obscureConfirm,
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => _setupVault(),
+                                style: theme.textTheme.bodyLarge,
+                                decoration: const InputDecoration(
+                                  hintText: 'Confirm passphrase',
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: SensusSpacing.sm),
+                            InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _obscureConfirm = !_obscureConfirm;
+                                });
+                              },
+                              borderRadius: SensusShapes.pillRadius,
+                              child: Padding(
+                                padding: const EdgeInsets.all(SensusSpacing.sm),
+                                child: Icon(
+                                  _obscureConfirm
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 24),
+                  const SizedBox(height: SensusSpacing.xxl),
                   FilledButton(
                     onPressed: _isProcessing
                         ? null
@@ -384,7 +438,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                         : Text(_isConfigured ? 'Unlock' : 'Create vault'),
                   ),
                   if (_isConfigured) ...[
-                    const SizedBox(height: 16),
+                    const SizedBox(height: SensusSpacing.lg),
                     TextButton(
                       onPressed: _showResetConfirmationDialog,
                       child: const Text('Forgot passphrase? Reset vault'),

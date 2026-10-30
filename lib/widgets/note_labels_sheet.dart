@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_icons.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteLabelsSheet extends StatefulWidget {
   final List<String> labels;
@@ -70,10 +70,10 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          24,
-          0,
-          24,
-          MediaQuery.viewInsetsOf(context).bottom + 24,
+          SensusSpacing.xxl,
+          SensusSpacing.none,
+          SensusSpacing.xxl,
+          MediaQuery.viewInsetsOf(context).bottom + SensusSpacing.xxl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -85,22 +85,39 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: SensusSpacing.lg),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: _textController,
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Enter label...',
                       isDense: true,
-                      border: OutlineInputBorder(),
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceContainerHighest,
+                      border: const OutlineInputBorder(
+                        borderRadius: SensusShapes.pillRadius,
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: SensusShapes.pillRadius,
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: const OutlineInputBorder(
+                        borderRadius: SensusShapes.pillRadius,
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: SensusSpacing.lg,
+                        vertical: SensusSpacing.sm,
+                      ),
                     ),
                     onSubmitted: (_) => _add(),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: SensusSpacing.sm),
                 IconButton.filledTonal(
                   icon: const Icon(Icons.add_rounded),
                   tooltip: 'Add label',
@@ -109,10 +126,10 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
               ],
             ),
             if (_labels.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: SensusSpacing.lg),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: SensusSpacing.sm,
+                runSpacing: SensusSpacing.sm,
                 children: _labels
                     .map(
                       (label) => InputChip(
@@ -128,17 +145,17 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
               ),
             ],
             if (widget.suggestions.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: SensusSpacing.lg),
               Text(
                 'Suggestions',
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: theme.colorScheme.outline,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: SensusSpacing.sm),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: SensusSpacing.sm,
+                runSpacing: SensusSpacing.sm,
                 children: widget.suggestions
                     .map(
                       (label) => ActionChip(

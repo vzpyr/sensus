@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/sensus_tokens.dart';
 
 enum NoteAddOption {
   checklist(label: 'Checklist', icon: Icons.check_box_outlined),
@@ -37,15 +38,15 @@ class NoteAddBottomSheet extends StatelessWidget {
     return SafeArea(
       child: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 16.0),
+          padding: const EdgeInsets.only(bottom: SensusSpacing.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
-                  vertical: 8.0,
+                  horizontal: SensusSpacing.xxl,
+                  vertical: SensusSpacing.sm,
                 ),
                 child: Text('Add to note', style: theme.textTheme.titleMedium),
               ),

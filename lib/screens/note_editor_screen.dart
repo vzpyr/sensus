@@ -20,7 +20,6 @@ import '../navigation/dual_origin_page_route.dart';
 import '../navigation/note_card_registry.dart';
 import '../repositories/notes_repository.dart';
 import '../services/clipboard_paste_service.dart';
-import '../theme/sensus_shapes.dart';
 import '../utils/attachment_builder.dart';
 import '../utils/clipboard_paste_platform.dart';
 import '../utils/note_exporter.dart';
@@ -33,6 +32,7 @@ import '../widgets/note_card.dart';
 import '../widgets/note_image_attachment.dart';
 import '../widgets/note_labels_sheet.dart';
 import '../widgets/note_options_sheet.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final Note? initialNote;
@@ -80,7 +80,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _createdAt = widget.initialNote?.createdAt ?? DateTime.now().toUtc();
     _updatedAt = widget.initialNote?.updatedAt ?? _createdAt;
     _clipboardPasteService =
-        widget.clipboardPasteService ?? ClipboardPasteService();
+        widget.clipboardPasteService ?? const ClipboardPasteService();
     _folder = widget.initialNote?.folder ?? NoteFolder.notes;
     _isPinned = widget.initialNote?.isPinned ?? false;
     _labels = List<String>.from(widget.initialNote?.labels ?? const []);
@@ -434,14 +434,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Created', style: theme.textTheme.labelMedium),
-              const SizedBox(height: 4),
+              const SizedBox(height: SensusSpacing.xs),
               Text(
                 _formatDateTime(_createdAt),
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: SensusSpacing.lg),
               Text('Updated', style: theme.textTheme.labelMedium),
-              const SizedBox(height: 4),
+              const SizedBox(height: SensusSpacing.xs),
               Text(
                 _formatDateTime(_updatedAt),
                 style: theme.textTheme.bodyMedium,
@@ -1100,8 +1100,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         final viewportHeight = constraints.maxHeight;
                         return ReorderableListView.builder(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0,
-                            vertical: 8.0,
+                            horizontal: SensusSpacing.xxl,
+                            vertical: SensusSpacing.sm,
                           ),
                           header: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1109,13 +1109,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               if (_imageUrl != null &&
                                   _imageUrl!.trim().isNotEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 16.0),
+                                  padding: const EdgeInsets.only(bottom: SensusSpacing.lg),
                                   child: EditorContentWidth(
                                     child: NoteImageAttachment(
                                       imageUrl: _imageUrl!,
                                       fit: BoxFit.fitWidth,
                                       width: double.infinity,
-                                      cacheWidth: 1080,
+                                      cacheWidth: SensusMetrics.editorImageCacheWidth,
                                       borderRadius: SensusShapes.cardRadius,
                                     ),
                                   ),
@@ -1130,7 +1130,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   hintStyle: theme.textTheme.headlineMedium
                                       ?.copyWith(
                                         color: theme.colorScheme.outline
-                                            .withValues(alpha: 0.6),
+                                            .withValues(alpha: SensusOpacity.high),
                                       ),
                                   border: InputBorder.none,
                                   contentPadding: EdgeInsets.zero,
@@ -1142,7 +1142,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                           _insertKeyboardContentAfterTitle,
                                     ),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: SensusSpacing.md),
                             ],
                           ),
                           footer: GestureDetector(
@@ -1167,7 +1167,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               }
                             },
                             child: SizedBox(
-                              height: MediaQuery.sizeOf(context).height * 0.45,
+                              height: MediaQuery.sizeOf(context).height * SensusLayout.bottomSheetHeightFactor,
                             ),
                           ),
                           buildDefaultDragHandles: false,
@@ -1183,12 +1183,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 return Material(
                                   elevation: lerpDouble(
                                     0,
-                                    theme.cardTheme.elevation ?? 3,
+                                    theme.cardTheme.elevation ?? SensusElevation.low,
                                     t,
                                   )!,
                                   color: theme.colorScheme.surfaceContainerHigh,
                                   shadowColor: theme.colorScheme.shadow
-                                      .withValues(alpha: 0.25),
+                                      .withValues(alpha: SensusOpacity.light),
                                   borderRadius: SensusShapes.cardRadius,
                                   child: child,
                                 );
@@ -1229,8 +1229,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 ],
               ),
               Positioned(
-                left: 16,
-                bottom: 16,
+                left: SensusSpacing.lg,
+                bottom: SensusSpacing.lg,
                 child: EditorFormatBar(
                   controller: _activeTextController,
                   contentFocusNode: _activeTextFocusNode,
