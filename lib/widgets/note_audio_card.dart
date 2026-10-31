@@ -42,8 +42,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
   StreamSubscription<Uint8List>? _recordSub;
 
   bool _isPlaying = false;
-  Duration _currentPosition = Duration.zero;
-  Duration _totalDuration = Duration.zero;
+  Duration _currentPosition = SensusMotion.instant;
+  Duration _totalDuration = SensusMotion.instant;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration>? _durSub;
   StreamSubscription<void>? _completeSub;
@@ -83,7 +83,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       if (!mounted) return;
       setState(() {
         _isPlaying = false;
-        _currentPosition = Duration.zero;
+        _currentPosition = SensusMotion.instant;
       });
     });
 
@@ -143,7 +143,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       final mime = _resolveAudioMime();
       await _player.setSource(BytesSource(bytes, mimeType: mime));
       final dur = await _player.getDuration();
-      if (dur != null && dur > Duration.zero && mounted) {
+      if (dur != null && dur > SensusMotion.instant && mounted) {
         setState(() {
           _totalDuration = dur;
         });
@@ -270,7 +270,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
   }
 
   Future<void> _seekToRatio(double ratio) async {
-    if (_totalDuration <= Duration.zero) return;
+    if (_totalDuration <= SensusMotion.instant) return;
     final targetMs = (_totalDuration.inMilliseconds * ratio).round();
     final target = Duration(milliseconds: targetMs);
     try {

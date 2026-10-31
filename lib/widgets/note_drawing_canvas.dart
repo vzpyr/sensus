@@ -206,7 +206,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                 return AspectRatio(
                   aspectRatio: 1,
                   child: ColoredBox(
-                    color: Colors.white,
+                    color: NoteDrawingColors.canvasBackground,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onPanStart: (details) =>
@@ -246,7 +246,7 @@ class DrawingPreviewWidget extends StatelessWidget {
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: NoteDrawingColors.canvasBackground,
         borderRadius: SensusShapes.cardRadius,
       ),
       clipBehavior: Clip.antiAlias,
@@ -271,7 +271,7 @@ class _DrawingCanvasPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (strokes.isEmpty || size.isEmpty) return;
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.white);
+    canvas.drawRect(Offset.zero & size, Paint()..color = NoteDrawingColors.canvasBackground);
 
     var scale = size.width;
 

@@ -189,7 +189,7 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
               width: currentRect.width > 0 ? currentRect.width : SensusOpacity.opaque,
               height: currentRect.height > 0 ? currentRect.height : SensusOpacity.opaque,
               child: Material(
-                animationDuration: Duration.zero,
+                animationDuration: SensusMotion.instant,
                 color: currentColor,
                 elevation: currentElevation,
                 shape: currentShape,

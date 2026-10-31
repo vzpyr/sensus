@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/sensus_tokens.dart';
 
-/// Content colors available for drawing strokes.
+/// Content colors available for drawing strokes and canvas.
 abstract final class NoteDrawingColors {
+  static const Color canvasBackground = Color(0xFFFFFFFF);
+
   static const List<Color> palette = [
     Color(0xFF000000),
     Color(0xFF2196F3),

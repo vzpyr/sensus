@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
+import 'sensus_tokens.dart';
+
 class SystemCorePalettes {
   final TonalPalette primary;
   final TonalPalette secondary;
@@ -61,7 +63,7 @@ class SystemDynamicColorService {
       sourceColorHct: primaryHct,
       variant: Variant.tonalSpot,
       isDark: isDark,
-      contrastLevel: 0.0,
+      contrastLevel: SensusOpacity.transparent,
       primaryPalette: palettes.primary,
       secondaryPalette: palettes.secondary,
       tertiaryPalette: palettes.tertiary,
