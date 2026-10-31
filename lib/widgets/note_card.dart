@@ -104,8 +104,8 @@ class NoteCard extends StatelessWidget {
                             Padding(
                               padding: EdgeInsets.only(
                                 right:
-                                    (isSelectionMode ? SensusSpacing.xxl : 0.0) +
-                                    (hasLabels ? SensusSpacing.huge : 0.0),
+                                    (isSelectionMode ? SensusSpacing.xxl : SensusSpacing.none) +
+                                    (hasLabels ? SensusSpacing.huge : SensusSpacing.none),
                               ),
                               child: Text(
                                 note.title,

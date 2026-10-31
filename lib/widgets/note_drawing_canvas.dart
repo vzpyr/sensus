@@ -28,7 +28,7 @@ class NoteDrawingCanvas extends StatefulWidget {
 class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
   int _selectedColorValue = 0xFF000000;
   double _selectedStrokeWidth = SensusStroke.heavy;
-  double _canvasWidth = 1.0;
+  double _canvasWidth = SensusOpacity.opaque;
   List<double>? _currentStrokePoints;
 
   void _undo() {
@@ -42,7 +42,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
     widget.onChanged(widget.drawing.copyWith(strokes: const []));
   }
 
-  double _normalize(double value) => (value / _canvasWidth).clamp(0.0, 1.0);
+  double _normalize(double value) => (value / _canvasWidth).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
 
   void _onPanStart(DragStartDetails details, double canvasWidth) {
     _canvasWidth = canvasWidth;
@@ -192,12 +192,8 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                   ),
                   Wrap(
                     children: [
-                      _buildColorDot(Colors.black),
-                      _buildColorDot(Colors.blue),
-                      _buildColorDot(Colors.red),
-                      _buildColorDot(Colors.green),
-                      _buildColorDot(Colors.amber),
-                      _buildColorDot(Colors.purple),
+                      for (final color in NoteDrawingColors.palette)
+                        _buildColorDot(color),
                     ],
                   ),
                 ],

@@ -158,13 +158,13 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
         final double closedOpacity;
 
         if (!isReversing) {
-          shapeT = ((t - 0.10) / 0.70).clamp(0.0, 1.0);
-          openOpacity = ((t - 0.15) / 0.55).clamp(0.0, 1.0);
-          closedOpacity = (1.0 - (t / 0.35)).clamp(0.0, 1.0);
+          shapeT = ((t - SensusOpacity.faint) / SensusOpacity.veryHigh).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+          openOpacity = ((t - SensusOpacity.subtle) / SensusOpacity.strong).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+          closedOpacity = (SensusOpacity.opaque - (t / SensusOpacity.mediumLight)).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
         } else {
-          shapeT = ((t - 0.15) / 0.65).clamp(0.0, 1.0);
-          openOpacity = ((t - 0.25) / 0.50).clamp(0.0, 1.0);
-          closedOpacity = (1.0 - (t / 0.50)).clamp(0.0, 1.0);
+          shapeT = ((t - SensusOpacity.subtle) / SensusOpacity.higher).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+          openOpacity = ((t - SensusOpacity.light) / SensusOpacity.half).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+          closedOpacity = (SensusOpacity.opaque - (t / SensusOpacity.half)).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
         }
 
         final currentShape = ShapeBorder.lerp(
@@ -173,8 +173,8 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
           shapeT,
         )!;
         final currentColor = Color.lerp(targetClosedColor, targetOpenColor, t)!;
-        final currentElevation = (1.0 - t) * 2.0;
-        final scrimOpacity = (t * 0.35).clamp(0.0, 0.35);
+        final currentElevation = (SensusOpacity.opaque - t) * SensusStroke.medium;
+        final scrimOpacity = (t * SensusOpacity.mediumLight).clamp(SensusOpacity.transparent, SensusOpacity.mediumLight);
 
         return Stack(
           fit: StackFit.expand,
@@ -186,8 +186,8 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
             Positioned(
               left: currentRect.left,
               top: currentRect.top,
-              width: currentRect.width > 0 ? currentRect.width : 1.0,
-              height: currentRect.height > 0 ? currentRect.height : 1.0,
+              width: currentRect.width > 0 ? currentRect.width : SensusOpacity.opaque,
+              height: currentRect.height > 0 ? currentRect.height : SensusOpacity.opaque,
               child: Material(
                 animationDuration: Duration.zero,
                 color: currentColor,
@@ -197,7 +197,7 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (targetClosedChild != null && closedOpacity > 0.0)
+                    if (targetClosedChild != null && closedOpacity > SensusOpacity.transparent)
                       Opacity(
                         opacity: closedOpacity,
                         child: FittedBox(
@@ -206,16 +206,16 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                           child: SizedBox(
                             width: targetClosedRect.width > 0
                                 ? targetClosedRect.width
-                                : 1.0,
+                                : SensusOpacity.opaque,
                             height: targetClosedRect.height > 0
                                 ? targetClosedRect.height
-                                : 1.0,
+                                : SensusOpacity.opaque,
                             child: OverflowBox(
                               alignment: Alignment.topLeft,
                               minWidth: 0,
                               maxWidth: targetClosedRect.width > 0
                                   ? targetClosedRect.width
-                                  : 1.0,
+                                  : SensusOpacity.opaque,
                               minHeight: 0,
                               maxHeight: double.infinity,
                               child: IgnorePointer(child: targetClosedChild),
@@ -223,15 +223,15 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                           ),
                         ),
                       ),
-                    if (openOpacity > 0.0)
+                    if (openOpacity > SensusOpacity.transparent)
                       Opacity(
                         opacity: openOpacity,
                         child: FittedBox(
                           fit: BoxFit.fitWidth,
                           alignment: Alignment.topLeft,
                           child: SizedBox(
-                            width: fullRect.width > 0 ? fullRect.width : 1.0,
-                            height: fullRect.height > 0 ? fullRect.height : 1.0,
+                            width: fullRect.width > 0 ? fullRect.width : SensusOpacity.opaque,
+                            height: fullRect.height > 0 ? fullRect.height : SensusOpacity.opaque,
                             child: IgnorePointer(
                               ignoring: !animation.isCompleted,
                               child: child,

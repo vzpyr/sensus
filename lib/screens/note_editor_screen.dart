@@ -1182,7 +1182,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 final theme = Theme.of(context);
                                 return Material(
                                   elevation: lerpDouble(
-                                    0,
+                                    SensusElevation.none,
                                     theme.cardTheme.elevation ?? SensusElevation.low,
                                     t,
                                   )!,

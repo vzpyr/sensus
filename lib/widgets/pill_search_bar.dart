@@ -37,8 +37,8 @@ class PillSearchBar extends StatelessWidget {
           transitionBuilder: (child, animation) {
             return RotationTransition(
               turns: child.key == const ValueKey('arrow')
-                  ? Tween<double>(begin: -0.25, end: 0.0).animate(animation)
-                  : Tween<double>(begin: 0.25, end: 0.0).animate(animation),
+                  ? Tween<double>(begin: -SensusOpacity.light, end: SensusOpacity.transparent).animate(animation)
+                  : Tween<double>(begin: SensusOpacity.light, end: SensusOpacity.transparent).animate(animation),
               child: FadeTransition(opacity: animation, child: child),
             );
           },

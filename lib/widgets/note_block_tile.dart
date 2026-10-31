@@ -196,7 +196,7 @@ class NoteBlockTile extends StatelessWidget {
           viewportHeight ?? MediaQuery.sizeOf(context).height * SensusLayout.viewportHeightFactor;
       final minHeight = index == blockCount - 1
           ? math.max(effectiveViewportHeight - SensusMetrics.imagePreviewHeight, SensusLayout.minTextBlockHeight)
-          : 0.0;
+          : SensusSpacing.none;
       return Container(
         key: tileKey,
         constraints: BoxConstraints(minHeight: minHeight),

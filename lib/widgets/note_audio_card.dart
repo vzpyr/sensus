@@ -371,8 +371,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
         : ((widget.attachment.durationMs ?? 1000) ~/ 1000);
     final curSeconds = _currentPosition.inSeconds.clamp(0, totalSeconds);
     final progress = totalSeconds > 0
-        ? (curSeconds / totalSeconds).clamp(0.0, 1.0)
-        : 0.0;
+        ? (curSeconds / totalSeconds).clamp(SensusOpacity.transparent, SensusOpacity.opaque)
+        : SensusOpacity.transparent;
 
     final title = widget.attachment.name.isNotEmpty
         ? widget.attachment.name
@@ -418,7 +418,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                             if (constraints.maxWidth > 0) {
                               final ratio = (details.localPosition.dx /
                                       constraints.maxWidth)
-                                  .clamp(0.0, 1.0);
+                                  .clamp(SensusOpacity.transparent, SensusOpacity.opaque);
                               _seekToRatio(ratio);
                             }
                           },
@@ -426,7 +426,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                             if (constraints.maxWidth > 0) {
                               final ratio = (details.localPosition.dx /
                                       constraints.maxWidth)
-                                  .clamp(0.0, 1.0);
+                                  .clamp(SensusOpacity.transparent, SensusOpacity.opaque);
                               _seekToRatio(ratio);
                             }
                           },

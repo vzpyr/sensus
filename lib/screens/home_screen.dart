@@ -550,7 +550,7 @@ class _HomeScreenState extends State<HomeScreen>
                               child: AnimatedBuilder(
                                 animation: _searchFadeAnimation,
                                 builder: (context, child) {
-                                  if (_searchFadeAnimation.value == 0.0) {
+                                  if (_searchFadeAnimation.value == SensusOpacity.transparent) {
                                     return _buildNotesView(
                                       notes: folderNotes,
                                       isSearching: false,

@@ -42,7 +42,7 @@ class ExpandableFabState extends State<ExpandableFab>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      value: 0.0,
+      value: SensusOpacity.transparent,
       duration: SensusMotion.moderate,
       reverseDuration: SensusMotion.standard,
       vsync: this,
@@ -52,7 +52,7 @@ class ExpandableFabState extends State<ExpandableFab>
       curve: Curves.fastOutSlowIn,
       reverseCurve: Curves.easeInQuad,
     );
-    _rotationAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+    _rotationAnimation = Tween<double>(begin: SensusOpacity.transparent, end: SensusOpacity.opaque).animate(
       CurvedAnimation(parent: _controller, curve: Curves.fastOutSlowIn),
     );
   }

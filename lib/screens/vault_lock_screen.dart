@@ -431,7 +431,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                         ? SizedBox.square(
                             dimension: SensusIconSizes.standard,
                             child: CircularProgressIndicator(
-                              strokeWidth: 2,
+                              strokeWidth: SensusStroke.medium,
                               color: theme.colorScheme.onPrimary,
                             ),
                           )
