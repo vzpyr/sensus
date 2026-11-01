@@ -1187,7 +1187,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 right: SensusSpacing.lg,
                 bottom: SensusSpacing.lg,
                 child: Align(
-                  alignment: Alignment.bottomLeft,
+                  alignment: Alignment.bottomRight,
                   child: EditorFormatBar(
                     controller: _activeTextController,
                     contentFocusNode: _activeTextFocusNode,
