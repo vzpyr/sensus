@@ -1949,6 +1949,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     encryptedBlocks,
     syncSettings,
   ];
+  @override
+  DriftDatabaseOptions get options =>
+      const DriftDatabaseOptions(storeDateTimeAsText: true);
 }
 
 typedef $$VaultConfigsTableCreateCompanionBuilder =

@@ -12,6 +12,8 @@ import 'vault_identity_service.dart';
 
 enum SyncState { idle, syncing, error, unconfigured }
 
+typedef RemoteChangesCallback = FutureOr<void> Function();
+
 class SyncService extends ChangeNotifier {
   final AppDatabase database;
   final EncryptionService encryptionService;
@@ -24,7 +26,7 @@ class SyncService extends ChangeNotifier {
   DateTime? _lastSyncedAt;
   Timer? _periodicTimer;
   Timer? _debounceTimer;
-  final VoidCallback? onRemoteChangesApplied;
+  final RemoteChangesCallback? onRemoteChangesApplied;
 
   SyncService({
     required this.database,
@@ -78,6 +80,7 @@ class SyncService extends ChangeNotifier {
     required String serverUrl,
     required String serverToken,
     required bool isEnabled,
+    bool autoSync = true,
   }) async {
     final cleanUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
     final cleanToken = serverToken.trim();
@@ -96,7 +99,9 @@ class SyncService extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
       _startPeriodicSync();
-      await syncNow();
+      if (autoSync) {
+        await syncNow();
+      }
     } else {
       _periodicTimer?.cancel();
       _state = SyncState.unconfigured;
@@ -329,8 +334,8 @@ class SyncService extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
 
-      if (appliedRemoteChanges) {
-        onRemoteChangesApplied?.call();
+      if (appliedRemoteChanges && onRemoteChangesApplied != null) {
+        await onRemoteChangesApplied!();
       }
       return true;
     } catch (e) {
