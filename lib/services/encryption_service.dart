@@ -13,9 +13,11 @@ class EncryptionService {
 
   static const String canaryToken = 'sensus_vault_verified';
 
-  Future<Uint8List> generateSalt() async {
-    final bytes = SecretKeyData.random(length: 32).bytes;
-    return Uint8List.fromList(bytes);
+  Future<Uint8List> generateSalt(String passphrase) async {
+    final digest = await Sha256().hash(
+      utf8.encode('sensus:vault-salt:$passphrase'),
+    );
+    return Uint8List.fromList(digest.bytes);
   }
 
   Future<SecretKey> deriveKey({

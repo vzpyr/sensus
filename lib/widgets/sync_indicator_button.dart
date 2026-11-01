@@ -99,23 +99,24 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
     final (iconData, tooltip, color) = _resolveState(theme);
     final isSyncing = widget.syncService?.isSyncing == true;
 
-    Widget iconWidget = Icon(iconData, color: color);
+    Widget iconWidget;
     if (isSyncing) {
       iconWidget = RotationTransition(
+        key: const ValueKey('sync_indicator_syncing'),
         turns: _rotationController,
-        child: iconWidget,
+        child: Icon(iconData, color: color),
+      );
+    } else {
+      iconWidget = Icon(
+        iconData,
+        color: color,
+        key: ValueKey('sync_indicator_${widget.syncService?.state}'),
       );
     }
 
     return IconButton(
       tooltip: tooltip,
-      icon: AnimatedSwitcher(
-        duration: Durations.short4,
-        child: KeyedSubtree(
-          key: ValueKey('${widget.syncService?.state}_$isSyncing'),
-          child: iconWidget,
-        ),
-      ),
+      icon: AnimatedSwitcher(duration: Durations.short4, child: iconWidget),
       onPressed: () {
         final service = widget.syncService;
         if (service == null) return;

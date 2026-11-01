@@ -92,7 +92,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     });
 
     try {
-      final salt = await widget.encryptionService.generateSalt();
+      final salt = await widget.encryptionService.generateSalt(passphrase);
       final key = await widget.encryptionService.deriveKey(
         passphrase: passphrase,
         salt: salt,
