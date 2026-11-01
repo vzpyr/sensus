@@ -116,8 +116,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
-        onRemoteChangesApplied: () {
-          repository.reloadFromDatabase();
+        onRemoteChangesApplied: () async {
+          await repository.reloadFromDatabase();
         },
       );
       repository.syncService = syncService;
@@ -190,8 +190,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
-        onRemoteChangesApplied: () {
-          repository.reloadFromDatabase();
+        onRemoteChangesApplied: () async {
+          await repository.reloadFromDatabase();
         },
       );
       repository.syncService = syncService;

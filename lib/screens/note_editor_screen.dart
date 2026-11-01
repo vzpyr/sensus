@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
@@ -74,6 +75,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   String? _imageUrl;
   late List<NoteBlock> _blocks;
   String? _activeBlockId;
+  bool _isDirty = false;
   bool _isFinished = false;
   bool _isPopping = false;
   EditorBarMode _barMode = EditorBarMode.collapsed;
@@ -392,22 +394,42 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  void _persistCurrentState() {
-    if (_isFinished) return;
+  Future<void> _flushCurrentState() async {
+    if (_isFinished || !_isDirty) return;
+    _autoSaveTimer?.cancel();
+    _isDirty = false;
     final note = _buildCurrentNote();
     if (note != null) {
-      widget.repository.saveNote(note);
+      await widget.repository.saveNote(note);
     }
   }
 
   void _scheduleAutoSave() {
     if (_isFinished) return;
+    _isDirty = true;
     _autoSaveTimer?.cancel();
     _autoSaveTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted && !_isFinished) {
-        _persistCurrentState();
+        unawaited(_flushCurrentState());
       }
     });
+  }
+
+  bool _areBlocksEqual(List<NoteBlock> a, List<NoteBlock> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id || a[i].type != b[i].type) return false;
+      if (a[i].text != b[i].text) return false;
+      if (a[i].checklist.length != b[i].checklist.length) return false;
+      for (int c = 0; c < a[i].checklist.length; c++) {
+        if (a[i].checklist[c].id != b[i].checklist[c].id ||
+            a[i].checklist[c].text != b[i].checklist[c].text ||
+            a[i].checklist[c].isChecked != b[i].checklist[c].isChecked) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   void _onRepositoryUpdated() {
@@ -416,30 +438,81 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         .getAllNotes()
         .where((n) => n.id == _noteId)
         .firstOrNull;
-    if (remoteNote == null) return;
-
-    if (remoteNote.updatedAt.isAfter(_updatedAt)) {
-      _updatedAt = remoteNote.updatedAt;
-      _folder = remoteNote.folder;
-      _isPinned = remoteNote.isPinned;
-      _labels = List<String>.from(remoteNote.labels);
-      _colorValue = remoteNote.colorValue;
-      _imageUrl = remoteNote.imageUrl;
-
-      if (_titleController.text != remoteNote.title) {
-        _titleController.text = remoteNote.title;
-      }
-
-      _blocks = List<NoteBlock>.from(remoteNote.blocks);
-      for (final b in _blocks) {
-        if (b.type == NoteBlockType.text) {
-          final ctrl = _textControllers[b.id];
-          if (ctrl != null && ctrl.text != b.text) {
-            ctrl.text = b.text;
-          }
+    if (remoteNote == null) {
+      if (widget.initialNote != null && !_isPopping) {
+        _isPopping = true;
+        _isFinished = true;
+        if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Note deleted remotely')),
+          );
+          Navigator.of(context).pop();
         }
       }
-      setState(() {});
+      return;
+    }
+
+    final titleChanged = _titleController.text != remoteNote.title;
+    final folderChanged = _folder != remoteNote.folder;
+    final pinChanged = _isPinned != remoteNote.isPinned;
+    final colorChanged = _colorValue != remoteNote.colorValue;
+    final imageChanged = _imageUrl != remoteNote.imageUrl;
+    final labelsChanged = !listEquals(_labels, remoteNote.labels);
+    final blocksChanged = !_areBlocksEqual(_blocks, remoteNote.blocks);
+
+    if (!_isDirty) {
+      if (titleChanged ||
+          folderChanged ||
+          pinChanged ||
+          colorChanged ||
+          imageChanged ||
+          labelsChanged ||
+          blocksChanged ||
+          remoteNote.updatedAt.isAfter(_updatedAt)) {
+        _updatedAt = remoteNote.updatedAt;
+        _folder = remoteNote.folder;
+        _isPinned = remoteNote.isPinned;
+        _labels = List<String>.from(remoteNote.labels);
+        _colorValue = remoteNote.colorValue;
+        _imageUrl = remoteNote.imageUrl;
+
+        if (titleChanged) {
+          _titleController.text = remoteNote.title;
+        }
+
+        if (blocksChanged) {
+          final remoteIds = remoteNote.blocks.map((b) => b.id).toSet();
+          _blocks.removeWhere((b) {
+            if (!remoteIds.contains(b.id)) {
+              _textControllers.remove(b.id)?.dispose();
+              _textFocusNodes.remove(b.id)?.dispose();
+              return true;
+            }
+            return false;
+          });
+
+          _blocks = List<NoteBlock>.from(remoteNote.blocks);
+          for (final b in _blocks) {
+            if (b.type == NoteBlockType.text) {
+              final ctrl = _textControllers[b.id];
+              if (ctrl != null && ctrl.text != b.text) {
+                ctrl.text = b.text;
+              }
+            }
+          }
+        }
+        setState(() {});
+      }
+    } else {
+      final currentBlockIds = _blocks.map((b) => b.id).toSet();
+      final newRemoteBlocks = remoteNote.blocks
+          .where((rb) => !currentBlockIds.contains(rb.id))
+          .toList();
+      if (newRemoteBlocks.isNotEmpty) {
+        _blocks.addAll(newRemoteBlocks);
+        setState(() {});
+      }
     }
   }
 
@@ -447,6 +520,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isFinished) return null;
     _isFinished = true;
     _autoSaveTimer?.cancel();
+
+    if (!_isDirty && widget.initialNote != null) {
+      return null;
+    }
 
     final note = _buildCurrentNote();
     if (note == null) {
@@ -665,6 +742,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _togglePin() {
     setState(() {
       _isPinned = !_isPinned;
+      _isDirty = true;
     });
 
     _saveCurrentNote();
@@ -696,15 +774,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return true;
     }).toList();
 
+    _updatedAt = DateTime.now().toUtc();
     final note = Note(
       id: _noteId,
       title: title,
       blocks: sanitizedBlocks,
       createdAt: _createdAt,
-      updatedAt: DateTime.now().toUtc(),
+      updatedAt: _updatedAt,
       folder: _folder,
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
+      colorValue: _colorValue,
+      imageUrl: _imageUrl,
     );
     widget.repository.saveNote(note);
   }
@@ -802,6 +883,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       onChanged: (labels) {
         setState(() {
           _labels = labels;
+          _isDirty = true;
         });
         _saveCurrentNote();
       },
@@ -871,7 +953,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
       _activeBlockId = newBlock.id;
     });
-    _persistCurrentState();
+    _scheduleAutoSave();
   }
 
   NoteBlock _newTextBlock() =>
@@ -925,7 +1007,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         }
       }
     });
-    _persistCurrentState();
+    _scheduleAutoSave();
   }
 
   void _mergeAdjacentTextBlocks() {
@@ -1056,17 +1138,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       onColorSelected: (color) {
         setState(() {
           _colorValue = color;
+          _isDirty = true;
         });
+        _scheduleAutoSave();
       },
       onImageSelected: (url) {
         setState(() {
           _imageUrl = url;
+          _isDirty = true;
         });
+        _scheduleAutoSave();
       },
       onImageRemoved: () {
         setState(() {
           _imageUrl = null;
+          _isDirty = true;
         });
+        _scheduleAutoSave();
       },
     );
   }
@@ -1131,7 +1219,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               SyncIndicatorButton(
                 syncService:
                     (widget.repository as EncryptedNotesRepository).syncService,
-                onPreSync: _persistCurrentState,
+                onPreSync: _flushCurrentState,
               ),
             IconButton(
               icon: const Icon(Icons.label_outline_rounded),

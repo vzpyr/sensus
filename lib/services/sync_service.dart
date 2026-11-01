@@ -89,8 +89,16 @@ class SyncService extends ChangeNotifier {
     bool autoSync = true,
     bool periodic = true,
   }) async {
-    final cleanUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final cleanToken = serverToken.trim();
+    var cleanUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleanUrl.isNotEmpty &&
+        !cleanUrl.startsWith('http://') &&
+        !cleanUrl.startsWith('https://')) {
+      cleanUrl = 'http://$cleanUrl';
+    }
+    final cleanToken = serverToken.trim().replaceFirst(
+      RegExp(r'^Bearer\s+', caseSensitive: false),
+      '',
+    );
 
     await database.saveSyncSettings(
       SyncSettingsCompanion(

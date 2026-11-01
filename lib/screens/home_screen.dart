@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   late final AnimationController _searchAnimationController;
   late final Animation<double> _searchFadeAnimation;
+  late final AppLifecycleListener _lifecycleListener;
 
   final Set<String> _selectedNoteIds = {};
   final Set<String> _selectedLabels = {};
@@ -61,6 +62,14 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        if (widget.repository is EncryptedNotesRepository) {
+          (widget.repository as EncryptedNotesRepository).syncService
+              ?.syncNow();
+        }
+      },
+    );
     _searchAnimationController = AnimationController(
       vsync: this,
       duration: Durations.medium1,
@@ -73,6 +82,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _searchAnimationController.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();

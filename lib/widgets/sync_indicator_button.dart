@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/sync_service.dart';
 import 'sync_settings_dialog.dart';
 
+typedef PreSyncCallback = FutureOr<void> Function();
+
 class SyncIndicatorButton extends StatefulWidget {
   final SyncService? syncService;
-  final VoidCallback? onPreSync;
+  final PreSyncCallback? onPreSync;
 
   const SyncIndicatorButton({super.key, this.syncService, this.onPreSync});
 
@@ -124,7 +128,7 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
         duration: Durations.short4,
         child: KeyedSubtree(key: ValueKey(_stateVersion), child: iconWidget),
       ),
-      onPressed: () {
+      onPressed: () async {
         final service = widget.syncService;
         if (service == null) return;
         if (service.state == SyncState.unconfigured) {
@@ -134,8 +138,8 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
             database: service.database,
           );
         } else {
-          widget.onPreSync?.call();
-          service.syncNow();
+          await widget.onPreSync?.call();
+          await service.syncNow();
         }
       },
     );

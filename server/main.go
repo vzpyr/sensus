@@ -116,7 +116,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 }
 
 func initSchema(db *sql.DB) error {
-	schema := `
+	tables := `
 	CREATE TABLE IF NOT EXISTS notes (
 		id TEXT NOT NULL,
 		vault_id TEXT NOT NULL,
@@ -129,9 +129,9 @@ func initSchema(db *sql.DB) error {
 		mac TEXT NOT NULL,
 		block_order TEXT NOT NULL DEFAULT '[]',
 		block_order_updated_at INTEGER NOT NULL DEFAULT 0,
+		server_rev INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (vault_id, id)
 	);
-	CREATE INDEX IF NOT EXISTS idx_notes_vault_updated ON notes(vault_id, updated_at);
 
 	CREATE TABLE IF NOT EXISTS blocks (
 		id TEXT NOT NULL,
@@ -142,12 +142,27 @@ func initSchema(db *sql.DB) error {
 		nonce TEXT NOT NULL,
 		ciphertext TEXT NOT NULL,
 		mac TEXT NOT NULL,
+		server_rev INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (vault_id, id)
 	);
-	CREATE INDEX IF NOT EXISTS idx_blocks_vault_updated ON blocks(vault_id, updated_at);
+
+	CREATE TABLE IF NOT EXISTS vault_sequences (
+		vault_id TEXT PRIMARY KEY,
+		current_rev INTEGER NOT NULL DEFAULT 0
+	);
+	`
+	if _, err := db.Exec(tables); err != nil {
+		return err
+	}
+	_, _ = db.Exec(`ALTER TABLE notes ADD COLUMN server_rev INTEGER NOT NULL DEFAULT 0;`)
+	_, _ = db.Exec(`ALTER TABLE blocks ADD COLUMN server_rev INTEGER NOT NULL DEFAULT 0;`)
+
+	indexes := `
+	CREATE INDEX IF NOT EXISTS idx_notes_vault_rev ON notes(vault_id, server_rev);
+	CREATE INDEX IF NOT EXISTS idx_blocks_vault_rev ON blocks(vault_id, server_rev);
 	CREATE INDEX IF NOT EXISTS idx_blocks_vault_note ON blocks(vault_id, note_id);
 	`
-	_, err := db.Exec(schema)
+	_, err := db.Exec(indexes)
 	return err
 }
 
@@ -198,6 +213,13 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 
+	var currentRev int64 = 0
+	_ = tx.QueryRow(`SELECT current_rev FROM vault_sequences WHERE vault_id = ?`, vaultID).Scan(&currentRev)
+
+	if req.Since > currentRev {
+		req.Since = 0
+	}
+
 	for _, n := range req.Notes {
 		var existingUpdatedAt int64
 		var existingBlockOrderUpdatedAt int64
@@ -205,15 +227,16 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		row := tx.QueryRow(`SELECT updated_at, block_order_updated_at, block_order FROM notes WHERE vault_id = ? AND id = ?`, vaultID, n.ID)
 		err := row.Scan(&existingUpdatedAt, &existingBlockOrderUpdatedAt, &existingBlockOrder)
 		if errors.Is(err, sql.ErrNoRows) {
+			currentRev++
 			blockOrderJSON, _ := json.Marshal(n.BlockOrder)
 			delInt := 0
 			if n.Deleted {
 				delInt = 1
 			}
 			_, err = tx.Exec(`
-				INSERT INTO notes (id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt)
+				INSERT INTO notes (id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at, server_rev)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt, currentRev)
 			if err != nil {
 				http.Error(w, "db insert error", http.StatusInternalServerError)
 				return
@@ -222,6 +245,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 			metaUpdated := n.UpdatedAt > existingUpdatedAt
 			orderUpdated := n.BlockOrderUpdatedAt > existingBlockOrderUpdatedAt
 			if metaUpdated || orderUpdated {
+				currentRev++
 				effUpdatedAt := existingUpdatedAt
 				effNonce := n.Nonce
 				effCiphertext := n.Ciphertext
@@ -262,9 +286,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 						ciphertext = ?,
 						mac = ?,
 						block_order = ?,
-						block_order_updated_at = ?
+						block_order_updated_at = ?,
+						server_rev = ?
 					WHERE vault_id = ? AND id = ?
-				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, vaultID, n.ID)
+				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, currentRev, vaultID, n.ID)
 				if err != nil {
 					http.Error(w, "db update error", http.StatusInternalServerError)
 					return
@@ -281,20 +306,22 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		row := tx.QueryRow(`SELECT updated_at FROM blocks WHERE vault_id = ? AND id = ?`, vaultID, b.ID)
 		err := row.Scan(&existingUpdatedAt)
 		if errors.Is(err, sql.ErrNoRows) {
+			currentRev++
 			delInt := 0
 			if b.Deleted {
 				delInt = 1
 			}
 			_, err = tx.Exec(`
-				INSERT INTO blocks (id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-			`, b.ID, b.NoteID, vaultID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac)
+				INSERT INTO blocks (id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac, server_rev)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`, b.ID, b.NoteID, vaultID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, currentRev)
 			if err != nil {
 				http.Error(w, "db block insert error", http.StatusInternalServerError)
 				return
 			}
 		} else if err == nil {
 			if b.UpdatedAt > existingUpdatedAt {
+				currentRev++
 				delInt := 0
 				if b.Deleted {
 					delInt = 1
@@ -306,9 +333,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 						deleted = ?,
 						nonce = ?,
 						ciphertext = ?,
-						mac = ?
+						mac = ?,
+						server_rev = ?
 					WHERE vault_id = ? AND id = ?
-				`, b.NoteID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, vaultID, b.ID)
+				`, b.NoteID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, currentRev, vaultID, b.ID)
 				if err != nil {
 					http.Error(w, "db block update error", http.StatusInternalServerError)
 					return
@@ -320,6 +348,15 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	_, err = tx.Exec(`
+		INSERT INTO vault_sequences (vault_id, current_rev) VALUES (?, ?)
+		ON CONFLICT(vault_id) DO UPDATE SET current_rev = excluded.current_rev
+	`, vaultID, currentRev)
+	if err != nil {
+		http.Error(w, "db sequence update error", http.StatusInternalServerError)
+		return
+	}
+
 	if err := tx.Commit(); err != nil {
 		http.Error(w, "commit error", http.StatusInternalServerError)
 		return
@@ -329,15 +366,14 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	noteRows, err := s.db.Query(`
 		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at
 		FROM notes
-		WHERE vault_id = ? AND (updated_at > ? OR block_order_updated_at > ?)
-	`, vaultID, req.Since, req.Since)
+		WHERE vault_id = ? AND server_rev > ?
+	`, vaultID, req.Since)
 	if err != nil {
 		http.Error(w, "query notes error", http.StatusInternalServerError)
 		return
 	}
 	defer noteRows.Close()
 
-	var maxCursor int64 = req.Since
 	for noteRows.Next() {
 		var n NoteRecord
 		var delInt int
@@ -347,12 +383,6 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		}
 		n.Deleted = delInt == 1
 		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
-		if n.UpdatedAt > maxCursor {
-			maxCursor = n.UpdatedAt
-		}
-		if n.BlockOrderUpdatedAt > maxCursor {
-			maxCursor = n.BlockOrderUpdatedAt
-		}
 		remoteNotes = append(remoteNotes, n)
 	}
 
@@ -360,7 +390,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	blockRows, err := s.db.Query(`
 		SELECT id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac
 		FROM blocks
-		WHERE vault_id = ? AND updated_at > ?
+		WHERE vault_id = ? AND server_rev > ?
 	`, vaultID, req.Since)
 	if err != nil {
 		http.Error(w, "query blocks error", http.StatusInternalServerError)
@@ -375,14 +405,11 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		b.Deleted = delInt == 1
-		if b.UpdatedAt > maxCursor {
-			maxCursor = b.UpdatedAt
-		}
 		remoteBlocks = append(remoteBlocks, b)
 	}
 
 	resp := SyncResponse{
-		Cursor: maxCursor,
+		Cursor: currentRev,
 		Notes:  remoteNotes,
 		Blocks: remoteBlocks,
 	}

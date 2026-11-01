@@ -158,28 +158,49 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> deleteNoteEntry(String id, {bool tombstone = true}) {
+  Future<void> deleteNoteEntry(String id, {bool tombstone = true}) async {
     if (tombstone) {
-      return (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
+      final now = DateTime.now().toUtc();
+      await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
         EncryptedNotesCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now().toUtc()),
+          updatedAt: Value(now),
         ),
       );
+      await (update(encryptedBlocks)..where((t) => t.noteId.equals(id))).write(
+        EncryptedBlocksCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+      return;
     }
-    return (delete(encryptedNotes)..where((t) => t.id.equals(id))).go();
+    await (delete(encryptedBlocks)..where((t) => t.noteId.equals(id))).go();
+    await (delete(encryptedNotes)..where((t) => t.id.equals(id))).go();
   }
 
-  Future<void> deleteNotesEntries(List<String> ids, {bool tombstone = true}) {
+  Future<void> deleteNotesEntries(
+    List<String> ids, {
+    bool tombstone = true,
+  }) async {
     if (tombstone) {
-      return (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
+      final now = DateTime.now().toUtc();
+      await (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
         EncryptedNotesCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now().toUtc()),
+          updatedAt: Value(now),
         ),
       );
+      await (update(encryptedBlocks)..where((t) => t.noteId.isIn(ids))).write(
+        EncryptedBlocksCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(now),
+        ),
+      );
+      return;
     }
-    return (delete(encryptedNotes)..where((t) => t.id.isIn(ids))).go();
+    await (delete(encryptedBlocks)..where((t) => t.noteId.isIn(ids))).go();
+    await (delete(encryptedNotes)..where((t) => t.id.isIn(ids))).go();
   }
 
   Future<List<EncryptedBlock>> getBlocksForNote(String noteId) {

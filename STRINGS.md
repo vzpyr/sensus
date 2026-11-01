@@ -161,3 +161,4 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Sync Tooltip: Synced | `Synced` | `Up to date` |
 | Sync Tooltip: Error | `Sync error` | |
 | Sync Tooltip: Disabled | `Sync disabled` | |
+| Note Remote Deletion Toast | `Note deleted remotely` | `Note was deleted!`, `Remote note deleted` |
