@@ -17,6 +17,8 @@ import '../widgets/floating_note_toolbar.dart';
 import '../widgets/note_masonry_grid.dart';
 import '../widgets/note_sort_bottom_sheet.dart';
 import '../widgets/pill_search_bar.dart';
+import '../widgets/sync_settings_dialog.dart';
+import '../repositories/encrypted_notes_repository.dart';
 import '../theme/sensus_tokens.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -517,6 +519,18 @@ class _HomeScreenState extends State<HomeScreen>
                 onExport: () {
                   Navigator.of(context).pop();
                   _exportAllNotes();
+                },
+                onSyncSettings: () {
+                  Navigator.of(context).pop();
+                  final repo = widget.repository;
+                  if (repo is EncryptedNotesRepository &&
+                      repo.syncService != null) {
+                    SyncSettingsDialog.show(
+                      context: context,
+                      syncService: repo.syncService!,
+                      database: repo.database,
+                    );
+                  }
                 },
                 onLock: () {
                   Navigator.of(context).pop();

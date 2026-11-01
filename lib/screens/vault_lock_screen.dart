@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../services/encryption_service.dart';
+import '../services/sync_service.dart';
 import 'home_screen.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -110,6 +112,17 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         secretKey: key,
       );
 
+      final syncService = SyncService(
+        database: widget.database,
+        encryptionService: widget.encryptionService,
+        secretKey: key,
+        onRemoteChangesApplied: () {
+          repository.reloadFromDatabase();
+        },
+      );
+      repository.syncService = syncService;
+      unawaited(syncService.initialize());
+
       _passphraseController.clear();
       _confirmController.clear();
 
@@ -172,6 +185,17 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         encryptionService: widget.encryptionService,
         secretKey: key,
       );
+
+      final syncService = SyncService(
+        database: widget.database,
+        encryptionService: widget.encryptionService,
+        secretKey: key,
+        onRemoteChangesApplied: () {
+          repository.reloadFromDatabase();
+        },
+      );
+      repository.syncService = syncService;
+      unawaited(syncService.initialize());
 
       _passphraseController.clear();
 

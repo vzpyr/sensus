@@ -1,0 +1,378 @@
+package main
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"sync"
+	"time"
+
+	_ "modernc.org/sqlite"
+)
+
+type NoteRecord struct {
+	ID                  string   `json:"id"`
+	VaultID             string   `json:"vault_id"`
+	Folder              string   `json:"folder"`
+	UpdatedAt           int64    `json:"updated_at"`
+	CreatedAt           int64    `json:"created_at"`
+	Deleted             bool     `json:"deleted"`
+	Nonce               string   `json:"nonce"`
+	Ciphertext          string   `json:"ciphertext"`
+	Mac                 string   `json:"mac"`
+	BlockOrder          []string `json:"block_order"`
+	BlockOrderUpdatedAt int64    `json:"block_order_updated_at"`
+}
+
+type BlockRecord struct {
+	ID         string `json:"id"`
+	NoteID     string `json:"note_id"`
+	VaultID    string `json:"vault_id"`
+	UpdatedAt  int64  `json:"updated_at"`
+	Deleted    bool   `json:"deleted"`
+	Nonce      string `json:"nonce"`
+	Ciphertext string `json:"ciphertext"`
+	Mac        string `json:"mac"`
+}
+
+type SyncRequest struct {
+	Since  int64         `json:"since"`
+	Notes  []NoteRecord  `json:"notes"`
+	Blocks []BlockRecord `json:"blocks"`
+}
+
+type SyncResponse struct {
+	Cursor int64         `json:"cursor"`
+	Notes  []NoteRecord  `json:"notes"`
+	Blocks []BlockRecord `json:"blocks"`
+}
+
+type Server struct {
+	db        *sql.DB
+	authToken string
+	mu        sync.RWMutex
+}
+
+func main() {
+	port := flag.Int("port", 8080, "server port")
+	dbPath := flag.String("db", "sensus_sync.db", "sqlite database file path")
+	token := flag.String("token", "", "server auth token")
+	flag.Parse()
+
+	if *token == "" {
+		envToken := os.Getenv("SENSUS_AUTH_TOKEN")
+		if envToken != "" {
+			*token = envToken
+		} else {
+			*token = "default-insecure-token"
+			log.Println("WARNING: Running with default-insecure-token. Pass -token or set SENSUS_AUTH_TOKEN.")
+		}
+	}
+
+	db, err := sql.Open("sqlite", *dbPath)
+	if err != nil {
+		log.Fatalf("failed to open database: %v", err)
+	}
+	defer db.Close()
+
+	if err := initSchema(db); err != nil {
+		log.Fatalf("failed to initialize schema: %v", err)
+	}
+
+	server := &Server{
+		db:        db,
+		authToken: *token,
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/health", server.handleHealth)
+	mux.HandleFunc("POST /api/v1/vaults/{vault_id}/sync", server.authMiddleware(server.handleSync))
+
+	addr := fmt.Sprintf(":%d", *port)
+	log.Printf("Sensus sync server listening on %s", addr)
+	if err := http.ListenAndServe(addr, mux); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Fatalf("server stopped: %v", err)
+	}
+}
+
+func initSchema(db *sql.DB) error {
+	schema := `
+	CREATE TABLE IF NOT EXISTS notes (
+		id TEXT NOT NULL,
+		vault_id TEXT NOT NULL,
+		folder TEXT NOT NULL,
+		updated_at INTEGER NOT NULL,
+		created_at INTEGER NOT NULL,
+		deleted INTEGER NOT NULL DEFAULT 0,
+		nonce TEXT NOT NULL,
+		ciphertext TEXT NOT NULL,
+		mac TEXT NOT NULL,
+		block_order TEXT NOT NULL DEFAULT '[]',
+		block_order_updated_at INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (vault_id, id)
+	);
+	CREATE INDEX IF NOT EXISTS idx_notes_vault_updated ON notes(vault_id, updated_at);
+
+	CREATE TABLE IF NOT EXISTS blocks (
+		id TEXT NOT NULL,
+		note_id TEXT NOT NULL,
+		vault_id TEXT NOT NULL,
+		updated_at INTEGER NOT NULL,
+		deleted INTEGER NOT NULL DEFAULT 0,
+		nonce TEXT NOT NULL,
+		ciphertext TEXT NOT NULL,
+		mac TEXT NOT NULL,
+		PRIMARY KEY (vault_id, id)
+	);
+	CREATE INDEX IF NOT EXISTS idx_blocks_vault_updated ON blocks(vault_id, updated_at);
+	CREATE INDEX IF NOT EXISTS idx_blocks_vault_note ON blocks(vault_id, note_id);
+	`
+	_, err := db.Exec(schema)
+	return err
+}
+
+func (s *Server) authMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			http.Error(w, "missing or invalid authorization header", http.StatusUnauthorized)
+			return
+		}
+		token := strings.TrimPrefix(authHeader, "Bearer ")
+		if token != s.authToken {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		next(w, r)
+	}
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"status": "ok",
+		"time":   time.Now().UnixMilli(),
+	})
+}
+
+func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	if vaultID == "" {
+		http.Error(w, "vault_id is required", http.StatusBadRequest)
+		return
+	}
+
+	var req SyncRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, fmt.Sprintf("invalid payload: %v", err), http.StatusBadRequest)
+		return
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	tx, err := s.db.Begin()
+	if err != nil {
+		http.Error(w, "db error", http.StatusInternalServerError)
+		return
+	}
+	defer tx.Rollback()
+
+	for _, n := range req.Notes {
+		var existingUpdatedAt int64
+		var existingBlockOrderUpdatedAt int64
+		var existingBlockOrder string
+		row := tx.QueryRow(`SELECT updated_at, block_order_updated_at, block_order FROM notes WHERE vault_id = ? AND id = ?`, vaultID, n.ID)
+		err := row.Scan(&existingUpdatedAt, &existingBlockOrderUpdatedAt, &existingBlockOrder)
+		if errors.Is(err, sql.ErrNoRows) {
+			blockOrderJSON, _ := json.Marshal(n.BlockOrder)
+			delInt := 0
+			if n.Deleted {
+				delInt = 1
+			}
+			_, err = tx.Exec(`
+				INSERT INTO notes (id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt)
+			if err != nil {
+				http.Error(w, "db insert error", http.StatusInternalServerError)
+				return
+			}
+		} else if err == nil {
+			metaUpdated := n.UpdatedAt > existingUpdatedAt
+			orderUpdated := n.BlockOrderUpdatedAt > existingBlockOrderUpdatedAt
+			if metaUpdated || orderUpdated {
+				effUpdatedAt := existingUpdatedAt
+				effNonce := n.Nonce
+				effCiphertext := n.Ciphertext
+				effMac := n.Mac
+				effFolder := n.Folder
+				effDeleted := 0
+				if n.Deleted {
+					effDeleted = 1
+				}
+
+				if !metaUpdated {
+					var curNonce, curCipher, curMac, curFolder string
+					var curDel int
+					_ = tx.QueryRow(`SELECT nonce, ciphertext, mac, folder, deleted FROM notes WHERE vault_id = ? AND id = ?`, vaultID, n.ID).Scan(&curNonce, &curCipher, &curMac, &curFolder, &curDel)
+					effNonce = curNonce
+					effCiphertext = curCipher
+					effMac = curMac
+					effFolder = curFolder
+					effDeleted = curDel
+				} else {
+					effUpdatedAt = n.UpdatedAt
+				}
+
+				effBlockOrderUpdatedAt := existingBlockOrderUpdatedAt
+				effBlockOrder := existingBlockOrder
+				if orderUpdated {
+					effBlockOrderUpdatedAt = n.BlockOrderUpdatedAt
+					bJSON, _ := json.Marshal(n.BlockOrder)
+					effBlockOrder = string(bJSON)
+				}
+
+				_, err = tx.Exec(`
+					UPDATE notes SET
+						folder = ?,
+						updated_at = ?,
+						deleted = ?,
+						nonce = ?,
+						ciphertext = ?,
+						mac = ?,
+						block_order = ?,
+						block_order_updated_at = ?
+					WHERE vault_id = ? AND id = ?
+				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, vaultID, n.ID)
+				if err != nil {
+					http.Error(w, "db update error", http.StatusInternalServerError)
+					return
+				}
+			}
+		} else {
+			http.Error(w, "db query error", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	for _, b := range req.Blocks {
+		var existingUpdatedAt int64
+		row := tx.QueryRow(`SELECT updated_at FROM blocks WHERE vault_id = ? AND id = ?`, vaultID, b.ID)
+		err := row.Scan(&existingUpdatedAt)
+		if errors.Is(err, sql.ErrNoRows) {
+			delInt := 0
+			if b.Deleted {
+				delInt = 1
+			}
+			_, err = tx.Exec(`
+				INSERT INTO blocks (id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+			`, b.ID, b.NoteID, vaultID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac)
+			if err != nil {
+				http.Error(w, "db block insert error", http.StatusInternalServerError)
+				return
+			}
+		} else if err == nil {
+			if b.UpdatedAt > existingUpdatedAt {
+				delInt := 0
+				if b.Deleted {
+					delInt = 1
+				}
+				_, err = tx.Exec(`
+					UPDATE blocks SET
+						note_id = ?,
+						updated_at = ?,
+						deleted = ?,
+						nonce = ?,
+						ciphertext = ?,
+						mac = ?
+					WHERE vault_id = ? AND id = ?
+				`, b.NoteID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, vaultID, b.ID)
+				if err != nil {
+					http.Error(w, "db block update error", http.StatusInternalServerError)
+					return
+				}
+			}
+		} else {
+			http.Error(w, "db block query error", http.StatusInternalServerError)
+			return
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		http.Error(w, "commit error", http.StatusInternalServerError)
+		return
+	}
+
+	remoteNotes := make([]NoteRecord, 0)
+	noteRows, err := s.db.Query(`
+		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at
+		FROM notes
+		WHERE vault_id = ? AND (updated_at > ? OR block_order_updated_at > ?)
+	`, vaultID, req.Since, req.Since)
+	if err != nil {
+		http.Error(w, "query notes error", http.StatusInternalServerError)
+		return
+	}
+	defer noteRows.Close()
+
+	var maxCursor int64 = req.Since
+	for noteRows.Next() {
+		var n NoteRecord
+		var delInt int
+		var blockOrderStr string
+		if err := noteRows.Scan(&n.ID, &n.VaultID, &n.Folder, &n.UpdatedAt, &n.CreatedAt, &delInt, &n.Nonce, &n.Ciphertext, &n.Mac, &blockOrderStr, &n.BlockOrderUpdatedAt); err != nil {
+			continue
+		}
+		n.Deleted = delInt == 1
+		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
+		if n.UpdatedAt > maxCursor {
+			maxCursor = n.UpdatedAt
+		}
+		if n.BlockOrderUpdatedAt > maxCursor {
+			maxCursor = n.BlockOrderUpdatedAt
+		}
+		remoteNotes = append(remoteNotes, n)
+	}
+
+	remoteBlocks := make([]BlockRecord, 0)
+	blockRows, err := s.db.Query(`
+		SELECT id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac
+		FROM blocks
+		WHERE vault_id = ? AND updated_at > ?
+	`, vaultID, req.Since)
+	if err != nil {
+		http.Error(w, "query blocks error", http.StatusInternalServerError)
+		return
+	}
+	defer blockRows.Close()
+
+	for blockRows.Next() {
+		var b BlockRecord
+		var delInt int
+		if err := blockRows.Scan(&b.ID, &b.NoteID, &b.VaultID, &b.UpdatedAt, &delInt, &b.Nonce, &b.Ciphertext, &b.Mac); err != nil {
+			continue
+		}
+		b.Deleted = delInt == 1
+		if b.UpdatedAt > maxCursor {
+			maxCursor = b.UpdatedAt
+		}
+		remoteBlocks = append(remoteBlocks, b)
+	}
+
+	resp := SyncResponse{
+		Cursor: maxCursor,
+		Notes:  remoteNotes,
+		Blocks: remoteBlocks,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(resp)
+}

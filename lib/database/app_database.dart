@@ -20,6 +20,23 @@ class EncryptedNotes extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   IntColumn get version => integer().withDefault(const Constant(1))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BlobColumn get nonce => blob()();
+  BlobColumn get ciphertext => blob()();
+  BlobColumn get mac => blob()();
+  TextColumn get blockOrder => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get blockOrderUpdatedAt =>
+      dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class EncryptedBlocks extends Table {
+  TextColumn get id => text()();
+  TextColumn get noteId => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
   BlobColumn get nonce => blob()();
   BlobColumn get ciphertext => blob()();
   BlobColumn get mac => blob()();
@@ -28,7 +45,21 @@ class EncryptedNotes extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-@DriftDatabase(tables: [VaultConfigs, EncryptedNotes])
+class SyncSettings extends Table {
+  TextColumn get id => text()();
+  TextColumn get serverUrl => text().withDefault(const Constant(''))();
+  TextColumn get serverToken => text().withDefault(const Constant(''))();
+  IntColumn get lastCursor => integer().withDefault(const Constant(0))();
+  BoolColumn get isEnabled => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get lastSyncedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(
+  tables: [VaultConfigs, EncryptedNotes, EncryptedBlocks, SyncSettings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e])
     : super(
@@ -43,7 +74,23 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(encryptedBlocks);
+        await m.createTable(syncSettings);
+        await m.addColumn(encryptedNotes, encryptedNotes.deleted);
+        await m.addColumn(encryptedNotes, encryptedNotes.blockOrder);
+        await m.addColumn(encryptedNotes, encryptedNotes.blockOrderUpdatedAt);
+      }
+    },
+  );
 
   Future<VaultConfig?> getVaultConfig() {
     return (select(
@@ -70,15 +117,28 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<EncryptedNote>> getNotesByFolder(String folder) {
     return (select(encryptedNotes)
-          ..where((t) => t.folder.equals(folder))
+          ..where((t) => t.folder.equals(folder) & t.deleted.equals(false))
           ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
         .get();
   }
 
   Future<List<EncryptedNote>> getAllNotes() {
+    return (select(encryptedNotes)
+          ..where((t) => t.deleted.equals(false))
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .get();
+  }
+
+  Future<List<EncryptedNote>> getAllNoteEntries() {
     return (select(
       encryptedNotes,
     )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
+  }
+
+  Future<EncryptedNote?> getNoteById(String id) {
+    return (select(
+      encryptedNotes,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<void> saveNoteEntry(EncryptedNotesCompanion note) {
@@ -98,16 +158,83 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<void> deleteNoteEntry(String id) {
+  Future<void> deleteNoteEntry(String id, {bool tombstone = true}) {
+    if (tombstone) {
+      return (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
+        EncryptedNotesCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    }
     return (delete(encryptedNotes)..where((t) => t.id.equals(id))).go();
   }
 
-  Future<void> deleteNotesEntries(List<String> ids) {
+  Future<void> deleteNotesEntries(List<String> ids, {bool tombstone = true}) {
+    if (tombstone) {
+      return (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
+        EncryptedNotesCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    }
     return (delete(encryptedNotes)..where((t) => t.id.isIn(ids))).go();
   }
 
+  Future<List<EncryptedBlock>> getBlocksForNote(String noteId) {
+    return (select(encryptedBlocks)
+          ..where((t) => t.noteId.equals(noteId) & t.deleted.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)]))
+        .get();
+  }
+
+  Future<List<EncryptedBlock>> getAllBlockEntries() {
+    return select(encryptedBlocks).get();
+  }
+
+  Future<EncryptedBlock?> getBlockById(String id) {
+    return (select(
+      encryptedBlocks,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<void> saveBlockEntry(EncryptedBlocksCompanion block) {
+    return into(encryptedBlocks).insertOnConflictUpdate(block);
+  }
+
+  Future<void> saveBlockEntries(List<EncryptedBlocksCompanion> blocks) {
+    return batch((b) {
+      b.insertAllOnConflictUpdate(encryptedBlocks, blocks);
+    });
+  }
+
+  Future<void> deleteBlockEntry(String id, {bool tombstone = true}) {
+    if (tombstone) {
+      return (update(encryptedBlocks)..where((t) => t.id.equals(id))).write(
+        EncryptedBlocksCompanion(
+          deleted: const Value(true),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    }
+    return (delete(encryptedBlocks)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<SyncSetting?> getSyncSettings() {
+    return (select(
+      syncSettings,
+    )..where((t) => t.id.equals('default'))).getSingleOrNull();
+  }
+
+  Future<void> saveSyncSettings(SyncSettingsCompanion settings) {
+    return into(syncSettings).insertOnConflictUpdate(settings);
+  }
+
   Future<void> clearAllData() async {
+    await delete(encryptedBlocks).go();
     await delete(encryptedNotes).go();
+    await delete(syncSettings).go();
     await delete(vaultConfigs).go();
   }
 }

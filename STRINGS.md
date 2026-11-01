@@ -147,3 +147,13 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Multi-select: None | `Deselect all` | `Select none`, `Unselect all` |
 | Multi-select: Remainder | `Select remaining` | |
 | Multi-select: All | `Select all` | |
+| Sync Drawer Action | `Sync settings` | `Sync Settings`, `Sync` |
+| Sync Dialog Title | `Sync settings` | `Configure Sync` |
+| Sync Server URL Hint | `Server URL` | `Server Url`, `URL...` |
+| Sync Token Hint | `Auth token` | `Token...`, `Auth Token` |
+| Sync Enabled Switch | `Enable sync` | `Enable Sync`, `Active` |
+| Sync Action Button | `Sync now` | `Sync Now`, `Synchronize` |
+| Sync Status: Idle | `Synced` | `Up to date` |
+| Sync Status: Syncing | `Syncing` | `Synchronizing...` |
+| Sync Status: Error | `Sync error` | `Error!` |
+| Sync Status: Disabled | `Sync disabled` | `Disabled` |

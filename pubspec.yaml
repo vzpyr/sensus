@@ -33,6 +33,7 @@ dependencies:
   pasteboard: ^0.6.0
   uri_content: ^4.0.1
   archive: ^4.5.2
+  http: ^1.6.0
 
 dev_dependencies:
   flutter_test:

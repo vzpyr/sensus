@@ -9,6 +9,7 @@ import '../database/app_database.dart';
 import '../models/note.dart';
 import '../models/note_block.dart';
 import '../services/encryption_service.dart';
+import '../services/sync_service.dart';
 import 'notes_repository.dart';
 
 class EncryptedNotesRepository extends ChangeNotifier
@@ -17,6 +18,7 @@ class EncryptedNotesRepository extends ChangeNotifier
   final EncryptionService encryptionService;
   final SecretKey secretKey;
   final List<Note> _notes = [];
+  SyncService? syncService;
 
   EncryptedNotesRepository({
     required this.database,
@@ -35,6 +37,24 @@ class EncryptedNotesRepository extends ChangeNotifier
     required EncryptionService encryptionService,
     required SecretKey secretKey,
   }) async {
+    final notes = await _loadDecryptedNotes(
+      database,
+      encryptionService,
+      secretKey,
+    );
+    return EncryptedNotesRepository(
+      database: database,
+      encryptionService: encryptionService,
+      secretKey: secretKey,
+      initialNotes: notes,
+    );
+  }
+
+  static Future<List<Note>> _loadDecryptedNotes(
+    AppDatabase database,
+    EncryptionService encryptionService,
+    SecretKey secretKey,
+  ) async {
     final encryptedEntries = await database.getAllNotes();
     final decryptedNotes = <Note>[];
 
@@ -58,10 +78,48 @@ class EncryptedNotesRepository extends ChangeNotifier
         final labels = labelsRaw != null
             ? labelsRaw.map((e) => e.toString()).toList()
             : const <String>[];
-        final blocksRaw = map['blocks'] as List<dynamic>? ?? [];
-        final blocks = blocksRaw
-            .map((b) => NoteBlock.fromJson(b as Map<String, dynamic>))
-            .toList();
+
+        final localBlocks = await database.getBlocksForNote(entry.id);
+        List<NoteBlock> blocks = [];
+
+        if (localBlocks.isNotEmpty) {
+          final blockMap = <String, NoteBlock>{};
+          for (final b in localBlocks) {
+            try {
+              final bBox = SecretBox(
+                b.ciphertext,
+                nonce: b.nonce,
+                mac: Mac(b.mac),
+              );
+              final bJson = await encryptionService.decrypt(
+                secretBox: bBox,
+                key: secretKey,
+              );
+              final bData = jsonDecode(bJson) as Map<String, dynamic>;
+              blockMap[b.id] = NoteBlock.fromJson(bData);
+            } catch (_) {}
+          }
+
+          List<String> order = [];
+          try {
+            final decoded = jsonDecode(entry.blockOrder) as List<dynamic>;
+            order = decoded.map((e) => e.toString()).toList();
+          } catch (_) {}
+
+          for (final bId in order) {
+            final blk = blockMap.remove(bId);
+            if (blk != null) {
+              blocks.add(blk);
+            }
+          }
+          blocks.addAll(blockMap.values);
+        } else {
+          final blocksRaw = map['blocks'] as List<dynamic>? ?? [];
+          blocks = blocksRaw
+              .map((b) => NoteBlock.fromJson(b as Map<String, dynamic>))
+              .toList();
+        }
+
         decryptedNotes.add(
           Note(
             id: entry.id,
@@ -80,13 +138,19 @@ class EncryptedNotesRepository extends ChangeNotifier
         debugPrint('Skipping unreadable note ${entry.id}: $error');
       }
     }
+    return decryptedNotes;
+  }
 
-    return EncryptedNotesRepository(
-      database: database,
-      encryptionService: encryptionService,
-      secretKey: secretKey,
-      initialNotes: decryptedNotes,
+  Future<void> reloadFromDatabase() async {
+    final updated = await _loadDecryptedNotes(
+      database,
+      encryptionService,
+      secretKey,
     );
+    _notes.clear();
+    _notes.addAll(updated);
+    _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    notifyListeners();
   }
 
   @override
@@ -111,21 +175,57 @@ class EncryptedNotesRepository extends ChangeNotifier
     notifyListeners();
 
     unawaited(_persistNote(note));
+    syncService?.scheduleSync();
   }
 
   Future<void> _persistNote(Note note) async {
-    final payload = jsonEncode({
+    final metadataPayload = jsonEncode({
       'title': note.title,
       'isPinned': note.isPinned,
       'labels': note.labels,
       'colorValue': note.colorValue,
       'imageUrl': note.imageUrl,
-      'blocks': note.blocks.map((b) => b.toJson()).toList(),
     });
-    final box = await encryptionService.encrypt(
-      plaintext: payload,
+    final noteBox = await encryptionService.encrypt(
+      plaintext: metadataPayload,
       key: secretKey,
     );
+
+    final blockCompanions = <EncryptedBlocksCompanion>[];
+    final blockIds = <String>[];
+
+    for (final block in note.blocks) {
+      blockIds.add(block.id);
+      final blockJson = jsonEncode(block.toJson());
+      final bBox = await encryptionService.encrypt(
+        plaintext: blockJson,
+        key: secretKey,
+      );
+      blockCompanions.add(
+        EncryptedBlocksCompanion(
+          id: Value(block.id),
+          noteId: Value(note.id),
+          updatedAt: Value(note.updatedAt),
+          deleted: const Value(false),
+          nonce: Value(Uint8List.fromList(bBox.nonce)),
+          ciphertext: Value(Uint8List.fromList(bBox.cipherText)),
+          mac: Value(Uint8List.fromList(bBox.mac.bytes)),
+        ),
+      );
+    }
+
+    final existingBlocks = await database.getBlocksForNote(note.id);
+    final activeBlockIdSet = blockIds.toSet();
+    for (final ex in existingBlocks) {
+      if (!activeBlockIdSet.contains(ex.id)) {
+        await database.deleteBlockEntry(ex.id, tombstone: true);
+      }
+    }
+
+    if (blockCompanions.isNotEmpty) {
+      await database.saveBlockEntries(blockCompanions);
+    }
+
     await database.saveNoteEntry(
       EncryptedNotesCompanion(
         id: Value(note.id),
@@ -133,9 +233,12 @@ class EncryptedNotesRepository extends ChangeNotifier
         createdAt: Value(note.createdAt),
         updatedAt: Value(note.updatedAt),
         version: const Value(1),
-        nonce: Value(Uint8List.fromList(box.nonce)),
-        ciphertext: Value(Uint8List.fromList(box.cipherText)),
-        mac: Value(Uint8List.fromList(box.mac.bytes)),
+        deleted: const Value(false),
+        nonce: Value(Uint8List.fromList(noteBox.nonce)),
+        ciphertext: Value(Uint8List.fromList(noteBox.cipherText)),
+        mac: Value(Uint8List.fromList(noteBox.mac.bytes)),
+        blockOrder: Value(jsonEncode(blockIds)),
+        blockOrderUpdatedAt: Value(note.updatedAt),
       ),
     );
   }
@@ -155,6 +258,7 @@ class EncryptedNotesRepository extends ChangeNotifier
       _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       notifyListeners();
       database.updateNotesFolder(idSet.toList(), folder.name, now);
+      syncService?.scheduleSync();
     }
   }
 
@@ -173,6 +277,7 @@ class EncryptedNotesRepository extends ChangeNotifier
       _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
       notifyListeners();
       unawaited(Future.wait(updatedNotes.map(_persistNote)));
+      syncService?.scheduleSync();
     }
   }
 
@@ -180,7 +285,8 @@ class EncryptedNotesRepository extends ChangeNotifier
   void deleteNote(String id) {
     _notes.removeWhere((element) => element.id == id);
     notifyListeners();
-    database.deleteNoteEntry(id);
+    database.deleteNoteEntry(id, tombstone: true);
+    syncService?.scheduleSync();
   }
 
   @override
@@ -188,7 +294,8 @@ class EncryptedNotesRepository extends ChangeNotifier
     final idSet = ids.toSet();
     _notes.removeWhere((element) => idSet.contains(element.id));
     notifyListeners();
-    database.deleteNotesEntries(idSet.toList());
+    database.deleteNotesEntries(idSet.toList(), tombstone: true);
+    syncService?.scheduleSync();
   }
 
   Future<void> clearAll() async {
