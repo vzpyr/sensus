@@ -127,8 +127,8 @@ class NoteMasonryGrid extends StatelessWidget {
             ),
           );
           children.add(
-            StaggeredGrid.count(
-              crossAxisCount: 2,
+            StaggeredGrid.extent(
+              maxCrossAxisExtent: 240,
               mainAxisSpacing: SensusSpacing.md,
               crossAxisSpacing: SensusSpacing.md,
               children: [
@@ -154,8 +154,8 @@ class NoteMasonryGrid extends StatelessWidget {
               ),
             );
             children.add(
-              StaggeredGrid.count(
-                crossAxisCount: 2,
+              StaggeredGrid.extent(
+                maxCrossAxisExtent: 240,
                 mainAxisSpacing: SensusSpacing.md,
                 crossAxisSpacing: SensusSpacing.md,
                 children: [
@@ -166,8 +166,8 @@ class NoteMasonryGrid extends StatelessWidget {
           }
         } else {
           children.add(
-            StaggeredGrid.count(
-              crossAxisCount: 2,
+            StaggeredGrid.extent(
+              maxCrossAxisExtent: 240,
               mainAxisSpacing: SensusSpacing.md,
               crossAxisSpacing: SensusSpacing.md,
               children: [for (final note in notes) _buildCard(context, note)],
