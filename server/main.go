@@ -71,18 +71,18 @@ func main() {
 			*token = envToken
 		} else {
 			*token = "default-insecure-token"
-			log.Println("WARNING: Running with default-insecure-token. Pass -token or set SENSUS_AUTH_TOKEN.")
+			log.Println("Server running with default insecure token. Pass -token or set SENSUS_AUTH_TOKEN")
 		}
 	}
 
 	db, err := sql.Open("sqlite", *dbPath)
 	if err != nil {
-		log.Fatalf("failed to open database: %v", err)
+		log.Fatalf("Could not open database: %v", err)
 	}
 	defer db.Close()
 
 	if err := initSchema(db); err != nil {
-		log.Fatalf("failed to initialize schema: %v", err)
+		log.Fatalf("Could not initialize schema: %v", err)
 	}
 
 	server := &Server{
@@ -98,7 +98,7 @@ func main() {
 	log.Printf("Sensus sync server listening on %s", addr)
 	handler := corsMiddleware(mux)
 	if err := http.ListenAndServe(addr, handler); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf("server stopped: %v", err)
+		log.Fatalf("Server stopped: %v", err)
 	}
 }
 
@@ -170,12 +170,12 @@ func (s *Server) authMiddleware(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		authHeader := r.Header.Get("Authorization")
 		if !strings.HasPrefix(authHeader, "Bearer ") {
-			http.Error(w, "missing or invalid authorization header", http.StatusUnauthorized)
+			http.Error(w, "Missing or invalid authorization header", http.StatusUnauthorized)
 			return
 		}
 		token := strings.TrimPrefix(authHeader, "Bearer ")
 		if token != s.authToken {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
 		next(w, r)
@@ -193,13 +193,13 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	vaultID := r.PathValue("vault_id")
 	if vaultID == "" {
-		http.Error(w, "vault_id is required", http.StatusBadRequest)
+		http.Error(w, "Vault ID is required", http.StatusBadRequest)
 		return
 	}
 
 	var req SyncRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		http.Error(w, fmt.Sprintf("invalid payload: %v", err), http.StatusBadRequest)
+		http.Error(w, fmt.Sprintf("Could not decode payload: %v", err), http.StatusBadRequest)
 		return
 	}
 
@@ -208,7 +208,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 
 	tx, err := s.db.Begin()
 	if err != nil {
-		http.Error(w, "db error", http.StatusInternalServerError)
+		http.Error(w, "Could not start database transaction", http.StatusInternalServerError)
 		return
 	}
 	defer tx.Rollback()
@@ -238,7 +238,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt, currentRev)
 			if err != nil {
-				http.Error(w, "db insert error", http.StatusInternalServerError)
+				http.Error(w, "Could not insert note", http.StatusInternalServerError)
 				return
 			}
 		} else if err == nil {
@@ -291,12 +291,12 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 					WHERE vault_id = ? AND id = ?
 				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, currentRev, vaultID, n.ID)
 				if err != nil {
-					http.Error(w, "db update error", http.StatusInternalServerError)
+					http.Error(w, "Could not update note", http.StatusInternalServerError)
 					return
 				}
 			}
 		} else {
-			http.Error(w, "db query error", http.StatusInternalServerError)
+			http.Error(w, "Could not query note", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -316,7 +316,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 			`, b.ID, b.NoteID, vaultID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, currentRev)
 			if err != nil {
-				http.Error(w, "db block insert error", http.StatusInternalServerError)
+				http.Error(w, "Could not insert block", http.StatusInternalServerError)
 				return
 			}
 		} else if err == nil {
@@ -338,12 +338,12 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 					WHERE vault_id = ? AND id = ?
 				`, b.NoteID, b.UpdatedAt, delInt, b.Nonce, b.Ciphertext, b.Mac, currentRev, vaultID, b.ID)
 				if err != nil {
-					http.Error(w, "db block update error", http.StatusInternalServerError)
+					http.Error(w, "Could not update block", http.StatusInternalServerError)
 					return
 				}
 			}
 		} else {
-			http.Error(w, "db block query error", http.StatusInternalServerError)
+			http.Error(w, "Could not query block", http.StatusInternalServerError)
 			return
 		}
 	}
@@ -353,12 +353,12 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		ON CONFLICT(vault_id) DO UPDATE SET current_rev = excluded.current_rev
 	`, vaultID, currentRev)
 	if err != nil {
-		http.Error(w, "db sequence update error", http.StatusInternalServerError)
+		http.Error(w, "Could not update sequence", http.StatusInternalServerError)
 		return
 	}
 
 	if err := tx.Commit(); err != nil {
-		http.Error(w, "commit error", http.StatusInternalServerError)
+		http.Error(w, "Could not commit transaction", http.StatusInternalServerError)
 		return
 	}
 
@@ -369,7 +369,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		WHERE vault_id = ? AND server_rev > ?
 	`, vaultID, req.Since)
 	if err != nil {
-		http.Error(w, "query notes error", http.StatusInternalServerError)
+		http.Error(w, "Could not query notes", http.StatusInternalServerError)
 		return
 	}
 	defer noteRows.Close()
@@ -385,6 +385,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
 		remoteNotes = append(remoteNotes, n)
 	}
+	if err := noteRows.Err(); err != nil {
+		http.Error(w, "Could not read notes", http.StatusInternalServerError)
+		return
+	}
 
 	remoteBlocks := make([]BlockRecord, 0)
 	blockRows, err := s.db.Query(`
@@ -393,7 +397,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		WHERE vault_id = ? AND server_rev > ?
 	`, vaultID, req.Since)
 	if err != nil {
-		http.Error(w, "query blocks error", http.StatusInternalServerError)
+		http.Error(w, "Could not query blocks", http.StatusInternalServerError)
 		return
 	}
 	defer blockRows.Close()
@@ -406,6 +410,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		}
 		b.Deleted = delInt == 1
 		remoteBlocks = append(remoteBlocks, b)
+	}
+	if err := blockRows.Err(); err != nil {
+		http.Error(w, "Could not read blocks", http.StatusInternalServerError)
+		return
 	}
 
 	resp := SyncResponse{
