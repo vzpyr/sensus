@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -38,43 +37,40 @@ class SensusApp extends StatefulWidget {
 }
 
 class _SensusAppState extends State<SensusApp> {
-  SystemCorePalettes? _corePalettes;
-
-  bool get _isAndroid =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  ColorScheme? _dynamicLight;
+  ColorScheme? _dynamicDark;
 
   @override
   void initState() {
     super.initState();
-    if (_isAndroid) {
-      SystemDynamicColorService.getCorePalettes().then((palettes) {
-        if (mounted && palettes != null) {
-          setState(() {
-            _corePalettes = palettes;
-          });
-        }
+    _loadDynamicColors();
+  }
+
+  Future<void> _loadDynamicColors() async {
+    final light = await SystemDynamicColorService.getDynamicColorScheme(
+      brightness: Brightness.light,
+    );
+    final dark = await SystemDynamicColorService.getDynamicColorScheme(
+      brightness: Brightness.dark,
+    );
+    if (mounted && (light != null || dark != null)) {
+      setState(() {
+        _dynamicLight = light;
+        _dynamicDark = dark;
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme lightScheme;
-    final ColorScheme darkScheme;
-
-    if (_isAndroid && _corePalettes != null) {
-      lightScheme = SystemDynamicColorService.createScheme(
-        _corePalettes!,
-        Brightness.light,
-      );
-      darkScheme = SystemDynamicColorService.createScheme(
-        _corePalettes!,
-        Brightness.dark,
-      );
-    } else {
-      lightScheme = SensusTheme.lightMonochrome;
-      darkScheme = SensusTheme.darkMonochrome;
-    }
+    final lightScheme = SystemDynamicColorService.resolveScheme(
+      dynamicScheme: _dynamicLight,
+      brightness: Brightness.light,
+    );
+    final darkScheme = SystemDynamicColorService.resolveScheme(
+      dynamicScheme: _dynamicDark,
+      brightness: Brightness.dark,
+    );
 
     return MaterialApp(
       title: 'Sensus',

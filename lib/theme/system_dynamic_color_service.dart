@@ -1,83 +1,55 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
-class SystemCorePalettes {
-  final TonalPalette primary;
-  final TonalPalette secondary;
-  final TonalPalette tertiary;
-  final TonalPalette neutral;
-  final TonalPalette neutralVariant;
-
-  const SystemCorePalettes({
-    required this.primary,
-    required this.secondary,
-    required this.tertiary,
-    required this.neutral,
-    required this.neutralVariant,
-  });
-}
+import 'sensus_theme.dart';
 
 class SystemDynamicColorService {
-  static const MethodChannel _channel = MethodChannel(
-    'io.material.plugins/dynamic_color',
-  );
-
-  static Future<SystemCorePalettes?> getCorePalettes() async {
+  static Future<ColorScheme?> getDynamicColorScheme({
+    required Brightness brightness,
+  }) async {
     try {
-      final List<dynamic>? result = await _channel.invokeMethod<List<dynamic>>(
-        'getCorePalette',
-      );
-      if (result == null || result.length < 65) return null;
-
-      final ints = result.cast<int>();
-      final primary = TonalPalette.fromList(ints.sublist(0, 13));
-      final secondary = TonalPalette.fromList(ints.sublist(13, 26));
-      final tertiary = TonalPalette.fromList(ints.sublist(26, 39));
-      final neutral = TonalPalette.fromList(ints.sublist(39, 52));
-      final neutralVariant = TonalPalette.fromList(ints.sublist(52, 65));
-
-      return SystemCorePalettes(
-        primary: primary,
-        secondary: secondary,
-        tertiary: tertiary,
-        neutral: neutral,
-        neutralVariant: neutralVariant,
-      );
+      final corePalette = await DynamicColorPlugin.getCorePalette();
+      if (corePalette != null) {
+        return createSchemeFromCorePalette(corePalette, brightness);
+      }
     } catch (error) {
-      debugPrint('Dynamic color unavailable: $error');
-      return null;
+      debugPrint('Failed to extract core palette: $error');
     }
+
+    try {
+      final accentColor = await DynamicColorPlugin.getAccentColor();
+      if (accentColor != null) {
+        return ColorScheme.fromSeed(
+          seedColor: accentColor,
+          brightness: brightness,
+        );
+      }
+    } catch (error) {
+      debugPrint('Failed to extract system accent color: $error');
+    }
+
+    return null;
   }
 
-  static ColorScheme createScheme(
-    SystemCorePalettes palettes,
+  // ignore: deprecated_member_use
+  static ColorScheme createSchemeFromCorePalette(
+    // ignore: deprecated_member_use
+    CorePalette palettes,
     Brightness brightness,
   ) {
-    final isDark = brightness == Brightness.dark;
     final primaryHct = Hct.fromInt(palettes.primary.get(40));
-    final isMonochrome = primaryHct.chroma <= 4.0;
-
     final scheme = DynamicScheme(
       sourceColorHct: primaryHct,
-      variant: isMonochrome ? Variant.monochrome : Variant.tonalSpot,
-      isDark: isDark,
-      contrastLevel: 0,
-      primaryPalette: isMonochrome
-          ? TonalPalette.of(primaryHct.hue, 0.0)
-          : palettes.primary,
-      secondaryPalette: isMonochrome
-          ? TonalPalette.of(primaryHct.hue, 0.0)
-          : palettes.secondary,
-      tertiaryPalette: isMonochrome
-          ? TonalPalette.of(primaryHct.hue, 0.0)
-          : palettes.tertiary,
-      neutralPalette: isMonochrome
-          ? TonalPalette.of(primaryHct.hue, 0.0)
-          : palettes.neutral,
-      neutralVariantPalette: isMonochrome
-          ? TonalPalette.of(primaryHct.hue, 0.0)
-          : palettes.neutralVariant,
+      variant: Variant.tonalSpot,
+      isDark: brightness == Brightness.dark,
+      contrastLevel: 0.0,
+      primaryPalette: palettes.primary,
+      secondaryPalette: palettes.secondary,
+      tertiaryPalette: palettes.tertiary,
+      neutralPalette: palettes.neutral,
+      neutralVariantPalette: palettes.neutralVariant,
+      errorPalette: palettes.error,
     );
 
     return ColorScheme(
@@ -113,6 +85,32 @@ class SystemDynamicColorService {
       inverseSurface: Color(scheme.inverseSurface),
       onInverseSurface: Color(scheme.inverseOnSurface),
       inversePrimary: Color(scheme.inversePrimary),
+      surfaceDim: Color(scheme.surfaceDim),
+      surfaceBright: Color(scheme.surfaceBright),
+      primaryFixed: Color(scheme.primaryFixed),
+      primaryFixedDim: Color(scheme.primaryFixedDim),
+      onPrimaryFixed: Color(scheme.onPrimaryFixed),
+      onPrimaryFixedVariant: Color(scheme.onPrimaryFixedVariant),
+      secondaryFixed: Color(scheme.secondaryFixed),
+      secondaryFixedDim: Color(scheme.secondaryFixedDim),
+      onSecondaryFixed: Color(scheme.onSecondaryFixed),
+      onSecondaryFixedVariant: Color(scheme.onSecondaryFixedVariant),
+      tertiaryFixed: Color(scheme.tertiaryFixed),
+      tertiaryFixedDim: Color(scheme.tertiaryFixedDim),
+      onTertiaryFixed: Color(scheme.onTertiaryFixed),
+      onTertiaryFixedVariant: Color(scheme.onTertiaryFixedVariant),
     );
+  }
+
+  static ColorScheme resolveScheme({
+    ColorScheme? dynamicScheme,
+    required Brightness brightness,
+  }) {
+    if (dynamicScheme != null) {
+      return dynamicScheme;
+    }
+    return brightness == Brightness.dark
+        ? SensusTheme.darkMonochrome
+        : SensusTheme.lightMonochrome;
   }
 }
