@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -62,7 +64,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   FocusNode? _fallbackFocusNode;
   late final String _noteId;
   late final DateTime _createdAt;
-  late final DateTime _updatedAt;
+  late DateTime _updatedAt;
+  Timer? _autoSaveTimer;
   late final ClipboardPasteService _clipboardPasteService;
   late NoteFolder _folder;
   late bool _isPinned;
@@ -105,6 +108,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _titleController = TextEditingController(
       text: widget.initialNote?.title ?? '',
     );
+
+    if (widget.repository is ChangeNotifier) {
+      (widget.repository as ChangeNotifier).addListener(_onRepositoryUpdated);
+    }
 
     addClipboardPasteListener(_nativePasteHandler);
 
@@ -306,6 +313,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    if (widget.repository is ChangeNotifier) {
+      (widget.repository as ChangeNotifier).removeListener(
+        _onRepositoryUpdated,
+      );
+    }
+    _autoSaveTimer?.cancel();
     removeClipboardPasteListener(_nativePasteHandler);
     _commitNote();
     _titleController.dispose();
@@ -320,9 +333,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     super.dispose();
   }
 
-  Note? _commitNote() {
-    if (_isFinished) return null;
-    _isFinished = true;
+  Note? _buildCurrentNote({bool sanitize = true}) {
     _syncTextControllersToBlocks();
 
     final title = _titleController.text.trim();
@@ -339,7 +350,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.attachment) {
             final att = b.attachment;
             if (att == null) return false;
-            // Empty unfinalized audio recording should not prevent deletion of empty note
             return att.data.isNotEmpty;
           }
           return false;
@@ -347,38 +357,104 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         (_imageUrl != null && _imageUrl!.isNotEmpty);
 
     if (!hasContent) {
-      if (widget.initialNote != null) {
-        widget.repository.deleteNote(_noteId);
-      }
       return null;
     }
 
-    final sanitizedBlocks = _blocks.where((b) {
-      if (b.type == NoteBlockType.attachment) {
-        final att = b.attachment;
-        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
-          return att.data.isNotEmpty;
-        }
-      }
-      if (b.type == NoteBlockType.drawing) {
-        final dr = b.drawing;
-        return dr != null && dr.strokes.isNotEmpty;
-      }
-      return true;
-    }).toList();
+    final sanitizedBlocks = sanitize
+        ? _blocks.where((b) {
+            if (b.type == NoteBlockType.attachment) {
+              final att = b.attachment;
+              if (att != null &&
+                  (att.type == AttachmentType.audio || att.isAudio)) {
+                return att.data.isNotEmpty;
+              }
+            }
+            if (b.type == NoteBlockType.drawing) {
+              final dr = b.drawing;
+              return dr != null && dr.strokes.isNotEmpty;
+            }
+            return true;
+          }).toList()
+        : _blocks;
 
-    final note = Note(
+    _updatedAt = DateTime.now().toUtc();
+    return Note(
       id: _noteId,
       title: title,
       blocks: sanitizedBlocks,
       createdAt: _createdAt,
-      updatedAt: DateTime.now().toUtc(),
+      updatedAt: _updatedAt,
       folder: _folder,
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
       imageUrl: _imageUrl,
     );
+  }
+
+  void _persistCurrentState() {
+    if (_isFinished) return;
+    final note = _buildCurrentNote();
+    if (note != null) {
+      widget.repository.saveNote(note);
+    }
+  }
+
+  void _scheduleAutoSave() {
+    if (_isFinished) return;
+    _autoSaveTimer?.cancel();
+    _autoSaveTimer = Timer(const Duration(milliseconds: 500), () {
+      if (mounted && !_isFinished) {
+        _persistCurrentState();
+      }
+    });
+  }
+
+  void _onRepositoryUpdated() {
+    if (!mounted || _isFinished) return;
+    final remoteNote = widget.repository
+        .getAllNotes()
+        .where((n) => n.id == _noteId)
+        .firstOrNull;
+    if (remoteNote == null) return;
+
+    if (remoteNote.updatedAt.isAfter(_updatedAt)) {
+      _updatedAt = remoteNote.updatedAt;
+      _folder = remoteNote.folder;
+      _isPinned = remoteNote.isPinned;
+      _labels = List<String>.from(remoteNote.labels);
+      _colorValue = remoteNote.colorValue;
+      _imageUrl = remoteNote.imageUrl;
+
+      if (_titleController.text != remoteNote.title) {
+        _titleController.text = remoteNote.title;
+      }
+
+      _blocks = List<NoteBlock>.from(remoteNote.blocks);
+      for (final b in _blocks) {
+        if (b.type == NoteBlockType.text) {
+          final ctrl = _textControllers[b.id];
+          if (ctrl != null && ctrl.text != b.text) {
+            ctrl.text = b.text;
+          }
+        }
+      }
+      setState(() {});
+    }
+  }
+
+  Note? _commitNote() {
+    if (_isFinished) return null;
+    _isFinished = true;
+    _autoSaveTimer?.cancel();
+
+    final note = _buildCurrentNote();
+    if (note == null) {
+      if (widget.initialNote != null) {
+        widget.repository.deleteNote(_noteId);
+      }
+      return null;
+    }
 
     widget.repository.saveNote(note);
     return note;
@@ -795,6 +871,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       }
       _activeBlockId = newBlock.id;
     });
+    _persistCurrentState();
   }
 
   NoteBlock _newTextBlock() =>
@@ -848,6 +925,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         }
       }
     });
+    _persistCurrentState();
   }
 
   void _mergeAdjacentTextBlocks() {
@@ -1018,6 +1096,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         setState(() {
           _blocks[index] = updated;
         });
+        _scheduleAutoSave();
       },
       onBlockDeleted: _removeBlockAt,
     );
@@ -1052,6 +1131,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               SyncIndicatorButton(
                 syncService:
                     (widget.repository as EncryptedNotesRepository).syncService,
+                onPreSync: _persistCurrentState,
               ),
             IconButton(
               icon: const Icon(Icons.label_outline_rounded),
@@ -1107,6 +1187,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 ),
                               TextField(
                                 controller: _titleController,
+                                onChanged: (_) => _scheduleAutoSave(),
                                 maxLines: 1,
                                 textInputAction: TextInputAction.next,
                                 style: theme.textTheme.headlineMedium,

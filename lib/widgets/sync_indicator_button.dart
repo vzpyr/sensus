@@ -5,8 +5,9 @@ import 'sync_settings_dialog.dart';
 
 class SyncIndicatorButton extends StatefulWidget {
   final SyncService? syncService;
+  final VoidCallback? onPreSync;
 
-  const SyncIndicatorButton({super.key, this.syncService});
+  const SyncIndicatorButton({super.key, this.syncService, this.onPreSync});
 
   @override
   State<SyncIndicatorButton> createState() => _SyncIndicatorButtonState();
@@ -121,10 +122,7 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
       tooltip: tooltip,
       icon: AnimatedSwitcher(
         duration: Durations.short4,
-        child: KeyedSubtree(
-          key: ValueKey(_stateVersion),
-          child: iconWidget,
-        ),
+        child: KeyedSubtree(key: ValueKey(_stateVersion), child: iconWidget),
       ),
       onPressed: () {
         final service = widget.syncService;
@@ -136,6 +134,7 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
             database: service.database,
           );
         } else {
+          widget.onPreSync?.call();
           service.syncNow();
         }
       },
