@@ -248,12 +248,50 @@ class NoteCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (isSelectionMode || hasLabels)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: SensusSpacing.sm,
+                              ),
+                              child: Row(
+                                children: [
+                                  if (hasLabels)
+                                    Expanded(
+                                      child: Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Badge(
+                                          backgroundColor: theme
+                                              .colorScheme
+                                              .secondaryContainer,
+                                          textColor: theme
+                                              .colorScheme
+                                              .onSecondaryContainer,
+                                          label: Text(
+                                            note.labels.join(', '),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const Spacer(),
+                                  if (isSelectionMode)
+                                    Icon(
+                                      isSelected
+                                          ? Icons.check_circle_rounded
+                                          : Icons
+                                                .radio_button_unchecked_rounded,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outline,
+                                    ),
+                                ],
+                              ),
+                            ),
                           if (hasTitle)
                             Padding(
                               padding: EdgeInsets.only(
-                                right:
-                                    (isSelectionMode ? SensusSpacing.xl : 0) +
-                                    (hasLabels ? SensusSpacing.xxl : 0),
                                 bottom: previewWidgets.isNotEmpty
                                     ? SensusSpacing.sm
                                     : 0,
@@ -288,30 +326,6 @@ class NoteCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasLabels)
-                Positioned(
-                  top: SensusSpacing.sm,
-                  left: SensusSpacing.sm,
-                  child: Badge(
-                    backgroundColor: theme.colorScheme.secondaryContainer,
-                    textColor: theme.colorScheme.onSecondaryContainer,
-                    label: Text(
-                      note.labels.join(', '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              if (isSelectionMode)
-                Positioned(
-                  top: SensusSpacing.sm,
-                  right: SensusSpacing.sm,
-                  child: ExcludeSemantics(
-                    child: IgnorePointer(
-                      child: Checkbox(value: isSelected, onChanged: (_) {}),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
