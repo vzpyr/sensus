@@ -667,7 +667,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   Positioned(
-                    left: SensusSpacing.xxl,
+                    left: SensusSpacing.lg,
                     bottom:
                         MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
                     child: FloatingNoteToolbar(
