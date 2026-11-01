@@ -34,7 +34,7 @@ class FloatingToolbar extends StatelessWidget {
           child: FloatingPill(
             color: color,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
+              padding: const EdgeInsets.all(SensusSpacing.xs),
               child: child,
             ),
           ),

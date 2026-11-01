@@ -41,7 +41,7 @@ class EmptyNotesView extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxl),
+        padding: const EdgeInsets.all(SensusSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

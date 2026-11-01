@@ -551,9 +551,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                         child: Container(
                           width: 28,
                           height: 28,
-                          margin: const EdgeInsets.symmetric(
-                            horizontal: SensusSpacing.xs,
-                          ),
+                          margin: const EdgeInsets.all(SensusSpacing.xs),
                           decoration: BoxDecoration(
                             color: color,
                             shape: BoxShape.circle,
