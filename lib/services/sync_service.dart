@@ -67,6 +67,11 @@ class SyncService extends ChangeNotifier {
     });
   }
 
+  void stopPeriodicSync() {
+    _periodicTimer?.cancel();
+    _periodicTimer = null;
+  }
+
   void scheduleSync() {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 1500), () {
@@ -81,6 +86,7 @@ class SyncService extends ChangeNotifier {
     required String serverToken,
     required bool isEnabled,
     bool autoSync = true,
+    bool periodic = true,
   }) async {
     final cleanUrl = serverUrl.trim().replaceAll(RegExp(r'/+$'), '');
     final cleanToken = serverToken.trim();
@@ -98,7 +104,9 @@ class SyncService extends ChangeNotifier {
       _state = SyncState.idle;
       _errorMessage = null;
       notifyListeners();
-      _startPeriodicSync();
+      if (periodic) {
+        _startPeriodicSync();
+      }
       if (autoSync) {
         await syncNow();
       }
@@ -346,8 +354,12 @@ class SyncService extends ChangeNotifier {
     }
   }
 
+  bool _isDisposed = false;
+
   @override
   void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
     _periodicTimer?.cancel();
     _debounceTimer?.cancel();
     super.dispose();
