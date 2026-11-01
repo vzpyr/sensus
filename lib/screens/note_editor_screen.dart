@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -22,6 +20,7 @@ import '../repositories/notes_repository.dart';
 import '../services/clipboard_paste_service.dart';
 import '../utils/attachment_builder.dart';
 import '../utils/clipboard_paste_platform.dart';
+import '../utils/image_utils.dart';
 import '../utils/note_exporter.dart';
 import '../widgets/editor_content_width.dart';
 import '../widgets/editor_format_bar.dart';
@@ -331,7 +330,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
           if (b.type == NoteBlockType.drawing) return b.drawing != null;
-          if (b.type == NoteBlockType.attachment) return b.attachment != null;
+          if (b.type == NoteBlockType.attachment) {
+            final att = b.attachment;
+            if (att == null) return false;
+            // Empty unfinalized audio recording should not prevent deletion of empty note
+            return att.data.isNotEmpty;
+          }
           return false;
         }) ||
         (_imageUrl != null && _imageUrl!.isNotEmpty);
@@ -343,10 +347,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return null;
     }
 
+    final sanitizedBlocks = _blocks.where((b) {
+      if (b.type == NoteBlockType.attachment) {
+        final att = b.attachment;
+        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
+          return att.data.isNotEmpty;
+        }
+      }
+      return true;
+    }).toList();
+
     final note = Note(
       id: _noteId,
       title: title,
-      blocks: List<NoteBlock>.from(_blocks),
+      blocks: sanitizedBlocks,
       createdAt: _createdAt,
       updatedAt: DateTime.now().toUtc(),
       folder: _folder,
@@ -377,14 +391,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           note.colorValue,
           theme.brightness,
         );
-        final cardColor =
-            noteColor ??
-            (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow);
+        final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
         Navigator.of(context).pop(
           DualOriginPopConfig(
             endRect: endRect,
             endColor: cardColor,
-            endShape: theme.cardTheme.shape,
+            endShape: const RoundedRectangleBorder(),
             endClosedChild: NoteCard(note: note),
           ),
         );
@@ -464,10 +476,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final title = _titleController.text.trim();
     if (title.isEmpty && _blocks.isEmpty) return;
 
+    final sanitizedBlocks = _blocks.where((b) {
+      if (b.type == NoteBlockType.attachment) {
+        final att = b.attachment;
+        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
+          return att.data.isNotEmpty;
+        }
+      }
+      return true;
+    }).toList();
+
     final note = Note(
       id: _noteId,
       title: title,
-      blocks: List<NoteBlock>.from(_blocks),
+      blocks: sanitizedBlocks,
       createdAt: _createdAt,
       updatedAt: DateTime.now().toUtc(),
       folder: _folder,
@@ -621,10 +643,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final title = _titleController.text.trim();
     if (title.isEmpty && _blocks.isEmpty) return;
 
+    final sanitizedBlocks = _blocks.where((b) {
+      if (b.type == NoteBlockType.attachment) {
+        final att = b.attachment;
+        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
+          return att.data.isNotEmpty;
+        }
+      }
+      return true;
+    }).toList();
+
     final note = Note(
       id: _noteId,
       title: title,
-      blocks: List<NoteBlock>.from(_blocks),
+      blocks: sanitizedBlocks,
       createdAt: _createdAt,
       updatedAt: DateTime.now().toUtc(),
       folder: _folder,
@@ -638,7 +670,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _syncTextControllersToBlocks();
     final title = _titleController.text.trim();
 
-    final hasContent = title.isNotEmpty ||
+    final hasContent =
+        title.isNotEmpty ||
         _blocks.any((b) {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
@@ -800,22 +833,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   NoteBlock _newTextBlock() =>
       NoteBlock(id: const Uuid().v4(), type: NoteBlockType.text, text: '');
 
-  void _insertEmptyLineAt(int index) {
-    final textBlock = _newTextBlock();
-    setState(() {
-      _blocks.insert(index.clamp(0, _blocks.length), textBlock);
-      _activeBlockId = textBlock.id;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _getTextFocusNode(textBlock).requestFocus();
-    });
-  }
-
-  void _insertLineAbove(int index) => _insertEmptyLineAt(index);
-
-  void _insertLineBelow(int index) => _insertEmptyLineAt(index + 1);
-
   void _removeBlockAt(int index) {
     if (index < 0 || index >= _blocks.length) return;
     setState(() {
@@ -952,14 +969,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _addAudioRecording() {
-    final audioCount = _blocks
-        .where(
-          (b) =>
-              b.type == NoteBlockType.attachment &&
-              (b.attachment?.type == AttachmentType.audio ||
-                  (b.attachment?.isAudio ?? false)),
-        )
-        .length;
     _insertBlock(
       NoteBlock(
         id: const Uuid().v4(),
@@ -967,7 +976,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         attachment: NoteAttachment(
           id: const Uuid().v4(),
           type: AttachmentType.audio,
-          name: 'Recording ${audioCount + 1}',
+          name: '',
           data: '',
         ),
       ),
@@ -979,10 +988,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(
-        name: file.name,
-        bytes: bytes,
-      );
+      final block = await buildMediaBlock(name: file.name, bytes: bytes);
       _insertBlock(block);
     } catch (error) {
       _showAttachmentError('media', error);
@@ -1020,7 +1026,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  Widget _buildBlockTile(NoteBlock block, int index, double? viewportHeight) {
+  Widget _buildBlockTile(NoteBlock block, int index, double? viewportHeight, Color? resolvedColor) {
     final isText = block.type == NoteBlockType.text;
     return NoteBlockTile(
       block: block,
@@ -1035,15 +1041,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       contentInsertionConfiguration: isText
           ? _contentInsertionConfiguration(block)
           : null,
-      showAddAbove: index == 0 || _blocks[index - 1].type != NoteBlockType.text,
+      backgroundColor: resolvedColor,
       onBlockChanged: (updated) {
         setState(() {
           _blocks[index] = updated;
         });
       },
       onBlockDeleted: _removeBlockAt,
-      onLineAbove: () => _insertLineAbove(index),
-      onLineBelow: () => _insertLineBelow(index),
     );
   }
 
@@ -1065,7 +1069,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       child: Scaffold(
         backgroundColor: resolvedColor ?? theme.colorScheme.surface,
         appBar: AppBar(
-          backgroundColor: resolvedColor,
+          backgroundColor: resolvedColor ?? theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: _handleBack,
@@ -1100,7 +1104,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         final viewportHeight = constraints.maxHeight;
                         return ReorderableListView.builder(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: SensusSpacing.xxl,
+                            horizontal: SensusSpacing.xl,
                             vertical: SensusSpacing.sm,
                           ),
                           header: Column(
@@ -1109,14 +1113,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               if (_imageUrl != null &&
                                   _imageUrl!.trim().isNotEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: SensusSpacing.lg),
+                                  padding: const EdgeInsets.only(
+                                    bottom: SensusSpacing.lg,
+                                  ),
                                   child: EditorContentWidth(
-                                    child: NoteImageAttachment(
-                                      imageUrl: _imageUrl!,
-                                      fit: BoxFit.fitWidth,
-                                      width: double.infinity,
-                                      cacheWidth: SensusMetrics.editorImageCacheWidth,
-                                      borderRadius: SensusShapes.cardRadius,
+                                    child: Card(
+                                      clipBehavior: Clip.antiAlias,
+                                      child: NoteImageAttachment(
+                                        imageUrl: _imageUrl!,
+                                        fit: BoxFit.fitWidth,
+                                        cacheWidth: editorImageCacheWidth,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1125,16 +1132,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 maxLines: 1,
                                 textInputAction: TextInputAction.next,
                                 style: theme.textTheme.headlineMedium,
-                                decoration: InputDecoration(
+                                decoration: const InputDecoration.collapsed(
                                   hintText: 'Title',
-                                  hintStyle: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                        color: theme.colorScheme.outline
-                                            .withValues(alpha: SensusOpacity.high),
-                                      ),
-                                  border: InputBorder.none,
-                                  contentPadding: EdgeInsets.zero,
-                                  isDense: true,
                                 ),
                                 contentInsertionConfiguration:
                                     ContentInsertionConfiguration(
@@ -1167,32 +1166,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               }
                             },
                             child: SizedBox(
-                              height: MediaQuery.sizeOf(context).height * SensusLayout.bottomSheetHeightFactor,
+                              height: MediaQuery.sizeOf(context).height * 0.45,
                             ),
                           ),
                           buildDefaultDragHandles: false,
                           itemCount: _blocks.length,
                           proxyDecorator: (child, index, animation) {
-                            return AnimatedBuilder(
-                              animation: animation,
-                              builder: (context, child) {
-                                final t = Curves.easeInOut.transform(
-                                  animation.value,
-                                );
-                                final theme = Theme.of(context);
-                                return Material(
-                                  elevation: lerpDouble(
-                                    SensusElevation.none,
-                                    theme.cardTheme.elevation ?? SensusElevation.low,
-                                    t,
-                                  )!,
-                                  color: theme.colorScheme.surfaceContainerHigh,
-                                  shadowColor: theme.colorScheme.shadow
-                                      .withValues(alpha: SensusOpacity.light),
-                                  borderRadius: SensusShapes.cardRadius,
-                                  child: child,
-                                );
-                              },
+                            return Material(
+                              color: resolvedColor ?? theme.colorScheme.surface,
+                              elevation: 4,
                               child: child,
                             );
                           },
@@ -1209,6 +1191,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               block,
                               index,
                               viewportHeight,
+                              resolvedColor,
                             );
                             if (block.type == NoteBlockType.text) {
                               return KeyedSubtree(
@@ -1230,18 +1213,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
               Positioned(
                 left: SensusSpacing.lg,
+                right: SensusSpacing.lg,
                 bottom: SensusSpacing.lg,
-                child: EditorFormatBar(
-                  controller: _activeTextController,
-                  contentFocusNode: _activeTextFocusNode,
-                  mode: _barMode,
-                  onModeChanged: (mode) {
-                    setState(() {
-                      _barMode = mode;
-                    });
-                  },
-                  onBackgroundPressed: _showBackgroundModal,
-                  onAddPressed: _openAddModal,
+                child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: EditorFormatBar(
+                    controller: _activeTextController,
+                    contentFocusNode: _activeTextFocusNode,
+                    mode: _barMode,
+                    backgroundColor: resolvedColor,
+                    onModeChanged: (mode) {
+                      setState(() {
+                        _barMode = mode;
+                      });
+                    },
+                    onBackgroundPressed: _showBackgroundModal,
+                    onAddPressed: _openAddModal,
+                  ),
                 ),
               ),
             ],

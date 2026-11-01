@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/sensus_tokens.dart';
 
 final ValueNotifier<Object?> _noController = ValueNotifier<Object?>(null);
 
@@ -31,17 +30,11 @@ class PillSearchBar extends StatelessWidget {
       hintText: hintText,
       leading: IconButton(
         icon: AnimatedSwitcher(
-          duration: SensusMotion.moderate,
-          switchInCurve: Curves.fastOutSlowIn,
-          switchOutCurve: Curves.fastOutSlowIn,
-          transitionBuilder: (child, animation) {
-            return RotationTransition(
-              turns: child.key == const ValueKey('arrow')
-                  ? Tween<double>(begin: -SensusOpacity.light, end: SensusOpacity.transparent).animate(animation)
-                  : Tween<double>(begin: SensusOpacity.light, end: SensusOpacity.transparent).animate(animation),
-              child: FadeTransition(opacity: animation, child: child),
-            );
-          },
+          duration: Durations.medium1,
+          switchInCurve: Easing.standard,
+          switchOutCurve: Easing.standard,
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
           child: isSearchActive
               ? const Icon(Icons.arrow_back_rounded, key: ValueKey('arrow'))
               : const Icon(Icons.menu_rounded, key: ValueKey('menu')),
@@ -56,23 +49,18 @@ class PillSearchBar extends StatelessWidget {
                 isSearchActive &&
                 controller != null &&
                 controller!.text.isNotEmpty;
-            return AnimatedScale(
-              scale: showClear ? SensusOpacity.opaque : SensusOpacity.transparent,
-              duration: SensusMotion.fast,
-              curve: Curves.fastOutSlowIn,
-              child: AnimatedOpacity(
-                opacity: showClear ? SensusOpacity.opaque : SensusOpacity.transparent,
-                duration: SensusMotion.fast,
-                curve: Curves.fastOutSlowIn,
-                child: IgnorePointer(
-                  ignoring: !showClear,
-                  child: IconButton(
-                    icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
-                    onPressed: () {
-                      controller?.clear();
-                      onChanged?.call('');
-                    },
-                  ),
+            return AnimatedOpacity(
+              opacity: showClear ? 1 : 0,
+              duration: Durations.short4,
+              curve: Easing.standard,
+              child: IgnorePointer(
+                ignoring: !showClear,
+                child: IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    controller?.clear();
+                    onChanged?.call('');
+                  },
                 ),
               ),
             );

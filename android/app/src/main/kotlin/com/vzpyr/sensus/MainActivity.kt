@@ -1,4 +1,4 @@
-package com.example.sensus
+package com.vzpyr.sensus
 
 import io.flutter.embedding.android.FlutterActivity
 

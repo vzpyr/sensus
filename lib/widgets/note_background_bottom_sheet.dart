@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-
 import 'package:image_picker/image_picker.dart';
 
 import '../models/note_color_presets.dart';
@@ -110,34 +109,32 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
           widget.onColorSelected(newColor);
         },
         customBorder: const CircleBorder(),
-        child: Container(
-          width: SensusMetrics.swatchSize,
-          height: SensusMetrics.swatchSize,
-          decoration: BoxDecoration(
-            color: resolvedColor,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-              width: isSelected ? SensusStroke.thick : SensusStroke.thin,
+        child: SizedBox.square(
+          dimension: SensusSpacing.xxl,
+          child: Container(
+            decoration: BoxDecoration(
+              color: resolvedColor,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+              ),
             ),
+            child: isSelected
+                ? Icon(
+                    Icons.check_rounded,
+                    color: preset.id == 0
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurface,
+                  )
+                : (preset.id == 0
+                      ? Icon(
+                          Icons.format_color_reset_outlined,
+                          color: theme.colorScheme.outline,
+                        )
+                      : null),
           ),
-          child: isSelected
-              ? Icon(
-                  Icons.check_rounded,
-                  size: SensusIconSizes.standard,
-                  color: preset.id == 0
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface,
-                )
-              : (preset.id == 0
-                    ? Icon(
-                        Icons.format_color_reset_outlined,
-                        size: SensusIconSizes.standard,
-                        color: theme.colorScheme.outline,
-                      )
-                    : null),
         ),
       ),
     );
@@ -150,49 +147,42 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
     if (hasImage) {
       return Card.outlined(
         clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-          height: SensusMetrics.imagePreviewHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              NoteImageAttachment(
+        child: Stack(
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: NoteImageAttachment(
                 imageUrl: _imageUrl!,
-                fit: BoxFit.cover,
-                cacheWidth: SensusMetrics.formImageCacheWidth,
+                fit: BoxFit.fitWidth,
+                cacheWidth: formImageCacheWidth,
               ),
-              Positioned(
-                top: SensusSpacing.sm,
-                right: SensusSpacing.sm,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton.filledTonal(
-                      icon: const Icon(
-                        Icons.edit_outlined,
-                        size: SensusIconSizes.compact,
-                      ),
-                      tooltip: 'Change image',
-                      onPressed: () => _pickImageFromDevice(context),
-                    ),
-                    const SizedBox(width: SensusSpacing.sm),
-                    IconButton.filledTonal(
-                      icon: const Icon(
-                        Icons.delete_outline_rounded,
-                        size: SensusIconSizes.compact,
-                      ),
-                      tooltip: 'Remove image',
-                      onPressed: () {
-                        setState(() {
-                          _imageUrl = null;
-                        });
-                        widget.onImageRemoved();
-                      },
-                    ),
-                  ],
-                ),
+            ),
+            Positioned(
+              top: SensusSpacing.sm,
+              right: SensusSpacing.sm,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton.filledTonal(
+                    icon: const Icon(Icons.edit_outlined),
+                    tooltip: 'Change image',
+                    onPressed: () => _pickImageFromDevice(context),
+                  ),
+                  const SizedBox(width: SensusSpacing.sm),
+                  IconButton.filledTonal(
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    tooltip: 'Remove image',
+                    onPressed: () {
+                      setState(() {
+                        _imageUrl = null;
+                      });
+                      widget.onImageRemoved();
+                    },
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       );
     }
@@ -206,16 +196,13 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
             child: InkWell(
               key: const ValueKey('pick_image_device'),
               onTap: () => _pickImageFromDevice(context),
-              child: Container(
-                height: SensusMetrics.imagePickerHeight,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.md),
+              child: Padding(
+                padding: const EdgeInsets.all(SensusSpacing.lg),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.photo_library_outlined,
-                      size: SensusIconSizes.display,
                       color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: SensusSpacing.sm),
@@ -243,7 +230,12 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
 
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(SensusSpacing.xl, SensusSpacing.sm, SensusSpacing.xl, SensusSpacing.xxl),
+        padding: const EdgeInsets.fromLTRB(
+          SensusSpacing.xl,
+          SensusSpacing.sm,
+          SensusSpacing.xl,
+          SensusSpacing.xl,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,12 +250,13 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
             ),
             const SizedBox(height: SensusSpacing.md),
             SizedBox(
-              height: SensusMetrics.swatchSize,
+              height: SensusSpacing.xxl,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.zero,
                 itemCount: NoteColorPresets.presets.length,
-                separatorBuilder: (_, _) => const SizedBox(width: SensusSpacing.sm),
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: SensusSpacing.sm),
                 itemBuilder: (context, index) {
                   final preset = NoteColorPresets.presets[index];
                   return _buildColorSwatch(
@@ -274,7 +267,7 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
                 },
               ),
             ),
-            const SizedBox(height: SensusSpacing.xxl),
+            const SizedBox(height: SensusSpacing.xl),
             Text(
               'Image',
               style: theme.textTheme.labelMedium?.copyWith(

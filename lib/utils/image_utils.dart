@@ -3,9 +3,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../theme/sensus_tokens.dart';
-
-const storageImageMaxDimension = SensusMetrics.storageImageMaxDimension;
+const int imagePreviewCacheWidth = 600;
+const int attachmentImageCacheWidth = 800;
+const int formImageCacheWidth = 400;
+const int editorImageCacheWidth = 1080;
+const int storageImageMaxDimension = 1280;
 
 Future<Uint8List> prepareImageBytes(Uint8List source) async {
   if (source.isEmpty) return source;

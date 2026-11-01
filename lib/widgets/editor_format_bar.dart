@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:flutter/services.dart';
 
 import '../controllers/rich_markdown_editing_controller.dart';
@@ -15,6 +14,7 @@ class EditorFormatBar extends StatefulWidget {
   final ValueChanged<EditorBarMode> onModeChanged;
   final VoidCallback? onBackgroundPressed;
   final VoidCallback? onAddPressed;
+  final Color? backgroundColor;
 
   const EditorFormatBar({
     super.key,
@@ -24,6 +24,7 @@ class EditorFormatBar extends StatefulWidget {
     required this.onModeChanged,
     this.onBackgroundPressed,
     this.onAddPressed,
+    this.backgroundColor,
   });
 
   @override
@@ -93,29 +94,30 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
     }
 
     return FloatingToolbar(
+      color: widget.backgroundColor,
       child: AnimatedSize(
-        duration: SensusMotion.slow,
-        curve: Curves.fastOutSlowIn,
+        duration: Durations.medium2,
+        curve: Easing.standard,
         alignment: Alignment.centerLeft,
         child: AnimatedSwitcher(
-            duration: SensusMotion.slow,
-            switchInCurve: Curves.fastOutSlowIn,
-            switchOutCurve: Curves.fastOutSlowIn,
-            layoutBuilder: (currentChild, previousChildren) {
-              return Stack(
-                alignment: Alignment.centerLeft,
-                children: [
-                  ...previousChildren.map(
-                    (child) => Positioned(left: SensusSpacing.none, top: SensusSpacing.none, child: child),
-                  ),
-                  if (currentChild != null) currentChild,
-                ],
-              );
-            },
-            transitionBuilder: (child, animation) =>
-                FadeTransition(opacity: animation, child: child),
-            child: currentChild,
-          ),
+          duration: Durations.medium2,
+          switchInCurve: Easing.standard,
+          switchOutCurve: Easing.standard,
+          layoutBuilder: (currentChild, previousChildren) {
+            return Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                ...previousChildren.map(
+                  (child) => Positioned(left: 0, top: 0, child: child),
+                ),
+                if (currentChild != null) currentChild,
+              ],
+            );
+          },
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          child: currentChild,
+        ),
       ),
     );
   }
@@ -123,38 +125,37 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   Widget _buildCollapsedBar(ThemeData theme) {
     return SizedBox(
       key: const ValueKey('collapsed_bar'),
-      height: SensusMetrics.floatingBarHeight,
       child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              focusNode: _nonFocusable,
-              icon: const Icon(Icons.text_format_rounded),
-              tooltip: 'Format text',
-              onPressed: () => widget.onModeChanged(EditorBarMode.formatting),
-            ),
-            IconButton(
-              focusNode: _nonFocusable,
-              icon: const Icon(Icons.search_rounded),
-              tooltip: 'Find in note',
-              onPressed: () => widget.onModeChanged(EditorBarMode.search),
-            ),
-            IconButton(
-              key: const ValueKey('background_button'),
-              focusNode: _nonFocusable,
-              icon: const Icon(Icons.palette_outlined),
-              tooltip: 'Note background',
-              onPressed: widget.onBackgroundPressed,
-            ),
-            IconButton(
-              key: const ValueKey('add_button'),
-              focusNode: _nonFocusable,
-              icon: const Icon(Icons.add_circle_outline_rounded),
-              tooltip: 'Add to note',
-              onPressed: widget.onAddPressed,
-            ),
-          ],
-        ),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            focusNode: _nonFocusable,
+            icon: const Icon(Icons.text_format_rounded),
+            tooltip: 'Format text',
+            onPressed: () => widget.onModeChanged(EditorBarMode.formatting),
+          ),
+          IconButton(
+            focusNode: _nonFocusable,
+            icon: const Icon(Icons.search_rounded),
+            tooltip: 'Find in note',
+            onPressed: () => widget.onModeChanged(EditorBarMode.search),
+          ),
+          IconButton(
+            key: const ValueKey('background_button'),
+            focusNode: _nonFocusable,
+            icon: const Icon(Icons.palette_outlined),
+            tooltip: 'Note background',
+            onPressed: widget.onBackgroundPressed,
+          ),
+          IconButton(
+            key: const ValueKey('add_button'),
+            focusNode: _nonFocusable,
+            icon: const Icon(Icons.add_circle_outline_rounded),
+            tooltip: 'Add to note',
+            onPressed: widget.onAddPressed,
+          ),
+        ],
+      ),
     );
   }
 
@@ -176,99 +177,119 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   Widget _buildExpandedBar(ThemeData theme) {
     return SizedBox(
       key: const ValueKey('expanded_bar'),
-      height: SensusMetrics.floatingBarHeight,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const ClampingScrollPhysics(),
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) {
-            final state = widget.controller.formatState;
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildFormatButton(
-                  icon: Icons.format_bold_rounded,
-                  tooltip: 'Bold',
-                  isSelected: state.isBold,
-                  onPressed: () => _runAction(widget.controller.toggleBold),
-                ),
-                _buildFormatButton(
-                  icon: Icons.format_italic_rounded,
-                  tooltip: 'Italic',
-                  isSelected: state.isItalic,
-                  onPressed: () => _runAction(widget.controller.toggleItalic),
-                ),
-                _buildFormatButton(
-                  icon: Icons.format_underlined_rounded,
-                  tooltip: 'Underline',
-                  isSelected: state.isUnderline,
-                  onPressed: () =>
-                      _runAction(widget.controller.toggleUnderline),
-                ),
-                _buildFormatButton(
-                  icon: Icons.format_strikethrough_rounded,
-                  tooltip: 'Strikethrough',
-                  isSelected: state.isStrikethrough,
-                  onPressed: () =>
-                      _runAction(widget.controller.toggleStrikethrough),
-                ),
-                const SizedBox(width: SensusSpacing.xs),
-                SegmentedButton<HeadingLevel>(
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(
-                    visualDensity: VisualDensity.compact,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final state = widget.controller.formatState;
+          final Widget headingIcon = switch (state.headingLevel) {
+            HeadingLevel.normal => const Icon(Icons.notes_rounded),
+            HeadingLevel.h1 => Text(
+              'H1',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            HeadingLevel.h2 => Text(
+              'H2',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+          };
+
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildFormatButton(
+                icon: Icons.format_bold_rounded,
+                tooltip: 'Bold',
+                isSelected: state.isBold,
+                onPressed: () => _runAction(widget.controller.toggleBold),
+              ),
+              _buildFormatButton(
+                icon: Icons.format_italic_rounded,
+                tooltip: 'Italic',
+                isSelected: state.isItalic,
+                onPressed: () => _runAction(widget.controller.toggleItalic),
+              ),
+              _buildFormatButton(
+                icon: Icons.format_underlined_rounded,
+                tooltip: 'Underline',
+                isSelected: state.isUnderline,
+                onPressed: () => _runAction(widget.controller.toggleUnderline),
+              ),
+              _buildFormatButton(
+                icon: Icons.format_strikethrough_rounded,
+                tooltip: 'Strikethrough',
+                isSelected: state.isStrikethrough,
+                onPressed: () =>
+                    _runAction(widget.controller.toggleStrikethrough),
+              ),
+              PopupMenuButton<HeadingLevel>(
+                tooltip: 'Heading style',
+                icon: headingIcon,
+                initialValue: state.headingLevel,
+                onSelected: (level) {
+                  _runAction(() => widget.controller.setHeadingLevel(level));
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem<HeadingLevel>(
+                    value: HeadingLevel.normal,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.notes_rounded),
+                        const SizedBox(width: SensusSpacing.md),
+                        Text('Normal', style: theme.textTheme.bodyMedium),
+                      ],
+                    ),
                   ),
-                  segments: [
-                    const ButtonSegment<HeadingLevel>(
-                      value: HeadingLevel.normal,
-                      icon: Icon(
-                        Icons.notes_rounded,
-                        size: SensusIconSizes.compact,
-                      ),
-                      tooltip: 'Normal text',
-                    ),
-                    ButtonSegment<HeadingLevel>(
-                      value: HeadingLevel.h1,
-                      label: Text(
-                        'H1',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  PopupMenuItem<HeadingLevel>(
+                    value: HeadingLevel.h1,
+                    child: Row(
+                      children: [
+                        Text(
+                          'H1',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      tooltip: 'Heading 1',
-                    ),
-                    ButtonSegment<HeadingLevel>(
-                      value: HeadingLevel.h2,
-                      label: Text(
-                        'H2',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                        const SizedBox(width: SensusSpacing.md),
+                        Text(
+                          'Heading 1',
+                          style: theme.textTheme.headlineSmall,
                         ),
-                      ),
-                      tooltip: 'Heading 2',
+                      ],
                     ),
-                  ],
-                  selected: {state.headingLevel},
-                  onSelectionChanged: (selected) {
-                    _runAction(
-                      () => widget.controller.setHeadingLevel(selected.first),
-                    );
-                  },
-                ),
-                const SizedBox(width: SensusSpacing.xs),
-                IconButton(
-                  focusNode: _nonFocusable,
-                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
-                  tooltip: 'Close formatting',
-                  onPressed: () =>
-                      widget.onModeChanged(EditorBarMode.collapsed),
-                ),
-              ],
-            );
-          },
-        ),
+                  ),
+                  PopupMenuItem<HeadingLevel>(
+                    value: HeadingLevel.h2,
+                    child: Row(
+                      children: [
+                        Text(
+                          'H2',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: SensusSpacing.md),
+                        Text('Heading 2', style: theme.textTheme.titleLarge),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              IconButton(
+                focusNode: _nonFocusable,
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'Close formatting',
+                onPressed: () =>
+                    widget.onModeChanged(EditorBarMode.collapsed),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -276,104 +297,95 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   Widget _buildSearchBar(ThemeData theme) {
     return SizedBox(
       key: const ValueKey('search_bar'),
-      height: SensusMetrics.floatingBarHeight,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        physics: const ClampingScrollPhysics(),
-        child: ListenableBuilder(
-          listenable: widget.controller,
-          builder: (context, _) {
-            final matches = widget.controller.searchMatches;
-            final currentIdx = widget.controller.currentMatchIndex;
-            final hasMatches = matches.isNotEmpty;
-            final matchText = widget.controller.searchQuery.trim().isEmpty
-                ? ''
-                : '${hasMatches ? currentIdx + 1 : 0}/${matches.length}';
+      child: ListenableBuilder(
+        listenable: widget.controller,
+        builder: (context, _) {
+          final matches = widget.controller.searchMatches;
+          final currentIdx = widget.controller.currentMatchIndex;
+          final hasMatches = matches.isNotEmpty;
+          final matchText = widget.controller.searchQuery.trim().isEmpty
+              ? ''
+              : '${hasMatches ? currentIdx + 1 : 0}/${matches.length}';
 
-            return Row(
+          return Padding(
+            padding: const EdgeInsets.only(left: SensusSpacing.md),
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   Icons.search_rounded,
-                  size: SensusIconSizes.standard,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: SensusSpacing.sm),
-                SizedBox(
-                  width: SensusMetrics.searchFieldWidth,
-                  child: Focus(
-                    onKeyEvent: (node, event) {
-                      if (event is KeyDownEvent &&
-                          event.logicalKey == LogicalKeyboardKey.enter) {
-                        if (HardwareKeyboard.instance.isShiftPressed) {
-                          widget.controller.previousMatch();
-                        } else {
-                          widget.controller.nextMatch();
-                        }
-                        return KeyEventResult.handled;
-                      }
-                      return KeyEventResult.ignored;
-                    },
-                    child: TextField(
-                      controller: _searchFieldController,
-                      focusNode: _searchFocusNode,
-                      style: theme.textTheme.bodyMedium,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Find in note...',
-                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.outline,
-                        ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onChanged: (val) {
-                        widget.controller.setSearchQuery(val);
-                      },
-                      onSubmitted: (_) {
+              Flexible(
+                child: Focus(
+                  onKeyEvent: (node, event) {
+                    if (event is KeyDownEvent &&
+                        event.logicalKey == LogicalKeyboardKey.enter) {
+                      if (HardwareKeyboard.instance.isShiftPressed) {
+                        widget.controller.previousMatch();
+                      } else {
                         widget.controller.nextMatch();
-                        _searchFocusNode.requestFocus();
-                      },
-                    ),
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                  tooltip: 'Previous match',
-                  onPressed: hasMatches
-                      ? widget.controller.previousMatch
-                      : null,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                  tooltip: 'Next match',
-                  onPressed: hasMatches ? widget.controller.nextMatch : null,
-                ),
-                if (matchText.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
-                    child: Text(
-                      matchText,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ],
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
-                  tooltip: 'Close search',
-                  onPressed: () {
-                    widget.controller.clearSearch();
-                    widget.onModeChanged(EditorBarMode.collapsed);
+                      }
+                      return KeyEventResult.handled;
+                    }
+                    return KeyEventResult.ignored;
                   },
+                  child: TextField(
+                    controller: _searchFieldController,
+                    focusNode: _searchFocusNode,
+                    style: theme.textTheme.bodyMedium,
+                    textInputAction: TextInputAction.search,
+                    decoration: const InputDecoration.collapsed(
+                      hintText: 'Find in note...',
+                    ),
+                    onChanged: (val) {
+                      widget.controller.setSearchQuery(val);
+                    },
+                    onSubmitted: (_) {
+                      widget.controller.nextMatch();
+                      _searchFocusNode.requestFocus();
+                    },
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                tooltip: 'Previous match',
+                onPressed: hasMatches
+                    ? widget.controller.previousMatch
+                    : null,
+              ),
+              IconButton(
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                tooltip: 'Next match',
+                onPressed: hasMatches ? widget.controller.nextMatch : null,
+              ),
+              if (matchText.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SensusSpacing.xs,
+                  ),
+                  child: Text(
+                    matchText,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ],
-            );
-          },
-        ),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'Close search',
+                onPressed: () {
+                  widget.controller.clearSearch();
+                  widget.onModeChanged(EditorBarMode.collapsed);
+                },
+              ),
+            ],
+          ),
+        );
+        },
       ),
     );
   }

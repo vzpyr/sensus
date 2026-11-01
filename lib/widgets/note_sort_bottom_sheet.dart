@@ -49,7 +49,7 @@ class NoteSortBottomSheet extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: SensusSpacing.xxl,
+                horizontal: SensusSpacing.xl,
                 vertical: SensusSpacing.sm,
               ),
               child: Text('Sort by', style: theme.textTheme.titleMedium),
@@ -76,7 +76,7 @@ class NoteSortBottomSheet extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(
-                horizontal: SensusSpacing.xxl,
+                horizontal: SensusSpacing.xl,
                 vertical: SensusSpacing.sm,
               ),
               child: Row(

@@ -42,19 +42,20 @@ class ExpandableFabState extends State<ExpandableFab>
   void initState() {
     super.initState();
     _controller = AnimationController(
-      value: SensusOpacity.transparent,
-      duration: SensusMotion.moderate,
-      reverseDuration: SensusMotion.standard,
+      value: 0,
+      duration: Durations.medium1,
+      reverseDuration: Durations.short4,
       vsync: this,
     );
     _expandAnimation = CurvedAnimation(
       parent: _controller,
-      curve: Curves.fastOutSlowIn,
-      reverseCurve: Curves.easeInQuad,
+      curve: Easing.standard,
+      reverseCurve: Easing.emphasizedAccelerate,
     );
-    _rotationAnimation = Tween<double>(begin: SensusOpacity.transparent, end: SensusOpacity.opaque).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.fastOutSlowIn),
-    );
+    _rotationAnimation = Tween<double>(
+      begin: 0,
+      end: 1,
+    ).animate(CurvedAnimation(parent: _controller, curve: Easing.standard));
   }
 
   @override
@@ -89,15 +90,14 @@ class ExpandableFabState extends State<ExpandableFab>
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: SensusSpacing.lg,
+          vertical: SensusSpacing.md,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              color: theme.colorScheme.onSurfaceVariant,
-              size: SensusIconSizes.standard,
-            ),
+            Icon(icon, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(width: SensusSpacing.sm),
             Text(
               label,
@@ -144,10 +144,7 @@ class ExpandableFabState extends State<ExpandableFab>
       child: FloatingActionButton.extended(
         heroTag: null,
         key: key,
-        elevation: SensusElevation.low,
-        backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        foregroundColor: theme.colorScheme.onSurfaceVariant,
-        icon: Icon(icon, size: SensusIconSizes.standard),
+        icon: Icon(icon),
         label: Text(label),
         onPressed: onTap,
       ),
@@ -201,13 +198,7 @@ class ExpandableFabState extends State<ExpandableFab>
         DualOriginPageRoute(
           startRect: startRect,
           startColor: buttonColor,
-          startClosedChild: Material(
-            color: buttonColor,
-            shape: const RoundedRectangleBorder(
-              borderRadius: SensusShapes.cardRadius,
-            ),
-            child: child,
-          ),
+          startClosedChild: Material(color: buttonColor, child: child),
           builder: (context) => NoteEditorScreen(
             repository: widget.repository,
             initialAddOption: option,
@@ -234,18 +225,11 @@ class ExpandableFabState extends State<ExpandableFab>
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(
-        name: file.name,
-        bytes: bytes,
-      );
+      final block = await buildMediaBlock(name: file.name, bytes: bytes);
       if (!context.mounted) return;
       _openNoteWithOptions(
         context,
-        initialNote: Note(
-          id: const Uuid().v4(),
-          title: '',
-          blocks: [block],
-        ),
+        initialNote: Note(id: const Uuid().v4(), title: '', blocks: [block]),
         key: _optionKeys[NoteAddOption.media]!,
         child: _buildItemContent(
           Theme.of(context),
@@ -273,11 +257,14 @@ class ExpandableFabState extends State<ExpandableFab>
           animation: _expandAnimation,
           builder: (context, child) {
             return Visibility(
-              visible: _expandAnimation.value > 0.01,
+              visible: _expandAnimation.value > 0,
               child: Opacity(
                 opacity: _expandAnimation.value,
                 child: Transform.translate(
-                  offset: Offset(0, SensusSpacing.lg * (1 - _expandAnimation.value)),
+                  offset: Offset(
+                    0,
+                    SensusSpacing.lg * (1 - _expandAnimation.value),
+                  ),
                   child: child,
                 ),
               ),
@@ -323,7 +310,7 @@ class ExpandableFabState extends State<ExpandableFab>
                 child: child,
               );
             },
-            child: const Icon(Icons.add_rounded, size: SensusIconSizes.display),
+            child: const Icon(Icons.add_rounded),
           ),
         ),
       ],

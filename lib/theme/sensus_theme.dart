@@ -1,9 +1,5 @@
 import 'package:flutter/material.dart' as f;
 
-import 'sensus_icons.dart';
-import 'sensus_shapes.dart';
-
-
 class SensusTheme {
   static const String fontFamily = 'Google Sans';
 
@@ -82,10 +78,6 @@ class SensusTheme {
       useMaterial3: true,
       colorScheme: colorScheme,
       fontFamily: fontFamily,
-      cardTheme: const f.CardThemeData(shape: SensusShapes.card),
-      dialogTheme: const f.DialogThemeData(shape: SensusShapes.dialog),
-      bottomSheetTheme: const f.BottomSheetThemeData(shape: SensusShapes.sheet),
-      iconTheme: SensusIconSizes.theme(colorScheme),
     );
   }
 }

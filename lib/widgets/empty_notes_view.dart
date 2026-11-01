@@ -41,15 +41,11 @@ class EmptyNotesView extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxxl),
+        padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: SensusIconSizes.emptyState,
-              color: theme.colorScheme.outline.withValues(alpha: SensusOpacity.high),
-            ),
+            Icon(icon, color: theme.colorScheme.outline),
             const SizedBox(height: SensusSpacing.lg),
             Text(
               message,

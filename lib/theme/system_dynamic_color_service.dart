@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
-import 'sensus_tokens.dart';
-
 class SystemCorePalettes {
   final TonalPalette primary;
   final TonalPalette secondary;
@@ -58,17 +56,28 @@ class SystemDynamicColorService {
   ) {
     final isDark = brightness == Brightness.dark;
     final primaryHct = Hct.fromInt(palettes.primary.get(40));
+    final isMonochrome = primaryHct.chroma <= 4.0;
 
     final scheme = DynamicScheme(
       sourceColorHct: primaryHct,
-      variant: Variant.tonalSpot,
+      variant: isMonochrome ? Variant.monochrome : Variant.tonalSpot,
       isDark: isDark,
-      contrastLevel: SensusOpacity.transparent,
-      primaryPalette: palettes.primary,
-      secondaryPalette: palettes.secondary,
-      tertiaryPalette: palettes.tertiary,
-      neutralPalette: palettes.neutral,
-      neutralVariantPalette: palettes.neutralVariant,
+      contrastLevel: 0,
+      primaryPalette: isMonochrome
+          ? TonalPalette.of(primaryHct.hue, 0.0)
+          : palettes.primary,
+      secondaryPalette: isMonochrome
+          ? TonalPalette.of(primaryHct.hue, 0.0)
+          : palettes.secondary,
+      tertiaryPalette: isMonochrome
+          ? TonalPalette.of(primaryHct.hue, 0.0)
+          : palettes.tertiary,
+      neutralPalette: isMonochrome
+          ? TonalPalette.of(primaryHct.hue, 0.0)
+          : palettes.neutral,
+      neutralVariantPalette: isMonochrome
+          ? TonalPalette.of(primaryHct.hue, 0.0)
+          : palettes.neutralVariant,
     );
 
     return ColorScheme(

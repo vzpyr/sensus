@@ -100,7 +100,9 @@ class NoteOptionsSheet extends StatelessWidget {
             ),
             title: Text(
               isTrash ? 'Delete forever' : 'Move to trash',
-              style: TextStyle(color: theme.colorScheme.error),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.error,
+              ),
             ),
             onTap: onDelete,
           ),

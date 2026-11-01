@@ -51,7 +51,11 @@ class NoteExporter {
     return sanitized;
   }
 
-  static String _extensionForMime(String mimeType, {required bool isAudio, required bool isImage}) {
+  static String _extensionForMime(
+    String mimeType, {
+    required bool isAudio,
+    required bool isImage,
+  }) {
     if (isAudio) {
       if (mimeType.contains('aac')) return 'm4a';
       if (mimeType.contains('mp3') || mimeType.contains('mpeg')) return 'mp3';
@@ -102,7 +106,10 @@ class NoteExporter {
     }
   }
 
-  static String _buildMarkdownTable(List<String>? headers, List<List<String>>? rows) {
+  static String _buildMarkdownTable(
+    List<String>? headers,
+    List<List<String>>? rows,
+  ) {
     final h = headers ?? const [];
     final r = rows ?? const [];
     if (h.isEmpty && r.isEmpty) return '';
@@ -241,7 +248,9 @@ class NoteExporter {
           final linkPath = entry?.relativePath;
 
           if (linkPath != null) {
-            final displayName = att.name.isNotEmpty ? att.name : entry!.fileName;
+            final displayName = att.name.isNotEmpty
+                ? att.name
+                : entry!.fileName;
             if (att.isImage) {
               buffer.writeln('![$displayName]($linkPath)');
             } else if (att.isAudio) {
@@ -274,7 +283,10 @@ class NoteExporter {
     }
 
     final markdown = buffer.toString().trimRight() + '\n';
-    final baseSlug = ExportFilenameFormatter.formatNoteBaseName(title, timestamp);
+    final baseSlug = ExportFilenameFormatter.formatNoteBaseName(
+      title,
+      timestamp,
+    );
 
     // 3. Package output
     if (attachmentEntries.isEmpty) {

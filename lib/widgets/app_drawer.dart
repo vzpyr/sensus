@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../models/note.dart';
@@ -51,13 +50,17 @@ class AppDrawer extends StatelessWidget {
       },
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.xl, SensusSpacing.lg, SensusSpacing.lg),
+          padding: const EdgeInsets.fromLTRB(
+            SensusSpacing.xl,
+            SensusSpacing.xl,
+            SensusSpacing.lg,
+            SensusSpacing.lg,
+          ),
           child: Row(
             children: [
-              Image.asset(
-                'assets/icons/512.png',
-                width: SensusMetrics.brandMarkSize,
-                height: SensusMetrics.brandMarkSize,
+              SizedBox.square(
+                dimension: SensusSpacing.xxl,
+                child: Image.asset('assets/icons/512.png'),
               ),
               const SizedBox(width: SensusSpacing.md),
               Text('sensus', style: theme.textTheme.titleLarge),
@@ -72,33 +75,35 @@ class AppDrawer extends StatelessWidget {
           ),
         if (allLabels.isNotEmpty) ...[
           const Divider(),
-          SizedBox(
-            height: SensusMetrics.floatingBarHeight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.none, SensusSpacing.lg, SensusSpacing.none),
-              child: Row(
-                children: [
-                  Text(
-                    'Labels',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SensusSpacing.xl,
+              SensusSpacing.sm,
+              SensusSpacing.lg,
+              SensusSpacing.sm,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  'Labels',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const Spacer(),
+                AnimatedOpacity(
+                  opacity: selectedLabels.isNotEmpty ? 1 : 0,
+                  duration: Durations.short4,
+                  curve: Easing.standard,
+                  child: IgnorePointer(
+                    ignoring: selectedLabels.isEmpty,
+                    child: TextButton(
+                      onPressed: onClearLabelFilter,
+                      child: const Text('Clear'),
                     ),
                   ),
-                  const Spacer(),
-                  AnimatedOpacity(
-                    opacity: selectedLabels.isNotEmpty ? SensusOpacity.opaque : SensusOpacity.transparent,
-                    duration: SensusMotion.standard,
-                    curve: Curves.fastOutSlowIn,
-                    child: IgnorePointer(
-                      ignoring: selectedLabels.isEmpty,
-                      child: TextButton(
-                        onPressed: onClearLabelFilter,
-                        child: const Text('Clear'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           for (final label in allLabels)
@@ -110,8 +115,6 @@ class AppDrawer extends StatelessWidget {
                     ? Icons.label_rounded
                     : Icons.label_outline_rounded,
               ),
-              dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xxl),
               onChanged: (_) => onToggleLabel?.call(label),
             ),
         ],
@@ -137,7 +140,12 @@ class AppDrawer extends StatelessWidget {
             final info = snapshot.data;
             if (info == null) {
               return Padding(
-                padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.lg, SensusSpacing.lg, SensusSpacing.xxl),
+                padding: const EdgeInsets.fromLTRB(
+                  SensusSpacing.xl,
+                  SensusSpacing.lg,
+                  SensusSpacing.lg,
+                  SensusSpacing.xl,
+                ),
                 child: Text('sensus', style: theme.textTheme.labelMedium),
               );
             }
@@ -145,7 +153,12 @@ class AppDrawer extends StatelessWidget {
                 ? 'v${info.version}+${info.buildNumber}'
                 : 'v${info.version}';
             return Padding(
-              padding: const EdgeInsets.fromLTRB(SensusSpacing.xxl, SensusSpacing.lg, SensusSpacing.lg, SensusSpacing.xxl),
+              padding: const EdgeInsets.fromLTRB(
+                SensusSpacing.xl,
+                SensusSpacing.lg,
+                SensusSpacing.lg,
+                SensusSpacing.xl,
+              ),
               child: Text(versionText, style: theme.textTheme.labelMedium),
             );
           },

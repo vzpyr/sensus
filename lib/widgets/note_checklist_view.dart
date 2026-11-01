@@ -107,19 +107,17 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: SensusSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ...widget.items.asMap().entries.map((entry) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...widget.items.asMap().entries.map((entry) {
             final index = entry.key;
             final item = entry.value;
             final controller = _controllers[item.id];
 
             return Padding(
               key: ValueKey(item.id),
-              padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xxs),
+              padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -138,21 +136,15 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
                             ? theme.colorScheme.outline
                             : theme.colorScheme.onSurface,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: const InputDecoration.collapsed(
                         hintText: 'List item',
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: SensusSpacing.sm),
                       ),
                       onChanged: (val) => _updateText(index, val),
                       onSubmitted: (_) => _addNewItem(),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: SensusIconSizes.compact,
-                    ),
+                    icon: const Icon(Icons.close_rounded),
                     color: theme.colorScheme.outline,
                     onPressed: () => _removeItem(index),
                   ),
@@ -164,15 +156,11 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: _addNewItem,
-              icon: const Icon(
-                Icons.add_rounded,
-                size: SensusIconSizes.standard,
-              ),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Add item'),
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 }

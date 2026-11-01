@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../theme/sensus_tokens.dart';
 
 class _Base64ImageCache {
   static final Map<String, Uint8List> _cache = {};
@@ -31,9 +30,6 @@ class _Base64ImageCache {
 class NoteImageAttachment extends StatelessWidget {
   final String imageUrl;
   final BoxFit fit;
-  final BorderRadius? borderRadius;
-  final double? height;
-  final double? width;
   final int? cacheWidth;
   final int? cacheHeight;
 
@@ -41,23 +37,21 @@ class NoteImageAttachment extends StatelessWidget {
     super.key,
     required this.imageUrl,
     this.fit = BoxFit.fitWidth,
-    this.borderRadius,
-    this.height,
-    this.width,
     this.cacheWidth,
     this.cacheHeight,
   });
 
   Widget _buildImage(BuildContext context) {
     final theme = Theme.of(context);
-    final errorPlaceholder = Container(
-      width: width,
-      height: height ?? SensusMetrics.imageAttachmentHeight,
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.broken_image_rounded,
-          color: theme.colorScheme.outline,
+    final errorPlaceholder = AspectRatio(
+      aspectRatio: 16 / 9,
+      child: ColoredBox(
+        color: theme.colorScheme.surfaceContainerHighest,
+        child: Center(
+          child: Icon(
+            Icons.broken_image_rounded,
+            color: theme.colorScheme.outline,
+          ),
         ),
       ),
     );
@@ -71,8 +65,6 @@ class NoteImageAttachment extends StatelessWidget {
       return Image.memory(
         bytes,
         fit: fit,
-        width: width,
-        height: height,
         cacheWidth: isGif ? null : cacheWidth,
         cacheHeight: isGif ? null : cacheHeight,
         gaplessPlayback: true,
@@ -84,8 +76,6 @@ class NoteImageAttachment extends StatelessWidget {
       return Image.asset(
         imageUrl,
         fit: fit,
-        width: width,
-        height: height,
         cacheWidth: cacheWidth,
         cacheHeight: cacheHeight,
         gaplessPlayback: true,
@@ -104,8 +94,6 @@ class NoteImageAttachment extends StatelessWidget {
     return Image.network(
       effectiveUrl,
       fit: fit,
-      width: width,
-      height: height,
       cacheWidth: cacheWidth,
       cacheHeight: cacheHeight,
       gaplessPlayback: true,
@@ -115,10 +103,6 @@ class NoteImageAttachment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageWidget = _buildImage(context);
-    final content = borderRadius != null
-        ? ClipRRect(borderRadius: borderRadius!, child: imageWidget)
-        : imageWidget;
-    return RepaintBoundary(child: content);
+    return RepaintBoundary(child: _buildImage(context));
   }
 }

@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_tokens.dart';
-
 /// Shared shell for floating pill-shaped toolbars.
 ///
-/// Centralizes the Material 3 pill decoration (elevation, shape, color, clip)
-/// so every floating toolbar stays visually identical. Animation and layout
-/// remain the responsibility of each toolbar.
+/// Centralizes the native Material 3 pill decoration so every floating
+/// toolbar stays visually identical. Animation and layout remain the
+/// responsibility of each toolbar.
 class FloatingPill extends StatelessWidget {
   final Widget child;
+  final Color? color;
 
-  const FloatingPill({super.key, required this.child});
+  const FloatingPill({super.key, required this.child, this.color});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
-      elevation: SensusElevation.low,
       shape: const StadiumBorder(),
-      color: theme.colorScheme.surfaceContainerHighest,
-      clipBehavior: Clip.antiAlias,
+      color: color ?? theme.colorScheme.surfaceContainerHighest,
       child: child,
     );
   }

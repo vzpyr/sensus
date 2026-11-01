@@ -58,11 +58,11 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     _searchAnimationController = AnimationController(
       vsync: this,
-      duration: SensusMotion.emphasized,
+      duration: Durations.medium1,
     );
     _searchFadeAnimation = CurvedAnimation(
       parent: _searchAnimationController,
-      curve: Curves.fastOutSlowIn,
+      curve: Easing.standard,
     );
   }
 
@@ -297,10 +297,10 @@ class _HomeScreenState extends State<HomeScreen>
       onToggleSelect: _onNoteToggle,
       onLongPressSelect: _onNoteLongPress,
       padding: EdgeInsets.fromLTRB(
-        SensusSpacing.lg,
+        SensusSpacing.md,
         SensusSpacing.sm,
-        SensusSpacing.lg,
-        MediaQuery.paddingOf(context).bottom + SensusSpacing.fabBottom,
+        SensusSpacing.md,
+        MediaQuery.paddingOf(context).bottom + SensusSpacing.xxl,
       ),
     );
   }
@@ -418,8 +418,14 @@ class _HomeScreenState extends State<HomeScreen>
               : rawFolderNotes
                     .where((n) => n.labels.any(_selectedLabels.contains))
                     .toList();
-          final folderNotes = _sortOption.sort(labelFilteredNotes, direction: _sortDirection);
-          final filteredNotes = _sortOption.sort(_filterNotes(folderNotes), direction: _sortDirection);
+          final folderNotes = _sortOption.sort(
+            labelFilteredNotes,
+            direction: _sortDirection,
+          );
+          final filteredNotes = _sortOption.sort(
+            _filterNotes(folderNotes),
+            direction: _sortDirection,
+          );
           final activeNotes = _isSearchActive ? filteredNotes : folderNotes;
           final selectedNotes = activeNotes
               .where((n) => _selectedNoteIds.contains(n.id))
@@ -482,12 +488,17 @@ class _HomeScreenState extends State<HomeScreen>
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(SensusSpacing.lg, SensusSpacing.md, SensusSpacing.lg, SensusSpacing.sm),
+                          padding: const EdgeInsets.fromLTRB(
+                            SensusSpacing.lg,
+                            SensusSpacing.md,
+                            SensusSpacing.lg,
+                            SensusSpacing.sm,
+                          ),
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
-                                maxWidth: SensusLayout.contentMaxWidth,
+                                maxWidth: SensusBreakpoints.compactMaxWidth,
                               ),
                               child: Row(
                                 children: [
@@ -526,7 +537,8 @@ class _HomeScreenState extends State<HomeScreen>
                                         onOptionSelected: (option) {
                                           setState(() {
                                             _sortOption = option;
-                                            _sortDirection = option.defaultDirection;
+                                            _sortDirection =
+                                                option.defaultDirection;
                                           });
                                         },
                                         onDirectionSelected: (direction) {
@@ -544,20 +556,20 @@ class _HomeScreenState extends State<HomeScreen>
                         ),
                         Expanded(
                           child: AnimatedSwitcher(
-                            duration: SensusMotion.medium,
+                            duration: Durations.medium1,
                             child: KeyedSubtree(
                               key: ValueKey(_currentFolder),
                               child: AnimatedBuilder(
                                 animation: _searchFadeAnimation,
                                 builder: (context, child) {
-                                  if (_searchFadeAnimation.value == SensusOpacity.transparent) {
+                                  if (_searchFadeAnimation.value == 0) {
                                     return _buildNotesView(
                                       notes: folderNotes,
                                       isSearching: false,
                                       theme: theme,
                                     );
                                   }
-                                  if (_searchFadeAnimation.value == SensusOpacity.opaque) {
+                                  if (_searchFadeAnimation.value == 1) {
                                     return Container(
                                       color: theme.colorScheme.surface,
                                       child: _buildNotesView(
@@ -570,7 +582,7 @@ class _HomeScreenState extends State<HomeScreen>
                                   return Stack(
                                     children: [
                                       Opacity(
-                                        opacity: SensusOpacity.opaque - _searchFadeAnimation.value,
+                                        opacity: 1 - _searchFadeAnimation.value,
                                         child: _buildNotesView(
                                           notes: folderNotes,
                                           isSearching: false,
@@ -603,25 +615,23 @@ class _HomeScreenState extends State<HomeScreen>
                     child: IgnorePointer(
                       ignoring: !_isFabExpanded,
                       child: AnimatedOpacity(
-                        duration: SensusMotion.standard,
-                        opacity: _isFabExpanded ? SensusOpacity.opaque : SensusOpacity.transparent,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
+                        duration: Durations.short4,
+                        curve: Easing.standard,
+                        opacity: _isFabExpanded ? 1 : 0,
+                        child: ModalBarrier(
+                          color: Colors.black54,
+                          dismissible: true,
+                          onDismiss: () {
                             _fabKey.currentState?.close();
                           },
-                          child: ColoredBox(
-                            color: theme.colorScheme.scrim.withValues(
-                              alpha: SensusOpacity.scrim,
-                            ),
-                          ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    right: SensusLayout.floatingToolbarRightOffset,
-                    bottom: MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
+                    right: SensusSpacing.xxl,
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
                     child: FloatingNoteToolbar(
                       isVisible: _isSelectionMode,
                       selectedCount: _selectedNoteIds.length,
@@ -638,7 +648,8 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   Positioned(
                     right: SensusSpacing.lg,
-                    bottom: MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom + SensusSpacing.lg,
                     child: ExpandableFab(
                       key: _fabKey,
                       repository: widget.repository,

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note_attachment.dart';
+import '../utils/image_utils.dart';
 import '../utils/media_utils.dart';
 import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
@@ -11,14 +12,18 @@ import '../theme/sensus_tokens.dart';
 
 class NoteAttachmentCard extends StatelessWidget {
   final NoteAttachment attachment;
+  final ValueChanged<NoteAttachment>? onUpdated;
   final VoidCallback onDeleted;
   final bool showDeleteAction;
+  final Color? backgroundColor;
 
   const NoteAttachmentCard({
     super.key,
     required this.attachment,
+    this.onUpdated,
     required this.onDeleted,
     this.showDeleteAction = true,
+    this.backgroundColor,
   });
 
   Future<void> _shareFile(BuildContext context) async {
@@ -54,6 +59,7 @@ class NoteAttachmentCard extends StatelessWidget {
     if (attachment.isAudio) {
       return NoteAudioCard(
         attachment: attachment,
+        onUpdated: onUpdated,
         onDeleted: onDeleted,
         showDeleteAction: showDeleteAction,
       );
@@ -67,21 +73,20 @@ class NoteAttachmentCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              NoteImageAttachment(
-                imageUrl: attachment.data,
-                fit: BoxFit.fitWidth,
+              SizedBox(
                 width: double.infinity,
-                cacheWidth: SensusMetrics.attachmentCacheWidth,
+                child: NoteImageAttachment(
+                  imageUrl: attachment.data,
+                  fit: BoxFit.fitWidth,
+                  cacheWidth: attachmentImageCacheWidth,
+                ),
               ),
               if (showDeleteAction)
                 Positioned(
                   top: SensusSpacing.sm,
                   right: SensusSpacing.sm,
                   child: IconButton.filledTonal(
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
-                      size: SensusIconSizes.compact,
-                    ),
+                    icon: const Icon(Icons.delete_outline_rounded),
                     tooltip: 'Remove',
                     onPressed: onDeleted,
                   ),
@@ -90,21 +95,19 @@ class NoteAttachmentCard extends StatelessWidget {
                 Positioned(
                   bottom: SensusSpacing.sm,
                   left: SensusSpacing.sm,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SensusSpacing.sm,
-                      vertical: SensusSpacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.inverseSurface.withValues(
-                        alpha: SensusOpacity.almostOpaque,
+                  child: Material(
+                    color: theme.colorScheme.inverseSurface,
+                    shape: const StadiumBorder(),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SensusSpacing.sm,
+                        vertical: SensusSpacing.xs,
                       ),
-                      borderRadius: SensusShapes.cardRadius,
-                    ),
-                    child: Text(
-                      attachment.name,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onInverseSurface,
+                      child: Text(
+                        attachment.name,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onInverseSurface,
+                        ),
                       ),
                     ),
                   ),
@@ -120,17 +123,12 @@ class NoteAttachmentCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(
-        color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           onTap: () => _shareFile(context),
           leading: CircleAvatar(
             backgroundColor: theme.colorScheme.primaryContainer,
-            child: Icon(
-              fileIcon,
-              color: theme.colorScheme.onPrimaryContainer,
-              size: SensusIconSizes.standard,
-            ),
+            child: Icon(fileIcon, color: theme.colorScheme.onPrimaryContainer),
           ),
           title: Text(
             attachment.name.isNotEmpty ? attachment.name : 'Attached file',

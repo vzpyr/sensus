@@ -13,7 +13,7 @@ class EditorContentWidth extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: const BoxConstraints(
-          maxWidth: SensusLayout.editorMaxWidth,
+          maxWidth: SensusBreakpoints.compactMaxWidth,
         ),
         child: SizedBox(width: double.infinity, child: child),
       ),

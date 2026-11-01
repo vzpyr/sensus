@@ -78,97 +78,88 @@ class FloatingNoteToolbar extends StatelessWidget {
     return FloatingToolbar(
       isVisible: isVisible,
       child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: isAllSelected
-                          ? 'Select none'
-                          : (selectedCount > 0
-                                ? 'Select remaining'
-                                : 'Select all'),
-                      icon: AnimatedSwitcher(
-                        duration: SensusMotion.standard,
-                        switchInCurve: Curves.fastOutSlowIn,
-                        switchOutCurve: Curves.fastOutSlowIn,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(opacity: animation, child: child),
-                        child: Icon(
-                          isAllSelected
-                              ? Icons.deselect_rounded
-                              : Icons.select_all_rounded,
-                          key: ValueKey(isAllSelected),
-                        ),
-                      ),
-                      onPressed: onToggleSelectAll,
-                    ),
-                    if (currentFolder == NoteFolder.notes)
-                      IconButton(
-                        tooltip: pinTooltip,
-                        icon: AnimatedSwitcher(
-                          duration: SensusMotion.standard,
-                          switchInCurve: Curves.fastOutSlowIn,
-                          switchOutCurve: Curves.fastOutSlowIn,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(opacity: animation, child: child),
-                          child: Icon(pinIcon, key: ValueKey(pinIcon)),
-                        ),
-                        onPressed: selectedCount > 0 ? onPinPressed : null,
-                      ),
-                    IconButton(
-                      tooltip: archiveTooltip,
-                      icon: AnimatedSwitcher(
-                        duration: SensusMotion.standard,
-                        switchInCurve: Curves.fastOutSlowIn,
-                        switchOutCurve: Curves.fastOutSlowIn,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(opacity: animation, child: child),
-                        child: Icon(archiveIcon, key: ValueKey(archiveIcon)),
-                      ),
-                      onPressed: selectedCount > 0 ? onArchivePressed : null,
-                    ),
-                    IconButton(
-                      tooltip: trashTooltip,
-                      icon: AnimatedSwitcher(
-                        duration: SensusMotion.standard,
-                        switchInCurve: Curves.fastOutSlowIn,
-                        switchOutCurve: Curves.fastOutSlowIn,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(opacity: animation, child: child),
-                        child: Icon(trashIcon, key: ValueKey(trashIcon)),
-                      ),
-                      onPressed: selectedCount > 0 ? onTrashPressed : null,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
-                      child: AnimatedSwitcher(
-                        duration: SensusMotion.fast,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            scale: animation,
-                            child: child,
-                          ),
-                        ),
-                        child: Text(
-                          '$selectedCount/$totalCount',
-                          key: ValueKey(selectedCount),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: SensusIconSizes.compact,
-                      ),
-                      tooltip: 'Close',
-                      onPressed: onClearSelection,
-                    ),
-                  ],
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: isAllSelected
+                ? 'Select none'
+                : (selectedCount > 0 ? 'Select remaining' : 'Select all'),
+            icon: AnimatedSwitcher(
+              duration: Durations.short4,
+              switchInCurve: Easing.standard,
+              switchOutCurve: Easing.standard,
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: Icon(
+                isAllSelected
+                    ? Icons.deselect_rounded
+                    : Icons.select_all_rounded,
+                key: ValueKey(isAllSelected),
+              ),
+            ),
+            onPressed: onToggleSelectAll,
+          ),
+          if (currentFolder == NoteFolder.notes)
+            IconButton(
+              tooltip: pinTooltip,
+              icon: AnimatedSwitcher(
+                duration: Durations.short4,
+                switchInCurve: Easing.standard,
+                switchOutCurve: Easing.standard,
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: Icon(pinIcon, key: ValueKey(pinIcon)),
+              ),
+              onPressed: selectedCount > 0 ? onPinPressed : null,
+            ),
+          IconButton(
+            tooltip: archiveTooltip,
+            icon: AnimatedSwitcher(
+              duration: Durations.short4,
+              switchInCurve: Easing.standard,
+              switchOutCurve: Easing.standard,
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: Icon(archiveIcon, key: ValueKey(archiveIcon)),
+            ),
+            onPressed: selectedCount > 0 ? onArchivePressed : null,
+          ),
+          IconButton(
+            tooltip: trashTooltip,
+            icon: AnimatedSwitcher(
+              duration: Durations.short4,
+              switchInCurve: Easing.standard,
+              switchOutCurve: Easing.standard,
+              transitionBuilder: (child, animation) =>
+                  FadeTransition(opacity: animation, child: child),
+              child: Icon(trashIcon, key: ValueKey(trashIcon)),
+            ),
+            onPressed: selectedCount > 0 ? onTrashPressed : null,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
+            child: AnimatedSwitcher(
+              duration: Durations.short4,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(scale: animation, child: child),
+              ),
+              child: Text(
+                '$selectedCount/$totalCount',
+                key: ValueKey(selectedCount),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-            );
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close_rounded),
+            tooltip: 'Close',
+            onPressed: onClearSelection,
+          ),
+        ],
+      ),
+    );
   }
 }

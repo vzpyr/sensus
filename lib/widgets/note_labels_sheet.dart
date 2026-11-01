@@ -70,10 +70,10 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          SensusSpacing.xxl,
-          SensusSpacing.none,
-          SensusSpacing.xxl,
-          MediaQuery.viewInsetsOf(context).bottom + SensusSpacing.xxl,
+          SensusSpacing.xl,
+          0,
+          SensusSpacing.xl,
+          MediaQuery.viewInsetsOf(context).bottom + SensusSpacing.xl,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -92,27 +92,8 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                   child: TextField(
                     controller: _textController,
                     textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       hintText: 'Enter label...',
-                      isDense: true,
-                      filled: true,
-                      fillColor: theme.colorScheme.surfaceContainerHighest,
-                      border: const OutlineInputBorder(
-                        borderRadius: SensusShapes.pillRadius,
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: const OutlineInputBorder(
-                        borderRadius: SensusShapes.pillRadius,
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: const OutlineInputBorder(
-                        borderRadius: SensusShapes.pillRadius,
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: SensusSpacing.lg,
-                        vertical: SensusSpacing.sm,
-                      ),
                     ),
                     onSubmitted: (_) => _add(),
                   ),
@@ -135,10 +116,6 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                       (label) => InputChip(
                         label: Text(label),
                         onDeleted: () => _remove(label),
-                        deleteIcon: const Icon(
-                          Icons.close_rounded,
-                          size: SensusIconSizes.compact,
-                        ),
                       ),
                     )
                     .toList(),
@@ -159,10 +136,7 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                 children: widget.suggestions
                     .map(
                       (label) => ActionChip(
-                        avatar: const Icon(
-                          Icons.add_rounded,
-                          size: SensusIconSizes.compact,
-                        ),
+                        avatar: const Icon(Icons.add_rounded),
                         label: Text(label),
                         onPressed: () => _add(label),
                       ),

@@ -23,7 +23,10 @@ class NoteMasonryGrid extends StatelessWidget {
     super.key,
     required this.notes,
     required this.repository,
-    this.padding = const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.sm),
+    this.padding = const EdgeInsets.symmetric(
+      horizontal: SensusSpacing.lg,
+      vertical: SensusSpacing.sm,
+    ),
     this.selectedNoteIds = const {},
     this.isSelectionMode = false,
     this.onToggleSelect,
@@ -145,9 +148,9 @@ class NoteMasonryGrid extends StatelessWidget {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 resolvedPadding.left,
-                SensusSpacing.none,
+                0,
                 resolvedPadding.right,
-                unpinnedNotes.isEmpty ? resolvedPadding.bottom : SensusSpacing.none,
+                unpinnedNotes.isEmpty ? resolvedPadding.bottom : 0,
               ),
               sliver: SliverMasonryGrid.count(
                 crossAxisCount: 2,
@@ -179,7 +182,7 @@ class NoteMasonryGrid extends StatelessWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   resolvedPadding.left,
-                  SensusSpacing.none,
+                  0,
                   resolvedPadding.right,
                   resolvedPadding.bottom,
                 ),

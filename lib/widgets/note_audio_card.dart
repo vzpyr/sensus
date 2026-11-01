@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
-import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note_attachment.dart';
 import '../utils/media_utils.dart';
@@ -34,6 +33,8 @@ typedef NoteAudioRecorderCard = NoteAudioCard;
 class _NoteAudioCardState extends State<NoteAudioCard> {
   late final AudioRecorder _recorder;
   late final AudioPlayer _player;
+  late final TextEditingController _nameController;
+  late final FocusNode _nameFocusNode;
 
   bool _isRecording = false;
   int _recordElapsedSeconds = 0;
@@ -42,8 +43,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
   StreamSubscription<Uint8List>? _recordSub;
 
   bool _isPlaying = false;
-  Duration _currentPosition = SensusMotion.instant;
-  Duration _totalDuration = SensusMotion.instant;
+  Duration _currentPosition = Duration.zero;
+  Duration _totalDuration = Duration.zero;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration>? _durSub;
   StreamSubscription<void>? _completeSub;
@@ -53,6 +54,13 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     super.initState();
     _recorder = AudioRecorder();
     _player = AudioPlayer();
+    _nameController = TextEditingController(text: widget.attachment.name);
+    _nameFocusNode = FocusNode();
+    _nameFocusNode.addListener(() {
+      if (!_nameFocusNode.hasFocus) {
+        _syncNameChange();
+      }
+    });
 
     if (widget.attachment.durationMs != null &&
         widget.attachment.durationMs! > 0) {
@@ -83,11 +91,12 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       if (!mounted) return;
       setState(() {
         _isPlaying = false;
-        _currentPosition = SensusMotion.instant;
+        _currentPosition = Duration.zero;
       });
     });
 
     if (widget.attachment.data.isEmpty) {
+      _isRecording = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startRecording();
       });
@@ -100,7 +109,31 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
   }
 
   @override
+  void didUpdateWidget(covariant NoteAudioCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.attachment.name != oldWidget.attachment.name &&
+        widget.attachment.name != _nameController.text &&
+        !_nameFocusNode.hasFocus) {
+      _nameController.text = widget.attachment.name;
+    }
+  }
+
+  void _syncNameChange([String? value]) {
+    final newName = (value ?? _nameController.text).trim();
+    if (newName != widget.attachment.name) {
+      widget.onUpdated?.call(widget.attachment.copyWith(name: newName));
+    }
+  }
+
+  @override
   void dispose() {
+    if (_isRecording) {
+      _recordTimer?.cancel();
+      _recordSub?.cancel();
+      _recorder.stop().ignore();
+    }
+    _nameFocusNode.dispose();
+    _nameController.dispose();
     _recordTimer?.cancel();
     _recordSub?.cancel();
     _posSub?.cancel();
@@ -143,7 +176,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       final mime = _resolveAudioMime();
       await _player.setSource(BytesSource(bytes, mimeType: mime));
       final dur = await _player.getDuration();
-      if (dur != null && dur > SensusMotion.instant && mounted) {
+      if (dur != null && dur > Duration.zero && mounted) {
         setState(() {
           _totalDuration = dur;
         });
@@ -263,14 +296,14 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       });
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not play audio: $error')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not play audio: $error')));
     }
   }
 
   Future<void> _seekToRatio(double ratio) async {
-    if (_totalDuration <= SensusMotion.instant) return;
+    if (_totalDuration <= Duration.zero) return;
     final targetMs = (_totalDuration.inMilliseconds * ratio).round();
     final target = Duration(milliseconds: targetMs);
     try {
@@ -284,32 +317,6 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     }
   }
 
-  Future<void> _shareAudio(BuildContext context) async {
-    final bytes = _getAudioBytes();
-    if (bytes == null || bytes.isEmpty) return;
-    try {
-      final mime = _resolveAudioMime();
-      var name = widget.attachment.name.trim();
-      if (name.isEmpty) {
-        name = mime?.contains('aac') == true ? 'recording.m4a' : 'audio.mp3';
-      }
-      final file = XFile.fromData(bytes, name: name);
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box != null
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-      await SharePlatform.instance.share(
-        ShareParams(files: [file], sharePositionOrigin: origin),
-      );
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not export audio: $error')),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -318,21 +325,20 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
         child: Card.outlined(
-          color: theme.colorScheme.errorContainer.withValues(alpha: SensusOpacity.light),
-          shape: RoundedRectangleBorder(
-            borderRadius: SensusShapes.cardRadius,
-            side: BorderSide(color: theme.colorScheme.error),
-          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
+            padding: const EdgeInsets.symmetric(
+              horizontal: SensusSpacing.lg,
+              vertical: SensusSpacing.md,
+            ),
             child: Row(
               children: [
-                Container(
-                  width: SensusMetrics.recordingIndicatorSize,
-                  height: SensusMetrics.recordingIndicatorSize,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.error,
-                    shape: BoxShape.circle,
+                SizedBox.square(
+                  dimension: SensusSpacing.md,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.error,
+                      shape: BoxShape.circle,
+                    ),
                   ),
                 ),
                 const SizedBox(width: SensusSpacing.md),
@@ -345,17 +351,13 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                 ),
                 const Spacer(),
                 IconButton.filled(
-                  style: IconButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error,
-                    foregroundColor: theme.colorScheme.onError,
-                  ),
                   icon: const Icon(Icons.stop_rounded),
                   tooltip: 'Stop & Save',
                   onPressed: _stopRecording,
                 ),
                 const SizedBox(width: SensusSpacing.xs),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
+                  icon: const Icon(Icons.close_rounded),
                   tooltip: 'Cancel',
                   onPressed: widget.onDeleted,
                 ),
@@ -371,12 +373,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
         : ((widget.attachment.durationMs ?? 1000) ~/ 1000);
     final curSeconds = _currentPosition.inSeconds.clamp(0, totalSeconds);
     final progress = totalSeconds > 0
-        ? (curSeconds / totalSeconds).clamp(SensusOpacity.transparent, SensusOpacity.opaque)
-        : SensusOpacity.transparent;
-
-    final title = widget.attachment.name.isNotEmpty
-        ? widget.attachment.name
-        : 'Audio note';
+        ? (curSeconds / totalSeconds).clamp(0.0, 1.0)
+        : 0.0;
 
     final sizeInfo = widget.attachment.sizeBytes != null
         ? ' • ${formatFileSize(widget.attachment.sizeBytes!)}'
@@ -385,10 +383,12 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(
-        color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.lg, vertical: SensusSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: SensusSpacing.lg,
+            vertical: SensusSpacing.md,
+          ),
           child: Row(
             children: [
               IconButton.filledTonal(
@@ -403,11 +403,16 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      title,
+                    TextField(
+                      controller: _nameController,
+                      focusNode: _nameFocusNode,
                       style: theme.textTheme.labelLarge,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      decoration: const InputDecoration.collapsed(
+                        hintText: 'Audio',
+                      ),
+                      onChanged: _syncNameChange,
+                      onSubmitted: (_) => _syncNameChange(),
                     ),
                     const SizedBox(height: SensusSpacing.sm),
                     LayoutBuilder(
@@ -416,34 +421,32 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                           behavior: HitTestBehavior.opaque,
                           onHorizontalDragUpdate: (details) {
                             if (constraints.maxWidth > 0) {
-                              final ratio = (details.localPosition.dx /
-                                      constraints.maxWidth)
-                                  .clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+                              final ratio =
+                                  (details.localPosition.dx /
+                                          constraints.maxWidth)
+                                      .clamp(0.0, 1.0);
                               _seekToRatio(ratio);
                             }
                           },
                           onTapDown: (details) {
                             if (constraints.maxWidth > 0) {
-                              final ratio = (details.localPosition.dx /
-                                      constraints.maxWidth)
-                                  .clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+                              final ratio =
+                                  (details.localPosition.dx /
+                                          constraints.maxWidth)
+                                      .clamp(0.0, 1.0);
                               _seekToRatio(ratio);
                             }
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(SensusSpacing.xxs),
-                              child: LinearProgressIndicator(
-                                value: progress,
-                                minHeight: SensusSpacing.xs,
-                              ),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: SensusSpacing.xs,
                             ),
+                            child: LinearProgressIndicator(value: progress),
                           ),
                         );
                       },
                     ),
-                    const SizedBox(height: SensusSpacing.xxs),
+                    const SizedBox(height: SensusSpacing.xs),
                     Text(
                       '${formatDuration(curSeconds)} / ${formatDuration(totalSeconds)}$sizeInfo',
                       style: theme.textTheme.labelSmall?.copyWith(
@@ -453,22 +456,9 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(
-                  Icons.download_rounded,
-                  size: SensusIconSizes.standard,
-                ),
-                tooltip: 'Export audio',
-                color: theme.colorScheme.outline,
-                onPressed: () => _shareAudio(context),
-              ),
               if (widget.showDeleteAction)
                 IconButton(
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    size: SensusIconSizes.standard,
-                  ),
-                  color: theme.colorScheme.outline,
+                  icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: widget.onDeleted,
                 ),
             ],

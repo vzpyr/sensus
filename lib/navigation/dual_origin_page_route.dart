@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'note_card_registry.dart';
-import '../theme/sensus_tokens.dart';
 
 class DualOriginPopConfig {
   final Rect endRect;
@@ -39,7 +38,7 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
     this.endShape,
     this.startColor,
     this.endColor,
-    this.transitionDuration = SensusMotion.slower,
+    this.transitionDuration = Durations.medium2,
     super.settings,
   });
 
@@ -120,10 +119,8 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
         final fullRect = Offset.zero & navSize;
 
         final theme = Theme.of(context);
-        final defaultClosedColor =
-            theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow;
-        final defaultClosedShape =
-            theme.cardTheme.shape ?? const RoundedRectangleBorder();
+        final defaultClosedColor = theme.colorScheme.surfaceContainerLow;
+        const defaultClosedShape = RoundedRectangleBorder();
 
         final isReversing = animation.status == AnimationStatus.reverse;
         final targetClosedRect = (isReversing && _popRect != null)
@@ -146,58 +143,41 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
 
         final curvedAnimation = CurvedAnimation(
           parent: animation,
-          curve: Curves.fastOutSlowIn,
-          reverseCurve: Curves.fastOutSlowIn.flipped,
+          curve: Easing.emphasizedDecelerate,
+          reverseCurve: Easing.emphasizedAccelerate,
         );
         final t = curvedAnimation.value;
 
         final currentRect = Rect.lerp(targetClosedRect, fullRect, t)!;
-
-        final double shapeT;
-        final double openOpacity;
-        final double closedOpacity;
-
-        if (!isReversing) {
-          shapeT = ((t - SensusOpacity.faint) / SensusOpacity.veryHigh).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-          openOpacity = ((t - SensusOpacity.subtle) / SensusOpacity.strong).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-          closedOpacity = (SensusOpacity.opaque - (t / SensusOpacity.mediumLight)).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-        } else {
-          shapeT = ((t - SensusOpacity.subtle) / SensusOpacity.higher).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-          openOpacity = ((t - SensusOpacity.light) / SensusOpacity.half).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-          closedOpacity = (SensusOpacity.opaque - (t / SensusOpacity.half)).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
-        }
-
         final currentShape = ShapeBorder.lerp(
           targetClosedShape,
           const RoundedRectangleBorder(),
-          shapeT,
+          t,
         )!;
         final currentColor = Color.lerp(targetClosedColor, targetOpenColor, t)!;
-        final currentElevation = (SensusOpacity.opaque - t) * SensusStroke.medium;
-        final scrimOpacity = (t * SensusOpacity.mediumLight).clamp(SensusOpacity.transparent, SensusOpacity.mediumLight);
+        final openOpacity = t;
+        final closedOpacity = 1 - t;
 
         return Stack(
           fit: StackFit.expand,
           children: [
-            Container(
-              color: Theme.of(context).colorScheme.scrim
-                  .withValues(alpha: scrimOpacity),
+            Opacity(
+              opacity: t,
+              child: ColoredBox(color: theme.colorScheme.scrim),
             ),
             Positioned(
               left: currentRect.left,
               top: currentRect.top,
-              width: currentRect.width > 0 ? currentRect.width : SensusOpacity.opaque,
-              height: currentRect.height > 0 ? currentRect.height : SensusOpacity.opaque,
+              width: currentRect.width > 0 ? currentRect.width : 1,
+              height: currentRect.height > 0 ? currentRect.height : 1,
               child: Material(
-                animationDuration: SensusMotion.instant,
                 color: currentColor,
-                elevation: currentElevation,
                 shape: currentShape,
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (targetClosedChild != null && closedOpacity > SensusOpacity.transparent)
+                    if (targetClosedChild != null && closedOpacity > 0)
                       Opacity(
                         opacity: closedOpacity,
                         child: FittedBox(
@@ -206,16 +186,16 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                           child: SizedBox(
                             width: targetClosedRect.width > 0
                                 ? targetClosedRect.width
-                                : SensusOpacity.opaque,
+                                : 1,
                             height: targetClosedRect.height > 0
                                 ? targetClosedRect.height
-                                : SensusOpacity.opaque,
+                                : 1,
                             child: OverflowBox(
                               alignment: Alignment.topLeft,
                               minWidth: 0,
                               maxWidth: targetClosedRect.width > 0
                                   ? targetClosedRect.width
-                                  : SensusOpacity.opaque,
+                                  : 1,
                               minHeight: 0,
                               maxHeight: double.infinity,
                               child: IgnorePointer(child: targetClosedChild),
@@ -223,15 +203,15 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                           ),
                         ),
                       ),
-                    if (openOpacity > SensusOpacity.transparent)
+                    if (openOpacity > 0)
                       Opacity(
                         opacity: openOpacity,
                         child: FittedBox(
                           fit: BoxFit.fitWidth,
                           alignment: Alignment.topLeft,
                           child: SizedBox(
-                            width: fullRect.width > 0 ? fullRect.width : SensusOpacity.opaque,
-                            height: fullRect.height > 0 ? fullRect.height : SensusOpacity.opaque,
+                            width: fullRect.width > 0 ? fullRect.width : 1,
+                            height: fullRect.height > 0 ? fullRect.height : 1,
                             child: IgnorePointer(
                               ignoring: !animation.isCompleted,
                               child: child,

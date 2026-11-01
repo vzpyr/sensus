@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../theme/sensus_tokens.dart';
-
 /// Content colors available for drawing strokes and canvas.
 abstract final class NoteDrawingColors {
   static const Color canvasBackground = Color(0xFFFFFFFF);
@@ -51,7 +49,7 @@ class NoteDrawingStroke {
     return NoteDrawingStroke(
       points: rawPoints.map((p) => (p as num).toDouble()).toList(),
       colorValue: json['colorValue'] as int? ?? 0xFF000000,
-      strokeWidth: (json["strokeWidth"] as num?)?.toDouble() ?? SensusStroke.heavy,
+      strokeWidth: (json["strokeWidth"] as num?)?.toDouble() ?? 3,
     );
   }
 

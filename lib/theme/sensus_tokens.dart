@@ -1,14 +1,7 @@
-/// Barrel export for all design tokens.
+/// Barrel export for the closed Material 3 token architecture.
 ///
-/// Import this single file in widget/screen code:
-/// `import '../theme/sensus_tokens.dart';`
-export 'sensus_elevation.dart';
-export 'sensus_icons.dart';
-export 'sensus_layout.dart';
-export 'sensus_metrics.dart';
-export 'sensus_motion.dart';
-export 'sensus_opacity.dart';
-export 'sensus_shapes.dart';
+/// Only the canonical spatial scale, window breakpoints, and the pure native
+/// theme are permitted.
+export 'sensus_breakpoints.dart';
 export 'sensus_spacing.dart';
-export 'sensus_stroke.dart';
 export 'sensus_theme.dart';

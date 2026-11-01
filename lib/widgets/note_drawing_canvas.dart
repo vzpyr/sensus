@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-
 import '../models/note_drawing.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -27,8 +26,8 @@ class NoteDrawingCanvas extends StatefulWidget {
 
 class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
   int _selectedColorValue = 0xFF000000;
-  double _selectedStrokeWidth = SensusStroke.heavy;
-  double _canvasWidth = SensusOpacity.opaque;
+  double _selectedStrokeWidth = 3;
+  double _canvasWidth = 1;
   List<double>? _currentStrokePoints;
 
   void _undo() {
@@ -42,7 +41,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
     widget.onChanged(widget.drawing.copyWith(strokes: const []));
   }
 
-  double _normalize(double value) => (value / _canvasWidth).clamp(SensusOpacity.transparent, SensusOpacity.opaque);
+  double _normalize(double value) => (value / _canvasWidth).clamp(0.0, 1.0);
 
   void _onPanStart(DragStartDetails details, double canvasWidth) {
     _canvasWidth = canvasWidth;
@@ -91,22 +90,19 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
           _selectedColorValue = color.toARGB32();
         });
       },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
-        width: SensusMetrics.canvasSwatchSize,
-        height: SensusMetrics.canvasSwatchSize,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: isSelected
-              ? Border.all(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: SensusMetrics.swatchBorderSelected,
-                )
-              : Border.all(
-                  color: Theme.of(context).colorScheme.outline,
-                  width: SensusMetrics.swatchBorder,
-                ),
+      child: SizedBox.square(
+        dimension: SensusSpacing.xxl,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(context).colorScheme.outline,
+            ),
+          ),
         ),
       ),
     );
@@ -130,13 +126,17 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
       child: Card.outlined(
-        color: theme.colorScheme.surfaceContainerLow,
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(SensusSpacing.md, SensusSpacing.sm, SensusSpacing.sm, SensusSpacing.sm),
+              padding: const EdgeInsets.fromLTRB(
+                SensusSpacing.md,
+                SensusSpacing.sm,
+                SensusSpacing.sm,
+                SensusSpacing.sm,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -144,7 +144,6 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                     children: [
                       Icon(
                         Icons.brush_outlined,
-                        size: SensusIconSizes.compact,
                         color: theme.colorScheme.primary,
                       ),
                       const SizedBox(width: SensusSpacing.sm),
@@ -157,35 +156,23 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                       ),
                       const Spacer(),
                       IconButton(
-                        icon: const Icon(
-                          Icons.undo_rounded,
-                          size: SensusIconSizes.compact,
-                        ),
+                        icon: const Icon(Icons.undo_rounded),
                         tooltip: 'Undo',
-                        visualDensity: VisualDensity.compact,
                         onPressed: widget.drawing.strokes.isNotEmpty
                             ? _undo
                             : null,
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.clear_all_rounded,
-                          size: SensusIconSizes.compact,
-                        ),
+                        icon: const Icon(Icons.clear_all_rounded),
                         tooltip: 'Clear',
-                        visualDensity: VisualDensity.compact,
                         onPressed: widget.drawing.strokes.isNotEmpty
                             ? _clear
                             : null,
                       ),
                       if (widget.showDeleteAction)
                         IconButton(
-                          icon: const Icon(
-                            Icons.delete_outline_rounded,
-                            size: SensusIconSizes.compact,
-                          ),
+                          icon: const Icon(Icons.delete_outline_rounded),
                           tooltip: 'Delete drawing',
-                          visualDensity: VisualDensity.compact,
                           onPressed: widget.onDeleted,
                         ),
                     ],
@@ -199,7 +186,7 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
                 ],
               ),
             ),
-            const Divider(height: SensusSpacing.hairline),
+            const Divider(),
             LayoutBuilder(
               builder: (context, constraints) {
                 final canvasWidth = constraints.maxWidth;
@@ -231,31 +218,27 @@ class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
 
 class DrawingPreviewWidget extends StatelessWidget {
   final NoteDrawing drawing;
-  final double maxHeight;
 
-  const DrawingPreviewWidget({
-    super.key,
-    required this.drawing,
-    this.maxHeight = SensusMetrics.imageAttachmentHeight,
-  });
+  const DrawingPreviewWidget({super.key, required this.drawing});
 
   @override
   Widget build(BuildContext context) {
     if (drawing.strokes.isEmpty) return const SizedBox.shrink();
 
-    return Container(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: NoteDrawingColors.canvasBackground,
-        borderRadius: SensusShapes.cardRadius,
-      ),
+    return Card(
       clipBehavior: Clip.antiAlias,
-      child: CustomPaint(
-        painter: _DrawingCanvasPainter(
-          strokes: drawing.strokes,
-          fitToSize: true,
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ColoredBox(
+          color: NoteDrawingColors.canvasBackground,
+          child: CustomPaint(
+            painter: _DrawingCanvasPainter(
+              strokes: drawing.strokes,
+              fitToSize: true,
+            ),
+            size: Size.infinite,
+          ),
         ),
-        size: Size(double.infinity, maxHeight),
       ),
     );
   }
@@ -271,7 +254,10 @@ class _DrawingCanvasPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (strokes.isEmpty || size.isEmpty) return;
 
-    canvas.drawRect(Offset.zero & size, Paint()..color = NoteDrawingColors.canvasBackground);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = NoteDrawingColors.canvasBackground,
+    );
 
     var scale = size.width;
 

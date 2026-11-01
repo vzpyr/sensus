@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../theme/sensus_tokens.dart';
 
 enum NoteAddOption {
@@ -45,7 +46,7 @@ class NoteAddBottomSheet extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: SensusSpacing.xxl,
+                  horizontal: SensusSpacing.xl,
                   vertical: SensusSpacing.sm,
                 ),
                 child: Text('Add to note', style: theme.textTheme.titleMedium),

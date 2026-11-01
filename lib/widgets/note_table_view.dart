@@ -84,12 +84,9 @@ class _NoteTableViewState extends State<NoteTableView> {
     return TextField(
       controller: _controller(key, value),
       style: style,
-      decoration: InputDecoration(
-        isDense: true,
-        border: InputBorder.none,
-        contentPadding: EdgeInsets.zero,
-        hintText: hint,
-      ),
+      maxLines: null,
+      keyboardType: TextInputType.multiline,
+      decoration: InputDecoration.collapsed(hintText: hint),
       onChanged: onChanged,
     );
   }
@@ -102,169 +99,132 @@ class _NoteTableViewState extends State<NoteTableView> {
     final hasMultipleRows = table.rows.length > 1;
     final hasMultipleColumns = table.headers.length > 1;
 
-    final content = Padding(
-      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
-      child: Card.outlined(
-        color: theme.colorScheme.surfaceContainerLow,
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SensusSpacing.md,
-                vertical: SensusSpacing.xs,
-              ),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: SensusSpacing.sm,
-                runSpacing: SensusSpacing.xs,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.table_chart_outlined,
-                        size: SensusIconSizes.compact,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: SensusSpacing.sm),
-                      Text(
-                        'Table',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: SensusSpacing.xs,
-                    runSpacing: SensusSpacing.xs,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.table_rows_outlined),
-                        tooltip: 'Add row',
-                        onPressed: () => widget.onChanged(table.addRow()),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.view_column_outlined),
-                        tooltip: 'Add column',
-                        onPressed: () => widget.onChanged(table.addColumn()),
-                      ),
-                      if (widget.showDeleteAction)
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          tooltip: 'Delete table',
-                          onPressed: widget.onDeleted,
-                        ),
-                    ],
+    final content = Card.outlined(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SensusSpacing.md,
+              vertical: SensusSpacing.xs,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.table_rows_outlined),
+                  tooltip: 'Add row',
+                  onPressed: () => widget.onChanged(table.addRow()),
+                ),
+                const SizedBox(width: SensusSpacing.xs),
+                IconButton(
+                  icon: const Icon(Icons.view_column_outlined),
+                  tooltip: 'Add column',
+                  onPressed: () => widget.onChanged(table.addColumn()),
+                ),
+                if (widget.showDeleteAction) ...[
+                  const SizedBox(width: SensusSpacing.xs),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    tooltip: 'Delete table',
+                    onPressed: widget.onDeleted,
                   ),
                 ],
-              ),
+              ],
             ),
-            const Divider(height: SensusSpacing.hairline),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(SensusSpacing.sm),
-              child: ClipRRect(
-                borderRadius: SensusShapes.cardRadius,
-                child: Table(
-                  defaultColumnWidth: const MaxColumnWidth(
-                    FixedColumnWidth(SensusLayout.tableColumnWidth),
-                    IntrinsicColumnWidth(),
-                  ),
-                  columnWidths: {
-                    table.headers.length: const IntrinsicColumnWidth(),
-                  },
-                  border: TableBorder(
-                    horizontalInside: BorderSide(color: borderColor),
-                    verticalInside: BorderSide(color: borderColor),
-                    top: BorderSide(color: borderColor),
-                    bottom: BorderSide(color: borderColor),
-                    left: BorderSide(color: borderColor),
-                    right: BorderSide(color: borderColor),
-                    borderRadius: SensusShapes.cardRadius,
-                  ),
-                  children: [
-                    TableRow(
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: table.rows.isEmpty
-                            ? SensusShapes.cardRadius
-                            : SensusShapes.topOnly,
-                      ),
-                      children: [
-                        for (var col = 0; col < table.headers.length; col++)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SensusSpacing.sm,
-                              vertical: SensusSpacing.xs,
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _buildCellEditor(
-                                    key: _headerKey(col),
-                                    value: table.headers[col],
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    hint: 'Header',
-                                    onChanged: (value) =>
-                                        _updateHeader(col, value),
+          ),
+          const Divider(height: 1),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.all(SensusSpacing.md),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(SensusSpacing.md),
+              child: Table(
+                defaultColumnWidth: const IntrinsicColumnWidth(),
+                border: TableBorder.all(
+                  color: borderColor,
+                  borderRadius: BorderRadius.circular(SensusSpacing.md),
+                ),
+                children: [
+                  TableRow(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                    ),
+                    children: [
+                      for (var col = 0; col < table.headers.length; col++)
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 80),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SensusSpacing.md,
+                            vertical: SensusSpacing.sm,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Expanded(
+                                child: _buildCellEditor(
+                                  key: _headerKey(col),
+                                  value: table.headers[col],
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
                                   ),
+                                  hint: 'Header',
+                                  onChanged: (value) =>
+                                      _updateHeader(col, value),
                                 ),
-                                if (hasMultipleColumns)
-                                  IconButton(
-                                    icon: const Icon(Icons.close_rounded, size: SensusIconSizes.compact),
-                                    tooltip: 'Delete column',
-                                    onPressed: () => widget.onChanged(
-                                      table.deleteColumn(col),
-                                    ),
-                                  ),
-                              ],
+                              ),
+                              if (hasMultipleColumns)
+                                IconButton(
+                                  icon: const Icon(Icons.close_rounded),
+                                  tooltip: 'Delete column',
+                                  onPressed: () =>
+                                      widget.onChanged(table.deleteColumn(col)),
+                                ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox.shrink(),
+                    ],
+                  ),
+                  for (var row = 0; row < table.rows.length; row++)
+                    TableRow(
+                      children: [
+                        for (var col = 0; col < table.rows[row].length; col++)
+                          Container(
+                            constraints: const BoxConstraints(minWidth: 80),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SensusSpacing.md,
+                              vertical: SensusSpacing.sm,
+                            ),
+                            child: _buildCellEditor(
+                              key: _cellKey(row, col),
+                              value: table.rows[row][col],
+                              style: theme.textTheme.bodyMedium,
+                              hint: 'Cell',
+                              onChanged: (value) =>
+                                  _updateCell(row, col, value),
                             ),
                           ),
-                        const SizedBox.shrink(),
-                      ],
-                    ),
-                    for (var row = 0; row < table.rows.length; row++)
-                      TableRow(
-                        children: [
-                          for (var col = 0; col < table.rows[row].length; col++)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: SensusSpacing.sm,
-                                vertical: SensusSpacing.xs,
-                              ),
-                              child: _buildCellEditor(
-                                key: _cellKey(row, col),
-                                value: table.rows[row][col],
-                                style: theme.textTheme.bodyMedium,
-                                hint: 'Cell',
-                                onChanged: (value) =>
-                                    _updateCell(row, col, value),
-                              ),
-                            ),
-                          hasMultipleRows
-                              ? IconButton(
+                        hasMultipleRows
+                            ? Center(
+                                child: IconButton(
                                   icon: const Icon(
                                     Icons.remove_circle_outline_rounded,
                                   ),
                                   tooltip: 'Delete row',
                                   onPressed: () =>
                                       widget.onChanged(table.deleteRow(row)),
-                                )
-                              : const SizedBox.shrink(),
-                        ],
-                      ),
-                  ],
-                ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ],
+                    ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
 

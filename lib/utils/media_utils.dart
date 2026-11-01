@@ -7,7 +7,6 @@ import 'package:uuid/uuid.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import 'image_utils.dart';
-import '../theme/sensus_tokens.dart';
 
 const _uuid = Uuid();
 
@@ -56,7 +55,16 @@ bool _hasBytesPrefix(Uint8List bytes, List<int> prefix) {
 bool hasImageMagicBytes(Uint8List bytes) {
   if (bytes.isEmpty) return false;
   // PNG: 89 50 4E 47 0D 0A 1A 0A
-  if (_hasBytesPrefix(bytes, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+  if (_hasBytesPrefix(bytes, const [
+    0x89,
+    0x50,
+    0x4E,
+    0x47,
+    0x0D,
+    0x0A,
+    0x1A,
+    0x0A,
+  ])) {
     return true;
   }
   // JPEG: FF D8 FF
@@ -154,7 +162,12 @@ bool isFileMedia({
   String? data,
   Uint8List? bytes,
 }) {
-  return !isAudioMedia(name: name, mimeType: mimeType, data: data, bytes: bytes) &&
+  return !isAudioMedia(
+        name: name,
+        mimeType: mimeType,
+        data: data,
+        bytes: bytes,
+      ) &&
       !isImageMedia(name: name, mimeType: mimeType, data: data, bytes: bytes);
 }
 
@@ -210,11 +223,21 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
   }
 
   if (bytes != null && bytes.isNotEmpty) {
-    if (_hasBytesPrefix(bytes, const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
+    if (_hasBytesPrefix(bytes, const [
+      0x89,
+      0x50,
+      0x4E,
+      0x47,
+      0x0D,
+      0x0A,
+      0x1A,
+      0x0A,
+    ])) {
       return 'image/png';
     }
     if (_hasBytesPrefix(bytes, const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
-    if (_hasBytesPrefix(bytes, const [0x47, 0x49, 0x46, 0x38])) return 'image/gif';
+    if (_hasBytesPrefix(bytes, const [0x47, 0x49, 0x46, 0x38]))
+      return 'image/gif';
     if (bytes.length >= 12 &&
         _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
         String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
@@ -222,8 +245,10 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
     }
     if (_hasBytesPrefix(bytes, const [0x42, 0x4D])) return 'image/bmp';
     if (_hasBytesPrefix(bytes, const [0x49, 0x44, 0x33])) return 'audio/mpeg';
-    if (_hasBytesPrefix(bytes, const [0x4F, 0x67, 0x67, 0x53])) return 'audio/ogg';
-    if (_hasBytesPrefix(bytes, const [0x66, 0x4C, 0x61, 0x43])) return 'audio/flac';
+    if (_hasBytesPrefix(bytes, const [0x4F, 0x67, 0x67, 0x53]))
+      return 'audio/ogg';
+    if (_hasBytesPrefix(bytes, const [0x66, 0x4C, 0x61, 0x43]))
+      return 'audio/flac';
     if (bytes.length >= 12 &&
         _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
         String.fromCharCodes(bytes.sublist(8, 12)) == 'WAVE') {
@@ -244,26 +269,14 @@ Future<NoteBlock> buildMediaBlock({
       : detectMimeType(name: name, bytes: bytes);
 
   if (isAudioMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
-    return buildAudioBlock(
-      name: name,
-      bytes: bytes,
-      mimeType: resolvedMime,
-    );
+    return buildAudioBlock(name: name, bytes: bytes, mimeType: resolvedMime);
   }
 
   if (isImageMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
-    return buildImageBlock(
-      name: name,
-      bytes: bytes,
-      mimeType: resolvedMime,
-    );
+    return buildImageBlock(name: name, bytes: bytes, mimeType: resolvedMime);
   }
 
-  return buildFileBlock(
-    name: name,
-    bytes: bytes,
-    mimeType: resolvedMime,
-  );
+  return buildFileBlock(name: name, bytes: bytes, mimeType: resolvedMime);
 }
 
 NoteBlock buildAudioBlock({
@@ -332,28 +345,139 @@ NoteBlock buildFileBlock({
 IconData fileIconForName(String name) {
   final ext = _extensionOf(name);
   return switch (ext) {
+    // PDF document
     'pdf' => Icons.picture_as_pdf_outlined,
-    'zip' || 'rar' || '7z' || 'tar' || 'gz' || 'bz2' => Icons.folder_zip_outlined,
-    'mp4' || 'mkv' || 'mov' || 'webm' || 'avi' || 'wmv' => Icons.video_file_outlined,
-    'mp3' || 'wav' || 'm4a' || 'aac' || 'ogg' || 'flac' => Icons.audio_file_outlined,
-    'png' || 'jpg' || 'jpeg' || 'gif' || 'webp' || 'bmp' || 'svg' => Icons.image_outlined,
-    'csv' || 'xls' || 'xlsx' => Icons.table_chart_outlined,
-    'doc' || 'docx' || 'odt' || 'rtf' => Icons.description_outlined,
-    'txt' || 'md' || 'json' || 'yaml' || 'yml' || 'xml' || 'dart' || 'js' || 'ts' || 'html' || 'css' => Icons.code_rounded,
+
+    // Archives & compressed packages
+    'zip' ||
+    'rar' ||
+    '7z' ||
+    'tar' ||
+    'gz' ||
+    'bz2' ||
+    'xz' ||
+    'iso' => Icons.folder_zip_outlined,
+
+    // Video media
+    'mp4' ||
+    'mkv' ||
+    'mov' ||
+    'webm' ||
+    'avi' ||
+    'wmv' ||
+    'flv' ||
+    'm4v' ||
+    '3gp' => Icons.video_file_outlined,
+
+    // Audio media
+    'mp3' ||
+    'wav' ||
+    'm4a' ||
+    'aac' ||
+    'ogg' ||
+    'flac' ||
+    'opus' ||
+    'wma' ||
+    'mid' ||
+    'midi' => Icons.audio_file_outlined,
+
+    // Images
+    'png' ||
+    'jpg' ||
+    'jpeg' ||
+    'gif' ||
+    'webp' ||
+    'bmp' ||
+    'svg' ||
+    'ico' ||
+    'tiff' ||
+    'tif' ||
+    'heic' ||
+    'heif' ||
+    'avif' => Icons.image_outlined,
+
+    // Spreadsheets & tabular data
+    'csv' ||
+    'tsv' ||
+    'xls' ||
+    'xlsx' ||
+    'ods' => Icons.table_chart_outlined,
+
+    // Presentations
+    'ppt' ||
+    'pptx' ||
+    'odp' ||
+    'key' => Icons.slideshow_outlined,
+
+    // Text & word processing documents
+    'doc' ||
+    'docx' ||
+    'odt' ||
+    'rtf' ||
+    'txt' ||
+    'md' ||
+    'log' => Icons.description_outlined,
+
+    // Source code & configuration data
+    'json' ||
+    'yaml' ||
+    'yml' ||
+    'xml' ||
+    'dart' ||
+    'js' ||
+    'ts' ||
+    'jsx' ||
+    'tsx' ||
+    'html' ||
+    'css' ||
+    'scss' ||
+    'py' ||
+    'java' ||
+    'kt' ||
+    'kts' ||
+    'rs' ||
+    'go' ||
+    'c' ||
+    'cpp' ||
+    'h' ||
+    'hpp' ||
+    'cs' ||
+    'swift' ||
+    'rb' ||
+    'php' ||
+    'sh' ||
+    'bash' ||
+    'zsh' ||
+    'sql' ||
+    'toml' ||
+    'ini' => Icons.code_rounded,
+
+    // App installers & packages
+    'apk' ||
+    'aab' ||
+    'deb' ||
+    'rpm' ||
+    'dmg' ||
+    'exe' ||
+    'msi' => Icons.inventory_2_outlined,
+
+    // Generic fallback for any other file
     _ => Icons.insert_drive_file_outlined,
   };
 }
 
 String formatFileSize(int bytes) {
-  if (bytes < SensusMetrics.kilobyte) return '$bytes B';
-  if (bytes < SensusMetrics.kilobyte * SensusMetrics.kilobyte) {
-    return '${(bytes / SensusMetrics.kilobyte).toStringAsFixed(1)} KB';
+  const kilobyte = 1024;
+  if (bytes < kilobyte) return '$bytes B';
+  if (bytes < kilobyte * kilobyte) {
+    return '${(bytes / kilobyte).toStringAsFixed(1)} KB';
   }
-  return '${(bytes / (SensusMetrics.kilobyte * SensusMetrics.kilobyte)).toStringAsFixed(1)} MB';
+  return '${(bytes / (kilobyte * kilobyte)).toStringAsFixed(1)} MB';
 }
 
 String formatDuration(int seconds) {
-  final m = seconds ~/ SensusMetrics.secondsPerMinute;
-  final s = seconds % SensusMetrics.secondsPerMinute;
+  const secondsPerMinute = 60;
+  final m = seconds ~/ secondsPerMinute;
+  final s = seconds % secondsPerMinute;
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }
