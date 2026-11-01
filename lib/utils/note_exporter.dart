@@ -356,7 +356,7 @@ class NoteExporter {
             buffer.writeln('![Drawing](${entry.relativePath})');
           } else {
             final strokeCount = block.drawing?.strokes.length ?? 0;
-            buffer.writeln('*[🎨 Drawing ($strokeCount strokes)]*');
+            buffer.writeln('*[Drawing ($strokeCount strokes)]*');
           }
           buffer.writeln();
           break;
@@ -372,20 +372,20 @@ class NoteExporter {
             final displayName = att.name.isNotEmpty
                 ? att.name
                 : entry!.fileName;
+            final bytesLength = entry?.bytes.length;
+            final size = att.sizeBytes ?? bytesLength;
+            final sizeText = size != null ? ' (${formatFileSize(size)})' : '';
             if (att.isImage) {
               buffer.writeln('![$displayName]($linkPath)');
             } else if (att.isAudio) {
               buffer.writeln('<audio controls src="$linkPath"></audio>\n');
-              buffer.writeln('[🎵 $displayName]($linkPath)');
+              buffer.writeln('[$displayName$sizeText]($linkPath)');
             } else {
-              final sizeText = att.sizeBytes != null
-                  ? ' (${formatFileSize(att.sizeBytes!)})'
-                  : '';
-              buffer.writeln('[📎 $displayName$sizeText]($linkPath)');
+              buffer.writeln('[$displayName$sizeText]($linkPath)');
             }
           } else {
             final fallback = att.name.isNotEmpty ? att.name : 'Attachment';
-            buffer.writeln('*[📎 $fallback]*');
+            buffer.writeln('*[$fallback]*');
           }
           buffer.writeln();
           break;
@@ -404,9 +404,10 @@ class NoteExporter {
     }
 
     final markdown = buffer.toString().trimRight() + '\n';
+    final effectiveTimestamp = timestamp ?? DateTime.now();
     final baseSlug = ExportFilenameFormatter.formatNoteBaseName(
       title,
-      timestamp,
+      effectiveTimestamp,
     );
 
     final allFileEntries = [
@@ -448,5 +449,81 @@ class NoteExporter {
         markdown: markdown,
       );
     }
+  }
+
+  static Future<ExportedNotePayload> exportAllNotes({
+    required List<dynamic> notes,
+    DateTime? timestamp,
+  }) async {
+    final effectiveTimestamp = timestamp ?? DateTime.now();
+    final archive = Archive();
+    final usedBaseNames = <String>{};
+
+    for (final note in notes) {
+      final title = note.title as String;
+      final blocks = note.blocks as List<NoteBlock>;
+      final labels = note.labels as List<String>;
+      final noteDate = note.updatedAt as DateTime?;
+
+      var baseSlug = ExportFilenameFormatter.formatNoteBaseName(
+        title,
+        noteDate ?? effectiveTimestamp,
+      );
+      if (usedBaseNames.contains(baseSlug)) {
+        var counter = 1;
+        while (usedBaseNames.contains('${baseSlug}_$counter')) {
+          counter++;
+        }
+        baseSlug = '${baseSlug}_$counter';
+      }
+      usedBaseNames.add(baseSlug);
+
+      final payload = await exportNote(
+        title: title,
+        blocks: blocks,
+        labels: labels,
+        timestamp: noteDate ?? effectiveTimestamp,
+      );
+
+      if (!payload.isZip) {
+        archive.addFile(
+          ArchiveFile('$baseSlug.md', payload.bytes.length, payload.bytes),
+        );
+      } else {
+        final innerArchive = ZipDecoder().decodeBytes(payload.bytes);
+        for (final file in innerArchive.files) {
+          if (file.isFile) {
+            final path = file.name.startsWith('attachments/')
+                ? 'attachments/${baseSlug}_${file.name.substring(12)}'
+                : '$baseSlug.md';
+            final content = file.content as List<int>;
+            if (path == '$baseSlug.md' && file.name.endsWith('.md')) {
+              var mdText = utf8.decode(content, allowMalformed: true);
+              mdText = mdText.replaceAll(
+                'attachments/',
+                'attachments/${baseSlug}_',
+              );
+              final reEncoded = Uint8List.fromList(utf8.encode(mdText));
+              archive.addFile(ArchiveFile(path, reEncoded.length, reEncoded));
+            } else {
+              archive.addFile(ArchiveFile(path, content.length, content));
+            }
+          }
+        }
+      }
+    }
+
+    final dateStr = ExportFilenameFormatter.formatTimestamp(effectiveTimestamp);
+    final fileName = 'sensus-export-$dateStr.zip';
+    final zipData = ZipEncoder().encode(archive);
+    final zipBytes = Uint8List.fromList(zipData);
+
+    return ExportedNotePayload(
+      fileName: fileName,
+      mimeType: 'application/zip',
+      bytes: zipBytes,
+      isZip: true,
+      markdown: '',
+    );
   }
 }

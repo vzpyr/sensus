@@ -3,11 +3,13 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note.dart';
 import '../models/note_sort_option.dart';
 import '../repositories/notes_repository.dart';
 import '../utils/markdown_importer.dart';
+import '../utils/note_exporter.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/empty_notes_view.dart';
 import '../widgets/expandable_fab.dart';
@@ -337,6 +339,46 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  Future<void> _exportAllNotes() async {
+    final notes = widget.repository.getAllNotes();
+    if (notes.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No notes to export'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    try {
+      final payload = await NoteExporter.exportAllNotes(notes: notes);
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
+
+      final file = payload.toXFile();
+      await SharePlatform.instance.share(
+        ShareParams(
+          files: [file],
+          fileNameOverrides: [payload.fileName],
+          subject: 'Sensus Notes Export',
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to export notes: $error'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
   Future<void> _importMarkdownFiles() async {
     try {
       final result = await FilePicker.pickFiles(
@@ -470,6 +512,10 @@ class _HomeScreenState extends State<HomeScreen>
                   Navigator.of(context).pop();
                   _importMarkdownFiles();
                 },
+                onExport: () {
+                  Navigator.of(context).pop();
+                  _exportAllNotes();
+                },
                 onLock: () {
                   Navigator.of(context).pop();
                   widget.onLockVault?.call();
@@ -500,56 +546,48 @@ class _HomeScreenState extends State<HomeScreen>
                               constraints: const BoxConstraints(
                                 maxWidth: SensusBreakpoints.compactMaxWidth,
                               ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: PillSearchBar(
-                                      isSearchActive: _isSearchActive,
-                                      hintText: _searchHint,
-                                      controller: _searchController,
-                                      focusNode: _searchFocusNode,
-                                      onLeadingPressed: () {
-                                        if (_isSearchActive) {
-                                          _closeSearchOverlay();
-                                        } else {
-                                          _scaffoldKey.currentState
-                                              ?.openDrawer();
-                                        }
-                                      },
-                                      onTap: _openSearchOverlay,
-                                      onChanged: (value) {
+                              child: PillSearchBar(
+                                isSearchActive: _isSearchActive,
+                                hintText: _searchHint,
+                                controller: _searchController,
+                                focusNode: _searchFocusNode,
+                                onLeadingPressed: () {
+                                  if (_isSearchActive) {
+                                    _closeSearchOverlay();
+                                  } else {
+                                    _scaffoldKey.currentState?.openDrawer();
+                                  }
+                                },
+                                onTap: _openSearchOverlay,
+                                onChanged: (value) {
+                                  setState(() {
+                                    _searchQuery = value;
+                                  });
+                                },
+                                trailingAction: IconButton(
+                                  key: const ValueKey('sort_button'),
+                                  icon: const Icon(Icons.sort_rounded),
+                                  tooltip: 'Sort notes',
+                                  onPressed: () {
+                                    NoteSortBottomSheet.show(
+                                      context: context,
+                                      currentOption: _sortOption,
+                                      currentDirection: _sortDirection,
+                                      onOptionSelected: (option) {
                                         setState(() {
-                                          _searchQuery = value;
+                                          _sortOption = option;
+                                          _sortDirection =
+                                              option.defaultDirection;
                                         });
                                       },
-                                    ),
-                                  ),
-                                  const SizedBox(width: SensusSpacing.sm),
-                                  IconButton(
-                                    key: const ValueKey('sort_button'),
-                                    icon: const Icon(Icons.sort_rounded),
-                                    tooltip: 'Sort notes',
-                                    onPressed: () {
-                                      NoteSortBottomSheet.show(
-                                        context: context,
-                                        currentOption: _sortOption,
-                                        currentDirection: _sortDirection,
-                                        onOptionSelected: (option) {
-                                          setState(() {
-                                            _sortOption = option;
-                                            _sortDirection =
-                                                option.defaultDirection;
-                                          });
-                                        },
-                                        onDirectionSelected: (direction) {
-                                          setState(() {
-                                            _sortDirection = direction;
-                                          });
-                                        },
-                                      );
-                                    },
-                                  ),
-                                ],
+                                      onDirectionSelected: (direction) {
+                                        setState(() {
+                                          _sortDirection = direction;
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),

@@ -155,10 +155,23 @@ class NoteBlockTile extends StatelessWidget {
     final content = _buildContent(context);
 
     if (block.type == NoteBlockType.text) {
+      final isLastBlock = index == blockCount - 1;
+      final minHeight = (isLastBlock && viewportHeight != null)
+          ? (viewportHeight! * 0.6)
+          : null;
+
+      Widget textWidget = content;
+      if (minHeight != null) {
+        textWidget = ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: content,
+        );
+      }
+
       return Container(
         key: tileKey,
         padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
-        child: content,
+        child: textWidget,
       );
     }
 

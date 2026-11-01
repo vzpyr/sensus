@@ -10,6 +10,7 @@ class PillSearchBar extends StatelessWidget {
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final String hintText;
+  final Widget? trailingAction;
 
   const PillSearchBar({
     super.key,
@@ -20,6 +21,7 @@ class PillSearchBar extends StatelessWidget {
     this.controller,
     this.focusNode,
     this.hintText = 'Search your notes',
+    this.trailingAction,
   });
 
   @override
@@ -42,6 +44,7 @@ class PillSearchBar extends StatelessWidget {
         onPressed: onLeadingPressed,
       ),
       trailing: [
+        if (trailingAction != null) trailingAction!,
         ListenableBuilder(
           listenable: controller ?? _noController,
           builder: (context, _) {
@@ -49,20 +52,13 @@ class PillSearchBar extends StatelessWidget {
                 isSearchActive &&
                 controller != null &&
                 controller!.text.isNotEmpty;
-            return AnimatedOpacity(
-              opacity: showClear ? 1 : 0,
-              duration: Durations.short4,
-              curve: Easing.standard,
-              child: IgnorePointer(
-                ignoring: !showClear,
-                child: IconButton(
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () {
-                    controller?.clear();
-                    onChanged?.call('');
-                  },
-                ),
-              ),
+            if (!showClear) return const SizedBox.shrink();
+            return IconButton(
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () {
+                controller?.clear();
+                onChanged?.call('');
+              },
             );
           },
         ),

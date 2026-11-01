@@ -29,6 +29,7 @@ import '../widgets/note_background_bottom_sheet.dart';
 import '../widgets/note_block_tile.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_image_attachment.dart';
+import '../widgets/note_info_bottom_sheet.dart';
 import '../widgets/note_labels_sheet.dart';
 import '../widgets/note_options_sheet.dart';
 import '../theme/sensus_tokens.dart';
@@ -420,65 +421,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
-  String _formatDateTime(DateTime dt) {
-    final local = dt.toLocal();
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final month = months[local.month - 1];
-    final day = local.day;
-    final year = local.year;
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$month $day, $year, $hour:$minute';
-  }
-
-  void _showNoteInfoDialog() {
-    final theme = Theme.of(context);
-    showDialog<void>(
+  void _showNoteInfo() {
+    FocusScope.of(context).unfocus();
+    NoteInfoBottomSheet.show(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: const Icon(Icons.info_outline_rounded),
-          title: const Text('Note details'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Created', style: theme.textTheme.labelMedium),
-              const SizedBox(height: SensusSpacing.xs),
-              Text(
-                _formatDateTime(_createdAt),
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: SensusSpacing.lg),
-              Text('Updated', style: theme.textTheme.labelMedium),
-              const SizedBox(height: SensusSpacing.xs),
-              Text(
-                _formatDateTime(_updatedAt),
-                style: theme.textTheme.bodyMedium,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
-            ),
-          ],
-        );
-      },
+      createdAt: _createdAt,
+      updatedAt: _updatedAt,
     );
   }
 
@@ -1107,7 +1055,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             IconButton(
               icon: const Icon(Icons.info_outline_rounded),
               tooltip: 'Note details',
-              onPressed: _showNoteInfoDialog,
+              onPressed: _showNoteInfo,
             ),
             IconButton(
               icon: const Icon(Icons.more_vert_rounded),

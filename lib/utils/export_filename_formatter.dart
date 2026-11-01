@@ -54,7 +54,10 @@ class ExportFilenameFormatter {
   }
 
   static String formatNoteBaseName(String title, [DateTime? timestamp]) {
-    final slug = sluggify(title);
+    var slug = sluggify(title);
+    if (slug.length > 80) {
+      slug = slug.substring(0, 80).replaceAll(RegExp(r'-+$'), '');
+    }
     if (slug.isNotEmpty) {
       return slug;
     }

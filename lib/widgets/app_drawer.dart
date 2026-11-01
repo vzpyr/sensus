@@ -9,6 +9,7 @@ class AppDrawer extends StatelessWidget {
   final NoteFolder selectedFolder;
   final ValueChanged<NoteFolder> onFolderSelected;
   final VoidCallback? onImport;
+  final VoidCallback? onExport;
   final VoidCallback? onLock;
   final VoidCallback? onReset;
   final List<String> allLabels;
@@ -21,6 +22,7 @@ class AppDrawer extends StatelessWidget {
     required this.selectedFolder,
     required this.onFolderSelected,
     this.onImport,
+    this.onExport,
     this.onLock,
     this.onReset,
     this.allLabels = const [],
@@ -29,7 +31,7 @@ class AppDrawer extends StatelessWidget {
     this.onClearLabelFilter,
   });
 
-  List<VoidCallback?> get actions => [onImport, onLock, onReset];
+  List<VoidCallback?> get actions => [onImport, onExport, onLock, onReset];
 
   @override
   Widget build(BuildContext context) {
@@ -123,6 +125,11 @@ class AppDrawer extends StatelessWidget {
           icon: Icon(Icons.upload_file_outlined),
           selectedIcon: Icon(Icons.upload_file_rounded),
           label: Text('Import'),
+        ),
+        const NavigationDrawerDestination(
+          icon: Icon(Icons.download_rounded),
+          selectedIcon: Icon(Icons.download_rounded),
+          label: Text('Export all'),
         ),
         const NavigationDrawerDestination(
           icon: Icon(Icons.lock_outline_rounded),
