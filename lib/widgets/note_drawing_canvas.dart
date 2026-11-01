@@ -46,7 +46,7 @@ class NoteDrawingCanvas extends StatelessWidget {
     }
 
     if (!minX.isFinite || !minY.isFinite) {
-      return const Rect.fromLTWH(0, 0, 16, 9);
+      return const Rect.fromLTWH(0, 0, 9, 16);
     }
 
     return Rect.fromLTRB(minX, minY, maxX, maxY);
@@ -57,13 +57,7 @@ class NoteDrawingCanvas extends StatelessWidget {
     final theme = Theme.of(context);
     final hasStrokes = drawing.strokes.isNotEmpty;
 
-    double aspectRatio = 16 / 9;
-    if (hasStrokes) {
-      final bounds = _computeBounds();
-      final w = bounds.width.clamp(1.0, double.infinity);
-      final h = bounds.height.clamp(1.0, double.infinity);
-      aspectRatio = (w / h).clamp(0.5, 2.5);
-    }
+    const double aspectRatio = 9 / 16;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
@@ -162,7 +156,7 @@ class DrawingPreviewWidget extends StatelessWidget {
     }
 
     if (!minX.isFinite || !minY.isFinite) {
-      return const Rect.fromLTWH(0, 0, 16, 9);
+      return const Rect.fromLTWH(0, 0, 9, 16);
     }
 
     return Rect.fromLTRB(minX, minY, maxX, maxY);
@@ -172,10 +166,7 @@ class DrawingPreviewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     if (drawing.strokes.isEmpty) return const SizedBox.shrink();
 
-    final bounds = _computeBounds();
-    final w = bounds.width.clamp(1.0, double.infinity);
-    final h = bounds.height.clamp(1.0, double.infinity);
-    final aspectRatio = (w / h).clamp(0.5, 2.5);
+    const double aspectRatio = 9 / 16;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -219,18 +210,23 @@ class _BoundingBoxDrawingPainter extends CustomPainter {
 
     if (!minX.isFinite || !minY.isFinite) return;
 
-    final strokeW = (maxX - minX).clamp(1.0, double.infinity);
-    final strokeH = (maxY - minY).clamp(1.0, double.infinity);
-    final scale = math.min(
-      size.width / (strokeW + SensusSpacing.xl * 2),
-      size.height / (strokeH + SensusSpacing.xl * 2),
-    );
+    if (minX >= 0 && maxX <= 360.0 && minY >= 0 && maxY <= 640.0) {
+      final scale = size.width / 360.0;
+      canvas.scale(scale, scale);
+    } else {
+      final strokeW = (maxX - minX).clamp(1.0, double.infinity);
+      final strokeH = (maxY - minY).clamp(1.0, double.infinity);
+      final scale = math.min(
+        size.width / (strokeW + SensusSpacing.xl * 2),
+        size.height / (strokeH + SensusSpacing.xl * 2),
+      );
 
-    canvas.translate(
-      (size.width - strokeW * scale) / 2 - minX * scale,
-      (size.height - strokeH * scale) / 2 - minY * scale,
-    );
-    canvas.scale(scale, scale);
+      canvas.translate(
+        (size.width - strokeW * scale) / 2 - minX * scale,
+        (size.height - strokeH * scale) / 2 - minY * scale,
+      );
+      canvas.scale(scale, scale);
+    }
 
     for (final stroke in strokes) {
       if (stroke.points.length < 2) continue;

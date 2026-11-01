@@ -72,6 +72,44 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
   void initState() {
     super.initState();
     _strokes = List.from(widget.drawing.strokes);
+    _normalizeStrokesToCanvas();
+  }
+
+  void _normalizeStrokesToCanvas() {
+    if (_strokes.isEmpty) return;
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final stroke in _strokes) {
+      for (int i = 0; i < stroke.points.length; i += 2) {
+        final x = stroke.points[i];
+        final y = stroke.points[i + 1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+    if (!minX.isFinite || !minY.isFinite) return;
+
+    if (maxX > 360.0 || maxY > 640.0 || minX < 0 || minY < 0) {
+      final w = (maxX - minX).clamp(1.0, double.infinity);
+      final h = (maxY - minY).clamp(1.0, double.infinity);
+      final scale = math.min((360.0 - 24.0) / w, (640.0 - 24.0) / h);
+      final offsetX = (360.0 - w * scale) / 2 - minX * scale;
+      final offsetY = (640.0 - h * scale) / 2 - minY * scale;
+
+      _strokes = _strokes.map((s) {
+        final newPoints = <double>[];
+        for (int i = 0; i < s.points.length; i += 2) {
+          newPoints.add(s.points[i] * scale + offsetX);
+          newPoints.add(s.points[i + 1] * scale + offsetY);
+        }
+        return s.copyWith(
+          points: newPoints,
+          strokeWidth: (s.strokeWidth * scale).clamp(1.0, 48.0),
+        );
+      }).toList();
+    }
   }
 
   void _pushUndo() {
@@ -153,7 +191,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
     return null;
   }
 
-  Size _canvasSize = Size.zero;
+  Size _canvasSize = const Size(360.0, 640.0);
 
   void _handlePointerDown(Offset pos) {
     if (_canvasSize.isEmpty) return;
@@ -489,32 +527,48 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
       body: Column(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
-                return ClipRect(
-                  child: Listener(
-                    behavior: HitTestBehavior.opaque,
-                    onPointerDown: (e) => _handlePointerDown(e.localPosition),
-                    onPointerMove: (e) => _handlePointerMove(e.localPosition),
-                    onPointerUp: (e) => _handlePointerUp(),
-                    onPointerCancel: (e) => _handlePointerUp(),
-                    child: CustomPaint(
-                      painter: _InteractiveCanvasPainter(
-                        strokes: _strokes,
-                        activePoints: _activePoints,
-                        activeTool: _activeTool,
-                        activeColor: _selectedColorValue,
-                        activeStrokeWidth: _currentStrokeWidth,
-                        lassoPolygon: _lassoPolygon,
-                        selectionBounds: selectionBounds,
-                        selectionRotationAngle: _selectionRotationAngle,
+            child: Container(
+              color: theme.colorScheme.surfaceContainerLowest,
+              alignment: Alignment.center,
+              child: AspectRatio(
+                aspectRatio: 9 / 16,
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  color: NoteDrawingColors.canvasBackground,
+                  elevation: 0,
+                  shape: const RoundedRectangleBorder(),
+                  child: FittedBox(
+                    fit: BoxFit.contain,
+                    child: SizedBox(
+                      width: 360.0,
+                      height: 640.0,
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (e) =>
+                            _handlePointerDown(e.localPosition),
+                        onPointerMove: (e) =>
+                            _handlePointerMove(e.localPosition),
+                        onPointerUp: (e) => _handlePointerUp(),
+                        onPointerCancel: (e) => _handlePointerUp(),
+                        child: CustomPaint(
+                          painter: _InteractiveCanvasPainter(
+                            strokes: _strokes,
+                            activePoints: _activePoints,
+                            activeTool: _activeTool,
+                            activeColor: _selectedColorValue,
+                            activeStrokeWidth: _currentStrokeWidth,
+                            lassoPolygon: _lassoPolygon,
+                            selectionBounds: selectionBounds,
+                            selectionRotationAngle: _selectionRotationAngle,
+                          ),
+                          size: const Size(360.0, 640.0),
+                        ),
                       ),
-                      size: Size.infinite,
                     ),
                   ),
-                );
-              },
+                ),
+              ),
             ),
           ),
           _buildBottomControls(theme),
