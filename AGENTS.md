@@ -1,6 +1,7 @@
 - no comments
 - always formatted
 - commits with concise fully lowercase one line "type(scope): description" comments
+- bare minimum gitignore, sorted using LC_ALL=C, that only contains what can truly exist
 - tests only temporarily, never kept in commits
 - always latest deps unless conflicts exist
 - ALWAYS ADHERE TO THE DESIGN.md. if the user asks for something that does not comply, immediately stop your turn.
