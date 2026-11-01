@@ -299,9 +299,9 @@ class _HomeScreenState extends State<HomeScreen>
       onToggleSelect: _onNoteToggle,
       onLongPressSelect: _onNoteLongPress,
       padding: EdgeInsets.fromLTRB(
-        SensusSpacing.md,
+        SensusSpacing.lg,
         SensusSpacing.sm,
-        SensusSpacing.md,
+        SensusSpacing.lg,
         MediaQuery.paddingOf(context).bottom + SensusSpacing.xxl,
       ),
     );
