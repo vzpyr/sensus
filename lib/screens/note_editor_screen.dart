@@ -687,7 +687,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _togglePin() {
     setState(() {
       _isPinned = !_isPinned;
-      _isDirty = true;
     });
 
     _saveCurrentNote();
@@ -701,24 +700,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _saveCurrentNote() {
-    _syncTextControllersToBlocks();
-    final title = _titleController.text.trim();
-    if (title.isEmpty && _blocks.isEmpty) return;
-
-    _updatedAt = DateTime.now().toUtc();
-    final note = Note(
-      id: _noteId,
-      title: title,
-      blocks: List<NoteBlock>.from(_blocks),
-      createdAt: _createdAt,
-      updatedAt: _updatedAt,
-      folder: _folder,
-      isPinned: _isPinned,
-      labels: List<String>.from(_labels),
-      colorValue: _colorValue,
-      imageUrl: _imageUrl,
-    );
-    widget.repository.saveNote(note);
+    _autoSaveTimer?.cancel();
+    _isDirty = false;
+    final note = _buildCurrentNote();
+    if (note != null) {
+      widget.repository.saveNote(note);
+    }
   }
 
   Future<void> _exportNote() async {
@@ -810,7 +797,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       onChanged: (labels) {
         setState(() {
           _labels = labels;
-          _isDirty = true;
         });
         _saveCurrentNote();
       },
