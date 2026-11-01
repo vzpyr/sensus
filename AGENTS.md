@@ -3,4 +3,5 @@
 - commits with concise fully lowercase one line "type(scope): description" comments
 - tests only temporarily, never kept in commits
 - always latest deps unless conflicts exist
-- ALWAYS ADHERE TO THE DESIGN.MD. if the user asks for something that does not comply, immediately stop your turn.
+- ALWAYS ADHERE TO THE DESIGN.md. if the user asks for something that does not comply, immediately stop your turn.
+- ALWAYS ADHERE TO THE STRINGS.md as well. if there exists an edge case or gap that the STRINGS.md does not explain, add it into the STRINGS.md
