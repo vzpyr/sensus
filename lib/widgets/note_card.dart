@@ -143,7 +143,12 @@ class NoteCard extends StatelessWidget {
           if (block.drawing != null && block.drawing!.strokes.isNotEmpty) {
             if (visualItemBudget > 0) {
               visualItemBudget--;
-              previewWidgets.add(DrawingPreviewWidget(drawing: block.drawing!));
+              previewWidgets.add(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
+                  child: DrawingPreviewWidget(drawing: block.drawing!),
+                ),
+              );
             } else {
               remainingBadges.add(
                 Chip(

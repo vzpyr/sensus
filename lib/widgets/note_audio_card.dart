@@ -332,28 +332,54 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
             ),
             child: Row(
               children: [
-                SizedBox.square(
-                  dimension: SensusSpacing.md,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.error,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: SensusSpacing.md),
-                Text(
-                  'Recording... ${formatDuration(_recordElapsedSeconds)}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.error,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Spacer(),
                 IconButton.filled(
                   icon: const Icon(Icons.stop_rounded),
                   tooltip: 'Stop & Save',
                   onPressed: _stopRecording,
+                ),
+                const SizedBox(width: SensusSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          SizedBox.square(
+                            dimension: SensusSpacing.sm,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.error,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: SensusSpacing.sm),
+                          Text(
+                            'Recording audio',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: theme.colorScheme.error,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: SensusSpacing.sm),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: SensusSpacing.xs,
+                        ),
+                        child: LinearProgressIndicator(),
+                      ),
+                      const SizedBox(height: SensusSpacing.xs),
+                      Text(
+                        formatDuration(_recordElapsedSeconds),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(width: SensusSpacing.xs),
                 IconButton(
