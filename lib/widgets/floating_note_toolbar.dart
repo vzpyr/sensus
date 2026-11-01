@@ -82,7 +82,7 @@ class FloatingNoteToolbar extends StatelessWidget {
         children: [
           IconButton(
             tooltip: isAllSelected
-                ? 'Select none'
+                ? 'Deselect all'
                 : (selectedCount > 0 ? 'Select remaining' : 'Select all'),
             icon: AnimatedSwitcher(
               duration: Durations.short4,

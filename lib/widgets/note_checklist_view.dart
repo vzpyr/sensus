@@ -145,6 +145,7 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Delete item',
                   color: theme.colorScheme.outline,
                   onPressed: () => _removeItem(index),
                 ),

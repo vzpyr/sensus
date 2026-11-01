@@ -41,6 +41,7 @@ class PillSearchBar extends StatelessWidget {
               ? const Icon(Icons.arrow_back_rounded, key: ValueKey('arrow'))
               : const Icon(Icons.menu_rounded, key: ValueKey('menu')),
         ),
+        tooltip: isSearchActive ? 'Close search' : 'Open navigation',
         onPressed: onLeadingPressed,
       ),
       trailing: [
@@ -55,6 +56,7 @@ class PillSearchBar extends StatelessWidget {
             if (!showClear) return const SizedBox.shrink();
             return IconButton(
               icon: const Icon(Icons.close_rounded),
+              tooltip: 'Clear search',
               onPressed: () {
                 controller?.clear();
                 onChanged?.call('');

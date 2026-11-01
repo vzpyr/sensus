@@ -333,6 +333,9 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
                         ),
+                        tooltip: _obscureText
+                            ? 'Show passphrase'
+                            : 'Hide passphrase',
                         onPressed: () {
                           setState(() {
                             _obscureText = !_obscureText;
@@ -357,6 +360,9 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                                 ? Icons.visibility_outlined
                                 : Icons.visibility_off_outlined,
                           ),
+                          tooltip: _obscureConfirm
+                              ? 'Show passphrase'
+                              : 'Hide passphrase',
                           onPressed: () {
                             setState(() {
                               _obscureConfirm = !_obscureConfirm;

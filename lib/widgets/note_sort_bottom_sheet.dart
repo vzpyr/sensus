@@ -88,11 +88,11 @@ class NoteSortBottomSheet extends StatelessWidget {
                     segments: const [
                       ButtonSegment<SortDirection>(
                         value: SortDirection.ascending,
-                        label: Text('Asc'),
+                        label: Text('Ascending'),
                       ),
                       ButtonSegment<SortDirection>(
                         value: SortDirection.descending,
-                        label: Text('Desc'),
+                        label: Text('Descending'),
                       ),
                     ],
                     selected: {currentDirection},

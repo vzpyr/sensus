@@ -240,7 +240,7 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Color & Background', style: theme.textTheme.titleMedium),
+            Text('Color and background', style: theme.textTheme.titleMedium),
             const SizedBox(height: SensusSpacing.lg),
             Text(
               'Color',

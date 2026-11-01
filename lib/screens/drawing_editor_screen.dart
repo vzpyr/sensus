@@ -459,6 +459,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
         title: const Text('Drawing'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
+          tooltip: 'Back',
           onPressed: _saveAndClose,
         ),
         actions: [
@@ -574,7 +575,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.gesture_rounded),
-                  tooltip: 'Dynamic Pen',
+                  tooltip: 'Dynamic pen',
                   isSelected: _activeTool == DrawingToolType.fountainPen,
                   onPressed: () {
                     setState(() {
@@ -584,7 +585,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit_rounded),
-                  tooltip: 'Static Pen',
+                  tooltip: 'Static pen',
                   isSelected: _activeTool == DrawingToolType.staticPen,
                   onPressed: () {
                     setState(() {
@@ -615,7 +616,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.highlight_alt_rounded),
-                  tooltip: 'Lasso Selector',
+                  tooltip: 'Lasso selector',
                   isSelected: _activeTool == DrawingToolType.lasso,
                   onPressed: () {
                     setState(() {
@@ -625,22 +626,22 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                 ),
                 PopupMenuButton<double>(
                   icon: const Icon(Icons.line_weight_rounded),
-                  tooltip: 'Stroke Size',
+                  tooltip: 'Stroke size',
                   onSelected: (size) {
                     setState(() {
                       _toolSizes[_activeTool] = size;
                     });
                   },
                   itemBuilder: (context) => [
-                    const PopupMenuItem(value: 2.0, child: Text('Fine (2dp)')),
+                    const PopupMenuItem(value: 2.0, child: Text('Fine (2 dp)')),
                     const PopupMenuItem(
                       value: 4.0,
-                      child: Text('Medium (4dp)'),
+                      child: Text('Medium (4 dp)'),
                     ),
-                    const PopupMenuItem(value: 8.0, child: Text('Thick (8dp)')),
+                    const PopupMenuItem(value: 8.0, child: Text('Thick (8 dp)')),
                     const PopupMenuItem(
                       value: 16.0,
-                      child: Text('Heavy (16dp)'),
+                      child: Text('Heavy (16 dp)'),
                     ),
                   ],
                 ),

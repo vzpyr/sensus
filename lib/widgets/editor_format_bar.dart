@@ -333,7 +333,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                       style: theme.textTheme.bodyMedium,
                       textInputAction: TextInputAction.search,
                       decoration: const InputDecoration.collapsed(
-                        hintText: 'Find in note...',
+                        hintText: 'Find in note',
                       ),
                       onChanged: (val) {
                         widget.controller.setSearchQuery(val);

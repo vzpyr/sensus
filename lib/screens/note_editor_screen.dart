@@ -1044,6 +1044,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           backgroundColor: resolvedColor ?? theme.colorScheme.surface,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
+            tooltip: 'Back',
             onPressed: _handleBack,
           ),
           actions: [

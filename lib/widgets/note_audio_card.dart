@@ -334,7 +334,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
               children: [
                 IconButton.filled(
                   icon: const Icon(Icons.stop_rounded),
-                  tooltip: 'Stop & Save',
+                  tooltip: 'Stop and save',
                   onPressed: _stopRecording,
                 ),
                 const SizedBox(width: SensusSpacing.md),
@@ -421,6 +421,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
                 icon: Icon(
                   _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 ),
+                tooltip: _isPlaying ? 'Pause' : 'Play',
                 onPressed: _togglePlay,
               ),
               const SizedBox(width: SensusSpacing.md),
@@ -485,6 +486,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
               if (widget.showDeleteAction)
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded),
+                  tooltip: 'Delete audio',
                   onPressed: widget.onDeleted,
                 ),
             ],
