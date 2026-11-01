@@ -65,7 +65,7 @@ class AppDrawer extends StatelessWidget {
                 child: Image.asset('assets/icons/512.png'),
               ),
               const SizedBox(width: SensusSpacing.md),
-              Text('sensus', style: theme.textTheme.titleLarge),
+              Text('Sensus', style: theme.textTheme.titleLarge),
             ],
           ),
         ),
@@ -153,7 +153,7 @@ class AppDrawer extends StatelessWidget {
                   SensusSpacing.lg,
                   SensusSpacing.xl,
                 ),
-                child: Text('sensus', style: theme.textTheme.labelMedium),
+                child: Text('Sensus', style: theme.textTheme.labelMedium),
               );
             }
             final versionText = info.buildNumber.isNotEmpty

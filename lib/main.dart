@@ -77,7 +77,7 @@ class _SensusAppState extends State<SensusApp> {
     }
 
     return MaterialApp(
-      title: 'sensus',
+      title: 'Sensus',
       debugShowCheckedModeBanner: false,
       theme: SensusTheme.createTheme(lightScheme),
       darkTheme: SensusTheme.createTheme(darkScheme),
