@@ -78,9 +78,6 @@ func loadConfig() Config {
 
 	dbPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_DB_PATH"))
 	if dbPath == "" {
-		dbPath = strings.TrimSpace(os.Getenv("SENSUS_SYNC_DB"))
-	}
-	if dbPath == "" {
 		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_DB_PATH")
 	}
 	cleanedDBPath := filepath.Clean(dbPath)
@@ -95,9 +92,6 @@ func loadConfig() Config {
 	}
 
 	authToken := strings.TrimSpace(os.Getenv("SENSUS_SYNC_AUTH_TOKEN"))
-	if authToken == "" {
-		authToken = strings.TrimSpace(os.Getenv("SENSUS_SYNC_TOKEN"))
-	}
 	if authToken == "" {
 		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_AUTH_TOKEN")
 	}
