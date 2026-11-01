@@ -335,7 +335,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     super.dispose();
   }
 
-  Note? _buildCurrentNote({bool sanitize = true}) {
+  Note? _buildCurrentNote() {
     _syncTextControllersToBlocks();
 
     final title = _titleController.text.trim();
@@ -345,15 +345,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
-          if (b.type == NoteBlockType.drawing) {
-            final dr = b.drawing;
-            return dr != null && dr.strokes.isNotEmpty;
-          }
-          if (b.type == NoteBlockType.attachment) {
-            final att = b.attachment;
-            if (att == null) return false;
-            return att.data.isNotEmpty;
-          }
+          if (b.type == NoteBlockType.drawing) return b.drawing != null;
+          if (b.type == NoteBlockType.attachment) return b.attachment != null;
           return false;
         }) ||
         (_imageUrl != null && _imageUrl!.isNotEmpty);
@@ -362,28 +355,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return null;
     }
 
-    final sanitizedBlocks = sanitize
-        ? _blocks.where((b) {
-            if (b.type == NoteBlockType.attachment) {
-              final att = b.attachment;
-              if (att != null &&
-                  (att.type == AttachmentType.audio || att.isAudio)) {
-                return att.data.isNotEmpty;
-              }
-            }
-            if (b.type == NoteBlockType.drawing) {
-              final dr = b.drawing;
-              return dr != null && dr.strokes.isNotEmpty;
-            }
-            return true;
-          }).toList()
-        : _blocks;
-
     _updatedAt = DateTime.now().toUtc();
     return Note(
       id: _noteId,
       title: title,
-      blocks: sanitizedBlocks,
+      blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
       updatedAt: _updatedAt,
       folder: _folder,
@@ -588,24 +564,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final title = _titleController.text.trim();
     if (title.isEmpty && _blocks.isEmpty) return;
 
-    final sanitizedBlocks = _blocks.where((b) {
-      if (b.type == NoteBlockType.attachment) {
-        final att = b.attachment;
-        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
-          return att.data.isNotEmpty;
-        }
-      }
-      if (b.type == NoteBlockType.drawing) {
-        final dr = b.drawing;
-        return dr != null && dr.strokes.isNotEmpty;
-      }
-      return true;
-    }).toList();
-
     final note = Note(
       id: _noteId,
       title: title,
-      blocks: sanitizedBlocks,
+      blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
       updatedAt: DateTime.now().toUtc(),
       folder: _folder,
@@ -760,25 +722,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final title = _titleController.text.trim();
     if (title.isEmpty && _blocks.isEmpty) return;
 
-    final sanitizedBlocks = _blocks.where((b) {
-      if (b.type == NoteBlockType.attachment) {
-        final att = b.attachment;
-        if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
-          return att.data.isNotEmpty;
-        }
-      }
-      if (b.type == NoteBlockType.drawing) {
-        final dr = b.drawing;
-        return dr != null && dr.strokes.isNotEmpty;
-      }
-      return true;
-    }).toList();
-
     _updatedAt = DateTime.now().toUtc();
     final note = Note(
       id: _noteId,
       title: title,
-      blocks: sanitizedBlocks,
+      blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
       updatedAt: _updatedAt,
       folder: _folder,
@@ -800,12 +748,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
-          if (b.type == NoteBlockType.drawing) {
-            return b.drawing != null && b.drawing!.strokes.isNotEmpty;
-          }
-          if (b.type == NoteBlockType.attachment) {
-            return b.attachment != null && b.attachment!.data.isNotEmpty;
-          }
+          if (b.type == NoteBlockType.drawing) return b.drawing != null;
+          if (b.type == NoteBlockType.attachment) return b.attachment != null;
           return false;
         });
 
