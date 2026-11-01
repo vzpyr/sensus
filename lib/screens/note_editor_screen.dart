@@ -398,12 +398,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           note.colorValue,
           theme.brightness,
         );
-        final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
+        final cardColor =
+            noteColor ??
+            (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow);
         Navigator.of(context).pop(
           DualOriginPopConfig(
             endRect: endRect,
             endColor: cardColor,
-            endShape: const RoundedRectangleBorder(),
+            endShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SensusSpacing.md),
+            ),
             endClosedChild: NoteCard(note: note),
           ),
         );

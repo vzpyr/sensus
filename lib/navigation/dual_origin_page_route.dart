@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/sensus_tokens.dart';
 import 'note_card_registry.dart';
 
 class DualOriginPopConfig {
@@ -29,6 +30,7 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
   Widget? _popClosedChild;
   ShapeBorder? _popShape;
   Color? _popColor;
+  bool _cardRevealed = false;
 
   DualOriginPageRoute({
     required this.builder,
@@ -73,11 +75,6 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
 
   @override
   TickerFuture didPush() {
-    animation?.addStatusListener((status) {
-      if (status == AnimationStatus.dismissed) {
-        NoteCardRegistry.instance.showAll();
-      }
-    });
     return super.didPush();
   }
 
@@ -103,10 +100,6 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    if (animation.isCompleted) {
-      return child;
-    }
-
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
@@ -120,43 +113,54 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
 
         final theme = Theme.of(context);
         final defaultClosedColor = theme.colorScheme.surfaceContainerLow;
-        const defaultClosedShape = RoundedRectangleBorder();
 
         final isReversing = animation.status == AnimationStatus.reverse;
         final targetClosedRect = (isReversing && _popRect != null)
             ? _popRect!
             : startRect;
-        final targetClosedShape = (isReversing && _popShape != null)
-            ? _popShape!
-            : (isReversing
-                  ? (endShape ?? defaultClosedShape)
-                  : (startShape ?? defaultClosedShape));
         final targetClosedColor = (isReversing && _popColor != null)
             ? _popColor!
             : (isReversing
-                  ? (endColor ?? defaultClosedColor)
+                  ? (endColor ?? startColor ?? defaultClosedColor)
                   : (startColor ?? defaultClosedColor));
         final targetClosedChild = (isReversing && _popClosedChild != null)
             ? _popClosedChild
             : startClosedChild;
         final targetOpenColor = theme.colorScheme.surface;
 
-        final curvedAnimation = CurvedAnimation(
-          parent: animation,
-          curve: Easing.emphasizedDecelerate,
-          reverseCurve: Easing.emphasizedAccelerate,
-        );
-        final t = curvedAnimation.value;
+        final rawShape = isReversing
+            ? (_popShape ?? endShape ?? startShape)
+            : startShape;
+        final closedRadius = rawShape is RoundedRectangleBorder
+            ? rawShape.borderRadius.resolve(TextDirection.ltr)
+            : BorderRadius.circular(SensusSpacing.md);
+
+        final geoCurve = isReversing
+            ? Easing.emphasizedAccelerate
+            : Easing.emphasizedDecelerate;
+        final t = geoCurve.transform(animation.value);
+
+        final s = Curves.easeInOut.transform(animation.value);
 
         final currentRect = Rect.lerp(targetClosedRect, fullRect, t)!;
-        final currentShape = ShapeBorder.lerp(
-          targetClosedShape,
-          const RoundedRectangleBorder(),
-          t,
+        final currentRadius = BorderRadius.lerp(
+          closedRadius,
+          BorderRadius.zero,
+          s,
         )!;
-        final currentColor = Color.lerp(targetClosedColor, targetOpenColor, t)!;
-        final openOpacity = t;
-        final closedOpacity = 1 - t;
+        final currentColor = Color.lerp(targetClosedColor, targetOpenColor, s)!;
+        final openOpacity = ((t - 0.2) / 0.8).clamp(0.0, 1.0);
+        final closedOpacity = ((0.35 - t) / 0.35).clamp(0.0, 1.0);
+        final routeFade = isReversing && _popRect == null
+            ? (t / 0.15).clamp(0.0, 1.0)
+            : 1.0;
+
+        if (isReversing && animation.value < 0.08 && !_cardRevealed) {
+          _cardRevealed = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            NoteCardRegistry.instance.showAll();
+          });
+        }
 
         return Stack(
           fit: StackFit.expand,
@@ -170,40 +174,42 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
               top: currentRect.top,
               width: currentRect.width > 0 ? currentRect.width : 1,
               height: currentRect.height > 0 ? currentRect.height : 1,
-              child: Material(
-                color: currentColor,
-                shape: currentShape,
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (targetClosedChild != null && closedOpacity > 0)
-                      Opacity(
-                        opacity: closedOpacity,
-                        child: FittedBox(
-                          fit: BoxFit.fitWidth,
-                          alignment: Alignment.topLeft,
-                          child: SizedBox(
-                            width: targetClosedRect.width > 0
-                                ? targetClosedRect.width
-                                : 1,
-                            height: targetClosedRect.height > 0
-                                ? targetClosedRect.height
-                                : 1,
-                            child: OverflowBox(
-                              alignment: Alignment.topLeft,
-                              minWidth: 0,
-                              maxWidth: targetClosedRect.width > 0
+              child: Opacity(
+                opacity: routeFade,
+                child: Material(
+                  animationDuration: Duration.zero,
+                  color: currentColor,
+                  shape: RoundedRectangleBorder(borderRadius: currentRadius),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (targetClosedChild != null && closedOpacity > 0)
+                        Opacity(
+                          opacity: closedOpacity,
+                          child: FittedBox(
+                            fit: BoxFit.fitWidth,
+                            alignment: Alignment.topLeft,
+                            child: SizedBox(
+                              width: targetClosedRect.width > 0
                                   ? targetClosedRect.width
                                   : 1,
-                              minHeight: 0,
-                              maxHeight: double.infinity,
-                              child: IgnorePointer(child: targetClosedChild),
+                              height: targetClosedRect.height > 0
+                                  ? targetClosedRect.height
+                                  : 1,
+                              child: OverflowBox(
+                                alignment: Alignment.topLeft,
+                                minWidth: 0,
+                                maxWidth: targetClosedRect.width > 0
+                                    ? targetClosedRect.width
+                                    : 1,
+                                minHeight: 0,
+                                maxHeight: double.infinity,
+                                child: IgnorePointer(child: targetClosedChild),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (openOpacity > 0)
                       Opacity(
                         opacity: openOpacity,
                         child: FittedBox(
@@ -219,7 +225,8 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -198,6 +198,9 @@ class ExpandableFabState extends State<ExpandableFab>
         DualOriginPageRoute(
           startRect: startRect,
           startColor: buttonColor,
+          startShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SensusSpacing.lg),
+          ),
           startClosedChild: Material(color: buttonColor, child: child),
           builder: (context) => NoteEditorScreen(
             repository: widget.repository,

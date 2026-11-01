@@ -53,6 +53,9 @@ class NoteMasonryGrid extends StatelessWidget {
           DualOriginPageRoute(
             startRect: startRect,
             startColor: cardColor,
+            startShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(SensusSpacing.md),
+            ),
             startClosedChild: NoteCard(note: note),
             builder: (context) =>
                 NoteEditorScreen(initialNote: note, repository: repository),

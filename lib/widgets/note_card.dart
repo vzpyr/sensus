@@ -219,6 +219,7 @@ class NoteCard extends StatelessWidget {
         remainingBadges.isEmpty;
 
     return Card(
+      margin: EdgeInsets.zero,
       color: cardColor,
       clipBehavior: Clip.antiAlias,
       child: Material(
