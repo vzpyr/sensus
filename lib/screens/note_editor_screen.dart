@@ -391,23 +391,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     });
   }
 
-  bool _areBlocksEqual(List<NoteBlock> a, List<NoteBlock> b) {
-    if (a.length != b.length) return false;
-    for (int i = 0; i < a.length; i++) {
-      if (a[i].id != b[i].id || a[i].type != b[i].type) return false;
-      if (a[i].text != b[i].text) return false;
-      if (a[i].checklist.length != b[i].checklist.length) return false;
-      for (int c = 0; c < a[i].checklist.length; c++) {
-        if (a[i].checklist[c].id != b[i].checklist[c].id ||
-            a[i].checklist[c].text != b[i].checklist[c].text ||
-            a[i].checklist[c].isChecked != b[i].checklist[c].isChecked) {
-          return false;
-        }
-      }
-    }
-    return true;
-  }
-
   void _onRepositoryUpdated() {
     if (!mounted || _isFinished) return;
     final remoteNote = widget.repository
@@ -435,7 +418,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final colorChanged = _colorValue != remoteNote.colorValue;
     final imageChanged = _imageUrl != remoteNote.imageUrl;
     final labelsChanged = !listEquals(_labels, remoteNote.labels);
-    final blocksChanged = !_areBlocksEqual(_blocks, remoteNote.blocks);
+    final blocksChanged = !listEquals(_blocks, remoteNote.blocks);
 
     if (!_isDirty) {
       if (titleChanged ||
