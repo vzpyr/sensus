@@ -632,6 +632,15 @@ class _HomeScreenState extends State<HomeScreen>
                         Expanded(
                           child: AnimatedSwitcher(
                             duration: Durations.medium1,
+                            layoutBuilder: (currentChild, previousChildren) =>
+                                Stack(
+                                  alignment: Alignment.topCenter,
+                                  fit: StackFit.expand,
+                                  children: [
+                                    ...previousChildren,
+                                    if (currentChild != null) currentChild,
+                                  ],
+                                ),
                             child: KeyedSubtree(
                               key: ValueKey(_currentFolder),
                               child: AnimatedBuilder(
@@ -655,6 +664,7 @@ class _HomeScreenState extends State<HomeScreen>
                                     );
                                   }
                                   return Stack(
+                                    fit: StackFit.expand,
                                     children: [
                                       Opacity(
                                         opacity: 1 - _searchFadeAnimation.value,
