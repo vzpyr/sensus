@@ -18,6 +18,7 @@ class NoteMasonryGrid extends StatelessWidget {
   final bool isSelectionMode;
   final ValueChanged<String>? onToggleSelect;
   final ValueChanged<String>? onLongPressSelect;
+  final ScrollController? controller;
 
   const NoteMasonryGrid({
     super.key,
@@ -31,6 +32,7 @@ class NoteMasonryGrid extends StatelessWidget {
     this.isSelectionMode = false,
     this.onToggleSelect,
     this.onLongPressSelect,
+    this.controller,
   });
 
   void _openNote(BuildContext context, Note note) {
@@ -109,95 +111,77 @@ class NoteMasonryGrid extends StatelessWidget {
     return ListenableBuilder(
       listenable: NoteCardRegistry.instance,
       builder: (context, _) {
-        if (!hasPinned) {
-          return CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: resolvedPadding,
-                sliver: SliverMasonryGrid.count(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: SensusSpacing.md,
-                  crossAxisSpacing: SensusSpacing.md,
-                  childCount: notes.length,
-                  itemBuilder: (context, index) =>
-                      _buildCard(context, notes[index]),
+        final children = <Widget>[];
+
+        if (hasPinned) {
+          children.add(
+            Padding(
+              padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
+              child: Text(
+                'Pinned',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
+            ),
           );
-        }
+          children.add(
+            StaggeredGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: SensusSpacing.md,
+              crossAxisSpacing: SensusSpacing.md,
+              children: [
+                for (final note in pinnedNotes) _buildCard(context, note),
+              ],
+            ),
+          );
 
-        return CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                resolvedPadding.left,
-                resolvedPadding.top,
-                resolvedPadding.right,
-                SensusSpacing.sm,
-              ),
-              sliver: SliverToBoxAdapter(
+          if (unpinnedNotes.isNotEmpty) {
+            children.add(
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: SensusSpacing.lg,
+                  bottom: SensusSpacing.sm,
+                ),
                 child: Text(
-                  'Pinned',
+                  'Unpinned',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                resolvedPadding.left,
-                0,
-                resolvedPadding.right,
-                unpinnedNotes.isEmpty ? resolvedPadding.bottom : 0,
-              ),
-              sliver: SliverMasonryGrid.count(
+            );
+            children.add(
+              StaggeredGrid.count(
                 crossAxisCount: 2,
                 mainAxisSpacing: SensusSpacing.md,
                 crossAxisSpacing: SensusSpacing.md,
-                childCount: pinnedNotes.length,
-                itemBuilder: (context, index) =>
-                    _buildCard(context, pinnedNotes[index]),
+                children: [
+                  for (final note in unpinnedNotes) _buildCard(context, note),
+                ],
               ),
+            );
+          }
+        } else {
+          children.add(
+            StaggeredGrid.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: SensusSpacing.md,
+              crossAxisSpacing: SensusSpacing.md,
+              children: [for (final note in notes) _buildCard(context, note)],
             ),
-            if (unpinnedNotes.isNotEmpty) ...[
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  resolvedPadding.left,
-                  SensusSpacing.lg,
-                  resolvedPadding.right,
-                  SensusSpacing.sm,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'Unpinned',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  resolvedPadding.left,
-                  0,
-                  resolvedPadding.right,
-                  resolvedPadding.bottom,
-                ),
-                sliver: SliverMasonryGrid.count(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: SensusSpacing.md,
-                  crossAxisSpacing: SensusSpacing.md,
-                  childCount: unpinnedNotes.length,
-                  itemBuilder: (context, index) =>
-                      _buildCard(context, unpinnedNotes[index]),
-                ),
-              ),
-            ],
-          ],
+          );
+        }
+
+        return SingleChildScrollView(
+          controller: controller,
+          padding: resolvedPadding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
         );
       },
     );

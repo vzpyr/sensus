@@ -317,7 +317,7 @@ class _HomeScreenState extends State<HomeScreen>
         SensusSpacing.lg,
         SensusSpacing.sm,
         SensusSpacing.lg,
-        MediaQuery.paddingOf(context).bottom + SensusSpacing.xxl,
+        MediaQuery.paddingOf(context).bottom + 88.0,
       ),
     );
   }
