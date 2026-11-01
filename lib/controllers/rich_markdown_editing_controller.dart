@@ -137,8 +137,77 @@ class RichMarkdownEditingController extends TextEditingController {
       return;
     }
 
-    final oldText = text;
-    final newText = newValue.text;
+    String oldText = text;
+    TextEditingValue processedValue = newValue;
+
+    if (oldText != processedValue.text) {
+      int prefixLen = 0;
+      final maxPrefix = oldText.length < processedValue.text.length
+          ? oldText.length
+          : processedValue.text.length;
+      while (prefixLen < maxPrefix &&
+          oldText[prefixLen] == processedValue.text[prefixLen]) {
+        prefixLen++;
+      }
+
+      int suffixLen = 0;
+      final maxSuffix =
+          (oldText.length - prefixLen) <
+              (processedValue.text.length - prefixLen)
+          ? (oldText.length - prefixLen)
+          : (processedValue.text.length - prefixLen);
+      while (suffixLen < maxSuffix &&
+          oldText[oldText.length - 1 - suffixLen] ==
+              processedValue.text[processedValue.text.length - 1 - suffixLen]) {
+        suffixLen++;
+      }
+
+      final deletedStart = prefixLen;
+      final deletedEnd = oldText.length - suffixLen;
+      final insertedStart = prefixLen;
+      final insertedEnd = processedValue.text.length - suffixLen;
+      final insertedText = processedValue.text.substring(
+        insertedStart,
+        insertedEnd,
+      );
+
+      // Auto-continue or auto-remove markdown bullet points on newline
+      if (insertedText == '\n' && deletedStart == deletedEnd) {
+        final lineStart = oldText.lastIndexOf(
+          '\n',
+          deletedStart == 0 ? 0 : deletedStart - 1,
+        );
+        final actualLineStart = lineStart == -1 ? 0 : lineStart + 1;
+        final currentLineBeforeCursor = oldText.substring(
+          actualLineStart,
+          deletedStart,
+        );
+
+        if (currentLineBeforeCursor == '- ') {
+          // Empty bullet line: remove the bullet prefix and leave empty line
+          final before = oldText.substring(0, actualLineStart);
+          final after = oldText.substring(deletedEnd);
+          final updatedText = '$before$after';
+          final newOffset = actualLineStart;
+          processedValue = TextEditingValue(
+            text: updatedText,
+            selection: TextSelection.collapsed(offset: newOffset),
+          );
+        } else if (currentLineBeforeCursor.startsWith('- ')) {
+          // Bullet line with content: auto-continue bullet on next line
+          final before = oldText.substring(0, deletedStart);
+          final after = oldText.substring(deletedEnd);
+          final updatedText = '$before\n- $after';
+          final newOffset = deletedStart + 3;
+          processedValue = TextEditingValue(
+            text: updatedText,
+            selection: TextSelection.collapsed(offset: newOffset),
+          );
+        }
+      }
+    }
+
+    final newText = processedValue.text;
 
     if (oldText != newText) {
       int prefixLen = 0;
@@ -207,7 +276,7 @@ class RichMarkdownEditingController extends TextEditingController {
       }
     }
 
-    super.value = newValue;
+    super.value = processedValue;
   }
 
   int _getLineIndexForOffset(int offset) {
