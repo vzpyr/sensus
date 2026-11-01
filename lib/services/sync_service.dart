@@ -73,6 +73,7 @@ class SyncService extends ChangeNotifier {
   }
 
   void scheduleSync() {
+    if (_isDisposed) return;
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 1500), () {
       if (_state != SyncState.syncing) {
