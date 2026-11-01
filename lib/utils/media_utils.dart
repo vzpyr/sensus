@@ -397,17 +397,10 @@ IconData fileIconForName(String name) {
     'avif' => Icons.image_outlined,
 
     // Spreadsheets & tabular data
-    'csv' ||
-    'tsv' ||
-    'xls' ||
-    'xlsx' ||
-    'ods' => Icons.table_chart_outlined,
+    'csv' || 'tsv' || 'xls' || 'xlsx' || 'ods' => Icons.table_chart_outlined,
 
     // Presentations
-    'ppt' ||
-    'pptx' ||
-    'odp' ||
-    'key' => Icons.slideshow_outlined,
+    'ppt' || 'pptx' || 'odp' || 'key' => Icons.slideshow_outlined,
 
     // Text & word processing documents
     'doc' ||

@@ -329,7 +329,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
-          if (b.type == NoteBlockType.drawing) return b.drawing != null;
+          if (b.type == NoteBlockType.drawing) {
+            final dr = b.drawing;
+            return dr != null && dr.strokes.isNotEmpty;
+          }
           if (b.type == NoteBlockType.attachment) {
             final att = b.attachment;
             if (att == null) return false;
@@ -353,6 +356,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
           return att.data.isNotEmpty;
         }
+      }
+      if (b.type == NoteBlockType.drawing) {
+        final dr = b.drawing;
+        return dr != null && dr.strokes.isNotEmpty;
       }
       return true;
     }).toList();
@@ -482,6 +489,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (att != null && (att.type == AttachmentType.audio || att.isAudio)) {
           return att.data.isNotEmpty;
         }
+      }
+      if (b.type == NoteBlockType.drawing) {
+        final dr = b.drawing;
+        return dr != null && dr.strokes.isNotEmpty;
       }
       return true;
     }).toList();
@@ -650,6 +661,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           return att.data.isNotEmpty;
         }
       }
+      if (b.type == NoteBlockType.drawing) {
+        final dr = b.drawing;
+        return dr != null && dr.strokes.isNotEmpty;
+      }
       return true;
     }).toList();
 
@@ -697,7 +712,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _saveCurrentNote();
 
     try {
-      final payload = NoteExporter.exportNote(
+      final payload = await NoteExporter.exportNote(
         title: title,
         blocks: _blocks,
         labels: _labels,
@@ -1026,7 +1041,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  Widget _buildBlockTile(NoteBlock block, int index, double? viewportHeight, Color? resolvedColor) {
+  Widget _buildBlockTile(
+    NoteBlock block,
+    int index,
+    double? viewportHeight,
+    Color? resolvedColor,
+  ) {
     final isText = block.type == NoteBlockType.text;
     return NoteBlockTile(
       block: block,

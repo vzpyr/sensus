@@ -111,56 +111,56 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ...widget.items.asMap().entries.map((entry) {
-            final index = entry.key;
-            final item = entry.value;
-            final controller = _controllers[item.id];
+          final index = entry.key;
+          final item = entry.value;
+          final controller = _controllers[item.id];
 
-            return Padding(
-              key: ValueKey(item.id),
-              padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Checkbox(
-                    value: item.isChecked,
-                    onChanged: (_) => _toggleChecked(index),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        decoration: item.isChecked
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
-                        color: item.isChecked
-                            ? theme.colorScheme.outline
-                            : theme.colorScheme.onSurface,
-                      ),
-                      decoration: const InputDecoration.collapsed(
-                        hintText: 'List item',
-                      ),
-                      onChanged: (val) => _updateText(index, val),
-                      onSubmitted: (_) => _addNewItem(),
+          return Padding(
+            key: ValueKey(item.id),
+            padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Checkbox(
+                  value: item.isChecked,
+                  onChanged: (_) => _toggleChecked(index),
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      decoration: item.isChecked
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      color: item.isChecked
+                          ? theme.colorScheme.outline
+                          : theme.colorScheme.onSurface,
                     ),
+                    decoration: const InputDecoration.collapsed(
+                      hintText: 'List item',
+                    ),
+                    onChanged: (val) => _updateText(index, val),
+                    onSubmitted: (_) => _addNewItem(),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    color: theme.colorScheme.outline,
-                    onPressed: () => _removeItem(index),
-                  ),
-                ],
-              ),
-            );
-          }),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _addNewItem,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add item'),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  color: theme.colorScheme.outline,
+                  onPressed: () => _removeItem(index),
+                ),
+              ],
             ),
+          );
+        }),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _addNewItem,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add item'),
           ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 }

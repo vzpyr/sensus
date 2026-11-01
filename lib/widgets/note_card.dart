@@ -140,21 +140,18 @@ class NoteCard extends StatelessWidget {
           break;
 
         case NoteBlockType.drawing:
-          if (block.drawing != null && visualItemBudget > 0) {
-            visualItemBudget--;
-            previewWidgets.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                child: DrawingPreviewWidget(drawing: block.drawing!),
-              ),
-            );
-          } else {
-            remainingBadges.add(
-              Chip(
-                avatar: const Icon(Icons.brush_outlined),
-                label: Text('Drawing', style: theme.textTheme.labelSmall),
-              ),
-            );
+          if (block.drawing != null && block.drawing!.strokes.isNotEmpty) {
+            if (visualItemBudget > 0) {
+              visualItemBudget--;
+              previewWidgets.add(DrawingPreviewWidget(drawing: block.drawing!));
+            } else {
+              remainingBadges.add(
+                Chip(
+                  avatar: const Icon(Icons.brush_outlined),
+                  label: Text('Drawing', style: theme.textTheme.labelSmall),
+                ),
+              );
+            }
           }
           break;
 
@@ -210,7 +207,8 @@ class NoteCard extends StatelessWidget {
       }
     }
 
-    final isEmptyNote = !hasTitle &&
+    final isEmptyNote =
+        !hasTitle &&
         !hasDirectBanner &&
         previewWidgets.isEmpty &&
         remainingBadges.isEmpty;

@@ -1,12 +1,14 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../models/note_drawing.dart';
+import '../screens/drawing_editor_screen.dart';
 import '../theme/sensus_tokens.dart';
 
-class NoteDrawingCanvas extends StatefulWidget {
+class NoteDrawingCanvas extends StatelessWidget {
   final NoteDrawing drawing;
   final ValueChanged<NoteDrawing> onChanged;
   final VoidCallback onDeleted;
@@ -20,196 +22,119 @@ class NoteDrawingCanvas extends StatefulWidget {
     this.showDeleteAction = true,
   });
 
-  @override
-  State<NoteDrawingCanvas> createState() => _NoteDrawingCanvasState();
-}
-
-class _NoteDrawingCanvasState extends State<NoteDrawingCanvas> {
-  int _selectedColorValue = 0xFF000000;
-  double _selectedStrokeWidth = 3;
-  double _canvasWidth = 1;
-  List<double>? _currentStrokePoints;
-
-  void _undo() {
-    if (widget.drawing.strokes.isEmpty) return;
-    final updated = List<NoteDrawingStroke>.from(widget.drawing.strokes)
-      ..removeLast();
-    widget.onChanged(widget.drawing.copyWith(strokes: updated));
+  void _openEditor(BuildContext context) {
+    DrawingEditorScreen.open(
+      context: context,
+      drawing: drawing,
+      onSave: onChanged,
+    );
   }
 
-  void _clear() {
-    widget.onChanged(widget.drawing.copyWith(strokes: const []));
-  }
+  Rect _computeBounds() {
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
 
-  double _normalize(double value) => (value / _canvasWidth).clamp(0.0, 1.0);
-
-  void _onPanStart(DragStartDetails details, double canvasWidth) {
-    _canvasWidth = canvasWidth;
-    setState(() {
-      _currentStrokePoints = [
-        _normalize(details.localPosition.dx),
-        _normalize(details.localPosition.dy),
-      ];
-    });
-  }
-
-  void _onPanUpdate(DragUpdateDetails details) {
-    if (_currentStrokePoints == null) return;
-    setState(() {
-      _currentStrokePoints = [
-        ..._currentStrokePoints!,
-        _normalize(details.localPosition.dx),
-        _normalize(details.localPosition.dy),
-      ];
-    });
-  }
-
-  void _onPanEnd(DragEndDetails details) {
-    if (_currentStrokePoints == null || _currentStrokePoints!.isEmpty) {
-      _currentStrokePoints = null;
-      return;
+    for (final stroke in drawing.strokes) {
+      for (int i = 0; i < stroke.points.length; i += 2) {
+        final x = stroke.points[i];
+        final y = stroke.points[i + 1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
     }
-    final newStroke = NoteDrawingStroke(
-      points: List<double>.from(_currentStrokePoints!),
-      colorValue: _selectedColorValue,
-      strokeWidth: _selectedStrokeWidth / _canvasWidth,
-    );
-    final updated = List<NoteDrawingStroke>.from(widget.drawing.strokes)
-      ..add(newStroke);
-    setState(() {
-      _currentStrokePoints = null;
-    });
-    widget.onChanged(widget.drawing.copyWith(strokes: updated));
-  }
 
-  Widget _buildColorDot(Color color) {
-    final isSelected = _selectedColorValue == color.toARGB32();
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedColorValue = color.toARGB32();
-        });
-      },
-      child: SizedBox.square(
-        dimension: SensusSpacing.xxl,
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.outline,
-            ),
-          ),
-        ),
-      ),
-    );
+    if (!minX.isFinite || !minY.isFinite) {
+      return const Rect.fromLTWH(0, 0, 16, 9);
+    }
+
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasStrokes = drawing.strokes.isNotEmpty;
 
-    final currentStrokes = List<NoteDrawingStroke>.from(widget.drawing.strokes);
-    if (_currentStrokePoints != null && _currentStrokePoints!.isNotEmpty) {
-      currentStrokes.add(
-        NoteDrawingStroke(
-          points: _currentStrokePoints!,
-          colorValue: _selectedColorValue,
-          strokeWidth: _selectedStrokeWidth / _canvasWidth,
-        ),
-      );
+    double aspectRatio = 16 / 9;
+    if (hasStrokes) {
+      final bounds = _computeBounds();
+      final w = bounds.width.clamp(1.0, double.infinity);
+      final h = bounds.height.clamp(1.0, double.infinity);
+      aspectRatio = (w / h).clamp(0.5, 2.5);
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.sm),
+      padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SensusSpacing.md,
-                SensusSpacing.sm,
-                SensusSpacing.sm,
-                SensusSpacing.sm,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        child: InkWell(
+          onTap: () => _openEditor(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AspectRatio(
+                aspectRatio: aspectRatio,
+                child: ColoredBox(
+                  color: NoteDrawingColors.canvasBackground,
+                  child: Stack(
                     children: [
-                      Icon(
-                        Icons.brush_outlined,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(width: SensusSpacing.sm),
-                      Text(
-                        'Drawing',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                      Positioned.fill(
+                        child: CustomPaint(
+                          painter: _BoundingBoxDrawingPainter(
+                            strokes: drawing.strokes,
+                          ),
+                          size: Size.infinite,
                         ),
                       ),
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.undo_rounded),
-                        tooltip: 'Undo',
-                        onPressed: widget.drawing.strokes.isNotEmpty
-                            ? _undo
-                            : null,
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.clear_all_rounded),
-                        tooltip: 'Clear',
-                        onPressed: widget.drawing.strokes.isNotEmpty
-                            ? _clear
-                            : null,
-                      ),
-                      if (widget.showDeleteAction)
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          tooltip: 'Delete drawing',
-                          onPressed: widget.onDeleted,
+                      if (!hasStrokes)
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.brush_outlined,
+                                color: theme.colorScheme.outline,
+                              ),
+                              const SizedBox(height: SensusSpacing.xs),
+                              Text(
+                                'Tap to draw',
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.outline,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                    ],
-                  ),
-                  Wrap(
-                    children: [
-                      for (final color in NoteDrawingColors.palette)
-                        _buildColorDot(color),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const Divider(),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final canvasWidth = constraints.maxWidth;
-                return AspectRatio(
-                  aspectRatio: 1,
-                  child: ColoredBox(
-                    color: NoteDrawingColors.canvasBackground,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onPanStart: (details) =>
-                          _onPanStart(details, canvasWidth),
-                      onPanUpdate: _onPanUpdate,
-                      onPanEnd: _onPanEnd,
-                      child: CustomPaint(
-                        painter: _DrawingCanvasPainter(strokes: currentStrokes),
-                        size: Size.infinite,
+                      Positioned(
+                        top: SensusSpacing.sm,
+                        right: SensusSpacing.sm,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton.filledTonal(
+                              icon: const Icon(Icons.edit_rounded),
+                              tooltip: 'Edit drawing',
+                              onPressed: () => _openEditor(context),
+                            ),
+                            if (showDeleteAction) ...[
+                              const SizedBox(width: SensusSpacing.xs),
+                              IconButton.filledTonal(
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                tooltip: 'Delete drawing',
+                                onPressed: onDeleted,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                );
-              },
-            ),
-          ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -221,21 +146,45 @@ class DrawingPreviewWidget extends StatelessWidget {
 
   const DrawingPreviewWidget({super.key, required this.drawing});
 
+  Rect _computeBounds() {
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+
+    for (final stroke in drawing.strokes) {
+      for (int i = 0; i < stroke.points.length; i += 2) {
+        final x = stroke.points[i];
+        final y = stroke.points[i + 1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+
+    if (!minX.isFinite || !minY.isFinite) {
+      return const Rect.fromLTWH(0, 0, 16, 9);
+    }
+
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (drawing.strokes.isEmpty) return const SizedBox.shrink();
 
+    final bounds = _computeBounds();
+    final w = bounds.width.clamp(1.0, double.infinity);
+    final h = bounds.height.clamp(1.0, double.infinity);
+    final aspectRatio = (w / h).clamp(0.5, 2.5);
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: AspectRatio(
-        aspectRatio: 1,
+        aspectRatio: aspectRatio,
         child: ColoredBox(
           color: NoteDrawingColors.canvasBackground,
           child: CustomPaint(
-            painter: _DrawingCanvasPainter(
-              strokes: drawing.strokes,
-              fitToSize: true,
-            ),
+            painter: _BoundingBoxDrawingPainter(strokes: drawing.strokes),
             size: Size.infinite,
           ),
         ),
@@ -244,81 +193,93 @@ class DrawingPreviewWidget extends StatelessWidget {
   }
 }
 
-class _DrawingCanvasPainter extends CustomPainter {
+class _BoundingBoxDrawingPainter extends CustomPainter {
   final List<NoteDrawingStroke> strokes;
-  final bool fitToSize;
 
-  const _DrawingCanvasPainter({required this.strokes, this.fitToSize = false});
+  const _BoundingBoxDrawingPainter({required this.strokes});
 
   @override
   void paint(Canvas canvas, Size size) {
     if (strokes.isEmpty || size.isEmpty) return;
 
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = NoteDrawingColors.canvasBackground,
-    );
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
 
-    var scale = size.width;
-
-    if (fitToSize) {
-      double minX = double.infinity, minY = double.infinity;
-      double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
-
-      for (final stroke in strokes) {
-        for (int i = 0; i < stroke.points.length; i += 2) {
-          final x = stroke.points[i];
-          final y = stroke.points[i + 1];
-          if (x < minX) minX = x;
-          if (x > maxX) maxX = x;
-          if (y < minY) minY = y;
-          if (y > maxY) maxY = y;
-        }
+    for (final stroke in strokes) {
+      for (int i = 0; i < stroke.points.length; i += 2) {
+        final x = stroke.points[i];
+        final y = stroke.points[i + 1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
       }
-
-      if (!minX.isFinite || !minY.isFinite) return;
-
-      final strokeW = (maxX - minX).clamp(0.001, double.infinity);
-      final strokeH = (maxY - minY).clamp(0.001, double.infinity);
-      const padding = 0.08;
-      final scaleX = size.width / (strokeW + padding * 2);
-      final scaleY = size.height / (strokeH + padding * 2);
-      scale = scaleX < scaleY ? scaleX : scaleY;
-
-      canvas.translate(
-        (size.width - strokeW * scale) / 2 - minX * scale,
-        (size.height - strokeH * scale) / 2 - minY * scale,
-      );
     }
 
+    if (!minX.isFinite || !minY.isFinite) return;
+
+    final strokeW = (maxX - minX).clamp(1.0, double.infinity);
+    final strokeH = (maxY - minY).clamp(1.0, double.infinity);
+    final scale = math.min(
+      size.width / (strokeW + SensusSpacing.xl * 2),
+      size.height / (strokeH + SensusSpacing.xl * 2),
+    );
+
+    canvas.translate(
+      (size.width - strokeW * scale) / 2 - minX * scale,
+      (size.height - strokeH * scale) / 2 - minY * scale,
+    );
     canvas.scale(scale, scale);
 
     for (final stroke in strokes) {
       if (stroke.points.length < 2) continue;
       final paint = Paint()
         ..color = Color(stroke.colorValue)
-        ..strokeWidth = stroke.strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..style = PaintingStyle.stroke;
+        ..strokeCap = stroke.tool == DrawingToolType.marker
+            ? StrokeCap.square
+            : StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
 
       if (stroke.points.length == 2) {
+        paint.style = PaintingStyle.stroke;
+        paint.strokeWidth = stroke.strokeWidth;
         canvas.drawPoints(ui.PointMode.points, [
           Offset(stroke.points[0], stroke.points[1]),
         ], paint);
-      } else {
-        final path = Path();
-        path.moveTo(stroke.points[0], stroke.points[1]);
-        for (int i = 2; i < stroke.points.length; i += 2) {
-          path.lineTo(stroke.points[i], stroke.points[i + 1]);
-        }
-        canvas.drawPath(path, paint);
+        continue;
       }
+
+      if (stroke.tool == DrawingToolType.fountainPen) {
+        paint.style = PaintingStyle.stroke;
+        paint.strokeCap = StrokeCap.round;
+        paint.strokeJoin = StrokeJoin.round;
+
+        double curW = stroke.strokeWidth;
+        for (int i = 0; i < stroke.points.length - 2; i += 2) {
+          final p0 = Offset(stroke.points[i], stroke.points[i + 1]);
+          final p1 = Offset(stroke.points[i + 2], stroke.points[i + 3]);
+          final dist = (p1 - p0).distance;
+          final targetW =
+              (stroke.strokeWidth * (1.3 - (dist / 16.0).clamp(0.0, 0.9)))
+                  .clamp(stroke.strokeWidth * 0.4, stroke.strokeWidth * 1.3);
+          curW = curW * 0.6 + targetW * 0.4;
+          paint.strokeWidth = curW;
+          canvas.drawLine(p0, p1, paint);
+        }
+        continue;
+      }
+
+      paint.style = PaintingStyle.stroke;
+      paint.strokeWidth = stroke.strokeWidth;
+      final path = Path()..moveTo(stroke.points[0], stroke.points[1]);
+      for (int i = 2; i < stroke.points.length; i += 2) {
+        path.lineTo(stroke.points[i], stroke.points[i + 1]);
+      }
+      canvas.drawPath(path, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DrawingCanvasPainter oldDelegate) =>
-      oldDelegate.fitToSize != fitToSize ||
+  bool shouldRepaint(covariant _BoundingBoxDrawingPainter oldDelegate) =>
       !listEquals(oldDelegate.strokes, strokes);
 }

@@ -256,10 +256,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                           ),
                         ),
                         const SizedBox(width: SensusSpacing.md),
-                        Text(
-                          'Heading 1',
-                          style: theme.textTheme.headlineSmall,
-                        ),
+                        Text('Heading 1', style: theme.textTheme.headlineSmall),
                       ],
                     ),
                   ),
@@ -284,8 +281,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                 focusNode: _nonFocusable,
                 icon: const Icon(Icons.close_rounded),
                 tooltip: 'Close formatting',
-                onPressed: () =>
-                    widget.onModeChanged(EditorBarMode.collapsed),
+                onPressed: () => widget.onModeChanged(EditorBarMode.collapsed),
               ),
             ],
           );
@@ -317,74 +313,74 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: SensusSpacing.sm),
-              Flexible(
-                child: Focus(
-                  onKeyEvent: (node, event) {
-                    if (event is KeyDownEvent &&
-                        event.logicalKey == LogicalKeyboardKey.enter) {
-                      if (HardwareKeyboard.instance.isShiftPressed) {
-                        widget.controller.previousMatch();
-                      } else {
-                        widget.controller.nextMatch();
+                Flexible(
+                  child: Focus(
+                    onKeyEvent: (node, event) {
+                      if (event is KeyDownEvent &&
+                          event.logicalKey == LogicalKeyboardKey.enter) {
+                        if (HardwareKeyboard.instance.isShiftPressed) {
+                          widget.controller.previousMatch();
+                        } else {
+                          widget.controller.nextMatch();
+                        }
+                        return KeyEventResult.handled;
                       }
-                      return KeyEventResult.handled;
-                    }
-                    return KeyEventResult.ignored;
-                  },
-                  child: TextField(
-                    controller: _searchFieldController,
-                    focusNode: _searchFocusNode,
-                    style: theme.textTheme.bodyMedium,
-                    textInputAction: TextInputAction.search,
-                    decoration: const InputDecoration.collapsed(
-                      hintText: 'Find in note...',
+                      return KeyEventResult.ignored;
+                    },
+                    child: TextField(
+                      controller: _searchFieldController,
+                      focusNode: _searchFocusNode,
+                      style: theme.textTheme.bodyMedium,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration.collapsed(
+                        hintText: 'Find in note...',
+                      ),
+                      onChanged: (val) {
+                        widget.controller.setSearchQuery(val);
+                      },
+                      onSubmitted: (_) {
+                        widget.controller.nextMatch();
+                        _searchFocusNode.requestFocus();
+                      },
                     ),
-                    onChanged: (val) {
-                      widget.controller.setSearchQuery(val);
-                    },
-                    onSubmitted: (_) {
-                      widget.controller.nextMatch();
-                      _searchFocusNode.requestFocus();
-                    },
                   ),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                tooltip: 'Previous match',
-                onPressed: hasMatches
-                    ? widget.controller.previousMatch
-                    : null,
-              ),
-              IconButton(
-                icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                tooltip: 'Next match',
-                onPressed: hasMatches ? widget.controller.nextMatch : null,
-              ),
-              if (matchText.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: SensusSpacing.xs,
-                  ),
-                  child: Text(
-                    matchText,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                  tooltip: 'Previous match',
+                  onPressed: hasMatches
+                      ? widget.controller.previousMatch
+                      : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  tooltip: 'Next match',
+                  onPressed: hasMatches ? widget.controller.nextMatch : null,
+                ),
+                if (matchText.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: SensusSpacing.xs,
+                    ),
+                    child: Text(
+                      matchText,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
+                ],
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Close search',
+                  onPressed: () {
+                    widget.controller.clearSearch();
+                    widget.onModeChanged(EditorBarMode.collapsed);
+                  },
                 ),
               ],
-              IconButton(
-                icon: const Icon(Icons.close_rounded),
-                tooltip: 'Close search',
-                onPressed: () {
-                  widget.controller.clearSearch();
-                  widget.onModeChanged(EditorBarMode.collapsed);
-                },
-              ),
-            ],
-          ),
-        );
+            ),
+          );
         },
       ),
     );

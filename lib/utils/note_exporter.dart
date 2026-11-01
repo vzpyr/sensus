@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:flutter/material.dart';
 
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
+import '../models/note_drawing.dart';
 import 'export_filename_formatter.dart';
 import 'media_utils.dart';
 
@@ -106,6 +109,91 @@ class NoteExporter {
     }
   }
 
+  static Future<Uint8List?> _renderDrawingToPng(NoteDrawing drawing) async {
+    if (drawing.strokes.isEmpty) return null;
+
+    double minX = double.infinity, minY = double.infinity;
+    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+
+    for (final stroke in drawing.strokes) {
+      for (int i = 0; i < stroke.points.length; i += 2) {
+        final x = stroke.points[i];
+        final y = stroke.points[i + 1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+
+    if (!minX.isFinite || !minY.isFinite) return null;
+
+    final contentW = (maxX - minX).clamp(1.0, 10000.0);
+    final contentH = (maxY - minY).clamp(1.0, 10000.0);
+    final width = (contentW + 48.0).ceilToDouble();
+    final height = (contentH + 48.0).ceilToDouble();
+
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
+
+    final bgPaint = Paint()..color = Colors.white;
+    canvas.drawRect(Rect.fromLTWH(0, 0, width, height), bgPaint);
+
+    canvas.translate(24.0 - minX, 24.0 - minY);
+
+    for (final stroke in drawing.strokes) {
+      if (stroke.points.length < 2) continue;
+      final paint = Paint()
+        ..color = Color(stroke.colorValue)
+        ..strokeCap = stroke.tool == DrawingToolType.marker
+            ? StrokeCap.square
+            : StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+
+      if (stroke.points.length == 2) {
+        paint.style = PaintingStyle.stroke;
+        paint.strokeWidth = stroke.strokeWidth;
+        canvas.drawPoints(ui.PointMode.points, [
+          Offset(stroke.points[0], stroke.points[1]),
+        ], paint);
+        continue;
+      }
+
+      if (stroke.tool == DrawingToolType.fountainPen) {
+        paint.style = PaintingStyle.stroke;
+        paint.strokeCap = StrokeCap.round;
+        paint.strokeJoin = StrokeJoin.round;
+
+        double curW = stroke.strokeWidth;
+        for (int i = 0; i < stroke.points.length - 2; i += 2) {
+          final p0 = Offset(stroke.points[i], stroke.points[i + 1]);
+          final p1 = Offset(stroke.points[i + 2], stroke.points[i + 3]);
+          final dist = (p1 - p0).distance;
+          final targetW =
+              (stroke.strokeWidth * (1.3 - (dist / 16.0).clamp(0.0, 0.9)))
+                  .clamp(stroke.strokeWidth * 0.4, stroke.strokeWidth * 1.3);
+          curW = curW * 0.6 + targetW * 0.4;
+          paint.strokeWidth = curW;
+          canvas.drawLine(p0, p1, paint);
+        }
+        continue;
+      }
+
+      paint.style = PaintingStyle.stroke;
+      paint.strokeWidth = stroke.strokeWidth;
+      final path = Path()..moveTo(stroke.points[0], stroke.points[1]);
+      for (int i = 2; i < stroke.points.length; i += 2) {
+        path.lineTo(stroke.points[i], stroke.points[i + 1]);
+      }
+      canvas.drawPath(path, paint);
+    }
+
+    final picture = recorder.endRecording();
+    final img = await picture.toImage(width.toInt(), height.toInt());
+    final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+    return byteData?.buffer.asUint8List();
+  }
+
   static String _buildMarkdownTable(
     List<String>? headers,
     List<List<String>>? rows,
@@ -139,61 +227,88 @@ class NoteExporter {
     return buffer.toString().trimRight();
   }
 
-  static ExportedNotePayload exportNote({
+  static Future<ExportedNotePayload> exportNote({
     required String title,
     required List<NoteBlock> blocks,
     List<String> labels = const [],
     DateTime? timestamp,
-  }) {
-    // 1. Process attachments
+  }) async {
     final attachmentEntries = <String, _AttachmentExportEntry>{};
+    final drawingEntries = <String, _AttachmentExportEntry>{};
     final usedFileNames = <String>{};
 
     for (var i = 0; i < blocks.length; i++) {
       final block = blocks[i];
-      if (block.type != NoteBlockType.attachment || block.attachment == null) {
-        continue;
-      }
-      final att = block.attachment!;
-      final bytes = _extractBytes(att.data);
-      if (bytes == null || bytes.isEmpty) continue;
+      if (block.type == NoteBlockType.attachment && block.attachment != null) {
+        final att = block.attachment!;
+        final bytes = _extractBytes(att.data);
+        if (bytes == null || bytes.isEmpty) continue;
 
-      var fallbackName = att.name.trim();
-      if (fallbackName.isEmpty) {
-        if (att.isAudio) {
-          fallbackName = 'recording_${i + 1}';
-        } else if (att.isImage) {
-          fallbackName = 'image_${i + 1}';
-        } else {
-          fallbackName = 'file_${i + 1}';
+        var fallbackName = att.name.trim();
+        if (fallbackName.isEmpty) {
+          if (att.isAudio) {
+            fallbackName = 'recording_${i + 1}';
+          } else if (att.isImage) {
+            fallbackName = 'image_${i + 1}';
+          } else {
+            fallbackName = 'file_${i + 1}';
+          }
         }
-      }
 
-      var fileName = _ensureFileNameWithExtension(
-        rawName: fallbackName,
-        mimeType: att.mimeType,
-        isAudio: att.isAudio,
-        isImage: att.isImage,
-      );
+        var fileName = _ensureFileNameWithExtension(
+          rawName: fallbackName,
+          mimeType: att.mimeType,
+          isAudio: att.isAudio,
+          isImage: att.isImage,
+        );
 
-      if (usedFileNames.contains(fileName)) {
-        final dot = fileName.lastIndexOf('.');
-        final base = dot != -1 ? fileName.substring(0, dot) : fileName;
-        final ext = dot != -1 ? fileName.substring(dot) : '';
-        var counter = 1;
-        while (usedFileNames.contains('${base}_$counter$ext')) {
-          counter++;
+        if (usedFileNames.contains(fileName)) {
+          final dot = fileName.lastIndexOf('.');
+          final base = dot != -1 ? fileName.substring(0, dot) : fileName;
+          final ext = dot != -1 ? fileName.substring(dot) : '';
+          var counter = 1;
+          while (usedFileNames.contains('${base}_$counter$ext')) {
+            counter++;
+          }
+          fileName = '${base}_$counter$ext';
         }
-        fileName = '${base}_$counter$ext';
-      }
-      usedFileNames.add(fileName);
+        usedFileNames.add(fileName);
 
-      attachmentEntries[att.id] = _AttachmentExportEntry(
-        attachment: att,
-        bytes: bytes,
-        fileName: fileName,
-        relativePath: 'attachments/$fileName',
-      );
+        attachmentEntries[att.id] = _AttachmentExportEntry(
+          attachment: att,
+          bytes: bytes,
+          fileName: fileName,
+          relativePath: 'attachments/$fileName',
+        );
+      } else if (block.type == NoteBlockType.drawing && block.drawing != null) {
+        final drawing = block.drawing!;
+        if (drawing.strokes.isEmpty) continue;
+
+        final pngBytes = await _renderDrawingToPng(drawing);
+        if (pngBytes == null || pngBytes.isEmpty) continue;
+
+        var fileName = 'drawing_${i + 1}.png';
+        if (usedFileNames.contains(fileName)) {
+          var counter = 1;
+          while (usedFileNames.contains('drawing_${i + 1}_$counter.png')) {
+            counter++;
+          }
+          fileName = 'drawing_${i + 1}_$counter.png';
+        }
+        usedFileNames.add(fileName);
+
+        drawingEntries[drawing.id] = _AttachmentExportEntry(
+          attachment: NoteAttachment(
+            id: drawing.id,
+            type: AttachmentType.drawing,
+            name: fileName,
+            data: '',
+          ),
+          bytes: pngBytes,
+          fileName: fileName,
+          relativePath: 'attachments/$fileName',
+        );
+      }
     }
 
     // 2. Compose Markdown
@@ -235,8 +350,14 @@ class NoteExporter {
           break;
 
         case NoteBlockType.drawing:
-          final strokeCount = block.drawing?.strokes.length ?? 0;
-          buffer.writeln('*[🎨 Drawing ($strokeCount strokes)]*');
+          final drawing = block.drawing;
+          if (drawing != null && drawingEntries.containsKey(drawing.id)) {
+            final entry = drawingEntries[drawing.id]!;
+            buffer.writeln('![Drawing](${entry.relativePath})');
+          } else {
+            final strokeCount = block.drawing?.strokes.length ?? 0;
+            buffer.writeln('*[🎨 Drawing ($strokeCount strokes)]*');
+          }
           buffer.writeln();
           break;
 
@@ -288,8 +409,13 @@ class NoteExporter {
       timestamp,
     );
 
+    final allFileEntries = [
+      ...attachmentEntries.values,
+      ...drawingEntries.values,
+    ];
+
     // 3. Package output
-    if (attachmentEntries.isEmpty) {
+    if (allFileEntries.isEmpty) {
       final fileName = '$baseSlug.md';
       final mdBytes = Uint8List.fromList(utf8.encode(markdown));
       return ExportedNotePayload(
@@ -304,7 +430,7 @@ class NoteExporter {
       final mdBytes = Uint8List.fromList(utf8.encode(markdown));
       archive.addFile(ArchiveFile('$baseSlug.md', mdBytes.length, mdBytes));
 
-      for (final entry in attachmentEntries.values) {
+      for (final entry in allFileEntries) {
         archive.addFile(
           ArchiveFile(entry.relativePath, entry.bytes.length, entry.bytes),
         );
