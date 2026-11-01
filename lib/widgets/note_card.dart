@@ -255,10 +255,22 @@ class NoteCard extends StatelessWidget {
                               ),
                               child: Row(
                                 children: [
+                                  if (isSelectionMode)
+                                    Icon(
+                                      isSelected
+                                          ? Icons.check_circle_rounded
+                                          : Icons
+                                                .radio_button_unchecked_rounded,
+                                      color: isSelected
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.outline,
+                                    )
+                                  else
+                                    const Spacer(),
                                   if (hasLabels)
                                     Expanded(
                                       child: Align(
-                                        alignment: Alignment.centerLeft,
+                                        alignment: Alignment.centerRight,
                                         child: Badge(
                                           backgroundColor: theme
                                               .colorScheme
@@ -273,18 +285,6 @@ class NoteCard extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    )
-                                  else
-                                    const Spacer(),
-                                  if (isSelectionMode)
-                                    Icon(
-                                      isSelected
-                                          ? Icons.check_circle_rounded
-                                          : Icons
-                                                .radio_button_unchecked_rounded,
-                                      color: isSelected
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.outline,
                                     ),
                                 ],
                               ),
