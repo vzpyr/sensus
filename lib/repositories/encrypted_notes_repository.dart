@@ -125,8 +125,8 @@ class EncryptedNotesRepository extends ChangeNotifier
             id: entry.id,
             title: map['title'] as String? ?? '',
             blocks: blocks,
-            createdAt: entry.createdAt,
-            updatedAt: entry.updatedAt,
+            createdAt: entry.createdAt.toUtc(),
+            updatedAt: entry.updatedAt.toUtc(),
             folder: folder,
             isPinned: map['isPinned'] as bool? ?? false,
             labels: labels,
@@ -205,7 +205,7 @@ class EncryptedNotesRepository extends ChangeNotifier
         key: secretKey,
       );
       final prev = existingBlockMap[block.id];
-      DateTime blockUpdatedAt = note.updatedAt;
+      DateTime blockUpdatedAt = note.updatedAt.toUtc();
       if (prev != null) {
         try {
           final prevBox = SecretBox(
@@ -218,7 +218,12 @@ class EncryptedNotesRepository extends ChangeNotifier
             key: secretKey,
           );
           if (prevJson == blockJson) {
-            blockUpdatedAt = prev.updatedAt;
+            blockUpdatedAt = prev.updatedAt.toUtc();
+          } else if (prev.updatedAt.isAfter(blockUpdatedAt) ||
+              prev.updatedAt.isAtSameMomentAs(blockUpdatedAt)) {
+            blockUpdatedAt = prev.updatedAt
+                .add(const Duration(milliseconds: 1))
+                .toUtc();
           }
         } catch (_) {}
       }
@@ -247,19 +252,36 @@ class EncryptedNotesRepository extends ChangeNotifier
       await database.saveBlockEntries(blockCompanions);
     }
 
+    final existingNote = await database.getNoteById(note.id);
+    DateTime blockOrderUpdatedAt = note.updatedAt.toUtc();
+    if (existingNote != null) {
+      if (existingNote.blockOrder == jsonEncode(blockIds)) {
+        blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt.toUtc();
+      } else if (existingNote.blockOrderUpdatedAt.isAfter(
+            blockOrderUpdatedAt,
+          ) ||
+          existingNote.blockOrderUpdatedAt.isAtSameMomentAs(
+            blockOrderUpdatedAt,
+          )) {
+        blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt
+            .add(const Duration(milliseconds: 1))
+            .toUtc();
+      }
+    }
+
     await database.saveNoteEntry(
       EncryptedNotesCompanion(
         id: Value(note.id),
         folder: Value(note.folder.name),
-        createdAt: Value(note.createdAt),
-        updatedAt: Value(note.updatedAt),
+        createdAt: Value(note.createdAt.toUtc()),
+        updatedAt: Value(note.updatedAt.toUtc()),
         version: const Value(1),
         deleted: const Value(false),
         nonce: Value(Uint8List.fromList(noteBox.nonce)),
         ciphertext: Value(Uint8List.fromList(noteBox.cipherText)),
         mac: Value(Uint8List.fromList(noteBox.mac.bytes)),
         blockOrder: Value(jsonEncode(blockIds)),
-        blockOrderUpdatedAt: Value(note.updatedAt),
+        blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
       ),
     );
   }
@@ -274,7 +296,13 @@ class EncryptedNotesRepository extends ChangeNotifier
     final updatedNotes = <Note>[];
     for (int i = 0; i < _notes.length; i++) {
       if (idSet.contains(_notes[i].id)) {
-        _notes[i] = _notes[i].copyWith(folder: folder, updatedAt: now);
+        final current = _notes[i];
+        final nextUpdatedAt =
+            (current.updatedAt.isAfter(now) ||
+                current.updatedAt.isAtSameMomentAs(now))
+            ? current.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
+            : now;
+        _notes[i] = current.copyWith(folder: folder, updatedAt: nextUpdatedAt);
         updatedNotes.add(_notes[i]);
       }
     }
@@ -293,7 +321,16 @@ class EncryptedNotesRepository extends ChangeNotifier
     final updatedNotes = <Note>[];
     for (int i = 0; i < _notes.length; i++) {
       if (idSet.contains(_notes[i].id) && _notes[i].isPinned != isPinned) {
-        _notes[i] = _notes[i].copyWith(isPinned: isPinned, updatedAt: now);
+        final current = _notes[i];
+        final nextUpdatedAt =
+            (current.updatedAt.isAfter(now) ||
+                current.updatedAt.isAtSameMomentAs(now))
+            ? current.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
+            : now;
+        _notes[i] = current.copyWith(
+          isPinned: isPinned,
+          updatedAt: nextUpdatedAt,
+        );
         updatedNotes.add(_notes[i]);
       }
     }

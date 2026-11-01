@@ -30,7 +30,7 @@ class MarkdownImporter {
 
   static Note createNoteFromMarkdown({required String markdown}) {
     final (title, content) = parse(markdown);
-    final now = DateTime.now();
+    final now = DateTime.now().toUtc();
     return Note(
       id: const Uuid().v4(),
       title: title,

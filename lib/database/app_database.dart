@@ -153,24 +153,31 @@ class AppDatabase extends _$AppDatabase {
     return (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
       EncryptedNotesCompanion(
         folder: Value(folder),
-        updatedAt: Value(updatedAt),
+        updatedAt: Value(updatedAt.toUtc()),
       ),
     );
   }
 
   Future<void> deleteNoteEntry(String id, {bool tombstone = true}) async {
     if (tombstone) {
+      final existing = await getNoteById(id);
       final now = DateTime.now().toUtc();
+      final updatedAt =
+          existing != null &&
+              (existing.updatedAt.isAfter(now) ||
+                  existing.updatedAt.isAtSameMomentAs(now))
+          ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
+          : now;
       await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
         EncryptedNotesCompanion(
           deleted: const Value(true),
-          updatedAt: Value(now),
+          updatedAt: Value(updatedAt),
         ),
       );
       await (update(encryptedBlocks)..where((t) => t.noteId.equals(id))).write(
         EncryptedBlocksCompanion(
           deleted: const Value(true),
-          updatedAt: Value(now),
+          updatedAt: Value(updatedAt),
         ),
       );
       return;
@@ -185,18 +192,29 @@ class AppDatabase extends _$AppDatabase {
   }) async {
     if (tombstone) {
       final now = DateTime.now().toUtc();
-      await (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
-        EncryptedNotesCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(now),
-        ),
-      );
-      await (update(encryptedBlocks)..where((t) => t.noteId.isIn(ids))).write(
-        EncryptedBlocksCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(now),
-        ),
-      );
+      for (final id in ids) {
+        final existing = await getNoteById(id);
+        final updatedAt =
+            existing != null &&
+                (existing.updatedAt.isAfter(now) ||
+                    existing.updatedAt.isAtSameMomentAs(now))
+            ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
+            : now;
+        await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
+          EncryptedNotesCompanion(
+            deleted: const Value(true),
+            updatedAt: Value(updatedAt),
+          ),
+        );
+        await (update(
+          encryptedBlocks,
+        )..where((t) => t.noteId.equals(id))).write(
+          EncryptedBlocksCompanion(
+            deleted: const Value(true),
+            updatedAt: Value(updatedAt),
+          ),
+        );
+      }
       return;
     }
     await (delete(encryptedBlocks)..where((t) => t.noteId.isIn(ids))).go();
@@ -230,16 +248,25 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
-  Future<void> deleteBlockEntry(String id, {bool tombstone = true}) {
+  Future<void> deleteBlockEntry(String id, {bool tombstone = true}) async {
     if (tombstone) {
-      return (update(encryptedBlocks)..where((t) => t.id.equals(id))).write(
+      final existing = await getBlockById(id);
+      final now = DateTime.now().toUtc();
+      final updatedAt =
+          existing != null &&
+              (existing.updatedAt.isAfter(now) ||
+                  existing.updatedAt.isAtSameMomentAs(now))
+          ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
+          : now;
+      await (update(encryptedBlocks)..where((t) => t.id.equals(id))).write(
         EncryptedBlocksCompanion(
           deleted: const Value(true),
-          updatedAt: Value(DateTime.now().toUtc()),
+          updatedAt: Value(updatedAt),
         ),
       );
+      return;
     }
-    return (delete(encryptedBlocks)..where((t) => t.id.equals(id))).go();
+    await (delete(encryptedBlocks)..where((t) => t.id.equals(id))).go();
   }
 
   Future<SyncSetting?> getSyncSettings() {

@@ -106,8 +106,8 @@ class Note {
       id: id,
       title: title,
       blocks: effectiveBlocks,
-      createdAt: createdAt ?? now,
-      updatedAt: updatedAt ?? now,
+      createdAt: (createdAt ?? now).toUtc(),
+      updatedAt: (updatedAt ?? now).toUtc(),
       folder: folder,
       isPinned: isPinned,
       labels: labels,
@@ -255,8 +255,8 @@ class Note {
       id: id ?? this.id,
       title: title ?? this.title,
       blocks: resolvedBlocks ?? this.blocks,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
+      createdAt: (createdAt ?? this.createdAt).toUtc(),
+      updatedAt: (updatedAt ?? this.updatedAt).toUtc(),
       folder: folder ?? this.folder,
       isPinned: isPinned ?? this.isPinned,
       labels: labels ?? this.labels,
@@ -272,8 +272,8 @@ class Note {
           runtimeType == other.runtimeType &&
           id == other.id &&
           title == other.title &&
-          createdAt == other.createdAt &&
-          updatedAt == other.updatedAt &&
+          createdAt.isAtSameMomentAs(other.createdAt) &&
+          updatedAt.isAtSameMomentAs(other.updatedAt) &&
           folder == other.folder &&
           isPinned == other.isPinned &&
           colorValue == other.colorValue &&
@@ -285,8 +285,8 @@ class Note {
   int get hashCode => Object.hash(
     id,
     title,
-    createdAt,
-    updatedAt,
+    createdAt.toUtc().microsecondsSinceEpoch,
+    updatedAt.toUtc().microsecondsSinceEpoch,
     folder,
     isPinned,
     colorValue,

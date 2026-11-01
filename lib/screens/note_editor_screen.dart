@@ -84,8 +84,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void initState() {
     super.initState();
     _noteId = widget.initialNote?.id ?? const Uuid().v4();
-    _createdAt = widget.initialNote?.createdAt ?? DateTime.now().toUtc();
-    _updatedAt = widget.initialNote?.updatedAt ?? _createdAt;
+    _createdAt =
+        widget.initialNote?.createdAt.toUtc() ?? DateTime.now().toUtc();
+    _updatedAt = widget.initialNote?.updatedAt.toUtc() ?? _createdAt;
     _clipboardPasteService =
         widget.clipboardPasteService ?? const ClipboardPasteService();
     _folder = widget.initialNote?.folder ?? NoteFolder.notes;
@@ -335,6 +336,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     super.dispose();
   }
 
+  DateTime _getMonotonicUpdatedAt() {
+    final now = DateTime.now().toUtc();
+    return (_updatedAt.isAfter(now) || _updatedAt.isAtSameMomentAs(now))
+        ? _updatedAt.add(const Duration(milliseconds: 1))
+        : now;
+  }
+
   Note? _buildCurrentNote() {
     _syncTextControllersToBlocks();
 
@@ -355,7 +363,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return null;
     }
 
-    _updatedAt = DateTime.now().toUtc();
+    _updatedAt = _getMonotonicUpdatedAt();
     return Note(
       id: _noteId,
       title: title,
@@ -429,7 +437,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           labelsChanged ||
           blocksChanged ||
           remoteNote.updatedAt.isAfter(_updatedAt)) {
-        _updatedAt = remoteNote.updatedAt;
+        _updatedAt = remoteNote.updatedAt.toUtc();
         _folder = remoteNote.folder;
         _isPinned = remoteNote.isPinned;
         _labels = List<String>.from(remoteNote.labels);
@@ -547,12 +555,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final title = _titleController.text.trim();
     if (title.isEmpty && _blocks.isEmpty) return;
 
+    _updatedAt = _getMonotonicUpdatedAt();
     final note = Note(
       id: _noteId,
       title: title,
       blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
-      updatedAt: DateTime.now().toUtc(),
+      updatedAt: _updatedAt,
       folder: _folder,
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
@@ -604,12 +613,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         widget.repository.deleteNote(_noteId);
       }
     } else {
+      _updatedAt = _getMonotonicUpdatedAt();
       final note = Note(
         id: _noteId,
         title: title,
         blocks: List<NoteBlock>.from(_blocks),
         createdAt: _createdAt,
-        updatedAt: DateTime.now().toUtc(),
+        updatedAt: _updatedAt,
         folder: _folder,
         isPinned: _isPinned,
         labels: List<String>.from(_labels),
@@ -658,12 +668,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           widget.repository.deleteNote(_noteId);
         }
       } else {
+        _updatedAt = _getMonotonicUpdatedAt();
         final note = Note(
           id: _noteId,
           title: title,
           blocks: List<NoteBlock>.from(_blocks),
           createdAt: _createdAt,
-          updatedAt: DateTime.now().toUtc(),
+          updatedAt: _updatedAt,
           folder: NoteFolder.trash,
           isPinned: _isPinned,
           labels: List<String>.from(_labels),

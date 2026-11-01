@@ -30,28 +30,6 @@ class NoteDrawingCanvas extends StatelessWidget {
     );
   }
 
-  Rect _computeBounds() {
-    double minX = double.infinity, minY = double.infinity;
-    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
-
-    for (final stroke in drawing.strokes) {
-      for (int i = 0; i < stroke.points.length; i += 2) {
-        final x = stroke.points[i];
-        final y = stroke.points[i + 1];
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-
-    if (!minX.isFinite || !minY.isFinite) {
-      return const Rect.fromLTWH(0, 0, 9, 16);
-    }
-
-    return Rect.fromLTRB(minX, minY, maxX, maxY);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -139,28 +117,6 @@ class DrawingPreviewWidget extends StatelessWidget {
   final NoteDrawing drawing;
 
   const DrawingPreviewWidget({super.key, required this.drawing});
-
-  Rect _computeBounds() {
-    double minX = double.infinity, minY = double.infinity;
-    double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
-
-    for (final stroke in drawing.strokes) {
-      for (int i = 0; i < stroke.points.length; i += 2) {
-        final x = stroke.points[i];
-        final y = stroke.points[i + 1];
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-
-    if (!minX.isFinite || !minY.isFinite) {
-      return const Rect.fromLTWH(0, 0, 9, 16);
-    }
-
-    return Rect.fromLTRB(minX, minY, maxX, maxY);
-  }
 
   @override
   Widget build(BuildContext context) {
