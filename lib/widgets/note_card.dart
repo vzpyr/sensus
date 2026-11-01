@@ -37,9 +37,7 @@ class NoteCard extends StatelessWidget {
       note.colorValue,
       theme.brightness,
     );
-    final cardColor = isSelected
-        ? theme.colorScheme.primaryContainer
-        : (noteColor ?? theme.colorScheme.surfaceContainerLow);
+    final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
 
     // Build sequential preview elements from the note's blocks in chronological order
     final previewWidgets = <Widget>[];
