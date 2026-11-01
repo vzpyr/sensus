@@ -211,6 +211,7 @@ class _HomeScreenState extends State<HomeScreen>
     _exitSelectionMode();
     messenger.showSnackBar(
       SnackBar(
+        persist: false,
         content: Text(
           targetIds.length == 1 ? singular : '${targetIds.length} $plural',
         ),
@@ -249,6 +250,7 @@ class _HomeScreenState extends State<HomeScreen>
       _exitSelectionMode();
       messenger.showSnackBar(
         SnackBar(
+          persist: false,
           content: Text(
             targetIds.length == 1
                 ? 'Moved to trash'
