@@ -295,17 +295,11 @@ class MarkdownFormatter {
       if (line.startsWith('## ')) {
         prefixLen = 3;
         currentLineBaseStyle = (theme.textTheme.titleLarge ?? baseStyle)
-            .copyWith(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface,
-            );
+            .copyWith(color: theme.colorScheme.onSurface);
       } else if (line.startsWith('# ')) {
         prefixLen = 2;
         currentLineBaseStyle = (theme.textTheme.headlineSmall ?? baseStyle)
-            .copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
-            );
+            .copyWith(color: theme.colorScheme.onSurface);
       }
 
       final spansForThisLine = <InlineSpan>[];
@@ -438,17 +432,11 @@ class MarkdownFormatter {
       if (line.startsWith('## ')) {
         prefixLen = 3;
         currentLineBaseStyle = (theme.textTheme.titleMedium ?? baseStyle)
-            .copyWith(
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface,
-            );
+            .copyWith(color: theme.colorScheme.onSurface);
       } else if (line.startsWith('# ')) {
         prefixLen = 2;
         currentLineBaseStyle = (theme.textTheme.titleLarge ?? baseStyle)
-            .copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
-            );
+            .copyWith(color: theme.colorScheme.onSurface);
       }
 
       final content = line.substring(prefixLen);

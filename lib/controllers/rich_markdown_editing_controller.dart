@@ -452,13 +452,11 @@ class RichMarkdownEditingController extends TextEditingController {
           break;
         case HeadingLevel.h1:
           lineStyle = (theme.textTheme.headlineSmall ?? baseStyle).copyWith(
-            fontWeight: FontWeight.bold,
             color: theme.colorScheme.onSurface,
           );
           break;
         case HeadingLevel.h2:
           lineStyle = (theme.textTheme.titleLarge ?? baseStyle).copyWith(
-            fontWeight: FontWeight.w600,
             color: theme.colorScheme.onSurface,
           );
           break;

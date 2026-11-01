@@ -249,12 +249,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                     value: HeadingLevel.h1,
                     child: Row(
                       children: [
-                        Text(
-                          'H1',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        Text('H1', style: theme.textTheme.titleMedium),
                         const SizedBox(width: SensusSpacing.md),
                         Text('Heading 1', style: theme.textTheme.headlineSmall),
                       ],
@@ -264,12 +259,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                     value: HeadingLevel.h2,
                     child: Row(
                       children: [
-                        Text(
-                          'H2',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                        Text('H2', style: theme.textTheme.titleMedium),
                         const SizedBox(width: SensusSpacing.md),
                         Text('Heading 2', style: theme.textTheme.titleLarge),
                       ],
