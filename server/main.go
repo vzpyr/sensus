@@ -4,11 +4,12 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -59,23 +60,65 @@ type Server struct {
 	mu        sync.RWMutex
 }
 
-func main() {
-	port := flag.Int("port", 8080, "server port")
-	dbPath := flag.String("db", "sensus_sync.db", "sqlite database file path")
-	token := flag.String("token", "", "server auth token")
-	flag.Parse()
+type Config struct {
+	Port      int
+	DBPath    string
+	AuthToken string
+}
 
-	if *token == "" {
-		envToken := os.Getenv("SENSUS_AUTH_TOKEN")
-		if envToken != "" {
-			*token = envToken
-		} else {
-			*token = "default-insecure-token"
-			log.Println("Server running with default insecure token. Pass -token or set SENSUS_AUTH_TOKEN")
+func loadConfig() Config {
+	portStr := strings.TrimSpace(os.Getenv("SENSUS_SYNC_PORT"))
+	if portStr == "" {
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_PORT")
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil || port < 1 || port > 65535 {
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_PORT: must be an integer between 1 and 65535")
+	}
+
+	dbPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_DB_PATH"))
+	if dbPath == "" {
+		dbPath = strings.TrimSpace(os.Getenv("SENSUS_SYNC_DB"))
+	}
+	if dbPath == "" {
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_DB_PATH")
+	}
+	cleanedDBPath := filepath.Clean(dbPath)
+	if info, err := os.Stat(cleanedDBPath); err == nil && info.IsDir() {
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_DB_PATH: path is a directory")
+	}
+	dbDir := filepath.Dir(cleanedDBPath)
+	if dbDir != "." && dbDir != "" {
+		if err := os.MkdirAll(dbDir, 0755); err != nil {
+			log.Fatalf("Could not start server: invalid SENSUS_SYNC_DB_PATH: %v", err)
 		}
 	}
 
-	db, err := sql.Open("sqlite", *dbPath)
+	authToken := strings.TrimSpace(os.Getenv("SENSUS_SYNC_AUTH_TOKEN"))
+	if authToken == "" {
+		authToken = strings.TrimSpace(os.Getenv("SENSUS_SYNC_TOKEN"))
+	}
+	if authToken == "" {
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_AUTH_TOKEN")
+	}
+	if len(authToken) < 8 {
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_AUTH_TOKEN: token must be at least 8 characters")
+	}
+	if strings.ContainsAny(authToken, " \t\r\n") {
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_AUTH_TOKEN: token cannot contain whitespace")
+	}
+
+	return Config{
+		Port:      port,
+		DBPath:    cleanedDBPath,
+		AuthToken: authToken,
+	}
+}
+
+func main() {
+	cfg := loadConfig()
+
+	db, err := sql.Open("sqlite", cfg.DBPath)
 	if err != nil {
 		log.Fatalf("Could not open database: %v", err)
 	}
@@ -87,14 +130,14 @@ func main() {
 
 	server := &Server{
 		db:        db,
-		authToken: *token,
+		authToken: cfg.AuthToken,
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", server.handleHealth)
 	mux.HandleFunc("POST /api/v1/vaults/{vault_id}/sync", server.authMiddleware(server.handleSync))
 
-	addr := fmt.Sprintf(":%d", *port)
+	addr := fmt.Sprintf(":%d", cfg.Port)
 	log.Printf("Sensus sync server listening on %s", addr)
 	handler := corsMiddleware(mux)
 	if err := http.ListenAndServe(addr, handler); err != nil && !errors.Is(err, http.ErrServerClosed) {
