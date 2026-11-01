@@ -17,6 +17,7 @@ import '../widgets/floating_note_toolbar.dart';
 import '../widgets/note_masonry_grid.dart';
 import '../widgets/note_sort_bottom_sheet.dart';
 import '../widgets/pill_search_bar.dart';
+import '../widgets/sync_indicator_button.dart';
 import '../widgets/sync_settings_dialog.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../theme/sensus_tokens.dart';
@@ -580,30 +581,40 @@ class _HomeScreenState extends State<HomeScreen>
                                     _searchQuery = value;
                                   });
                                 },
-                                trailingAction: IconButton(
-                                  key: const ValueKey('sort_button'),
-                                  icon: const Icon(Icons.sort_rounded),
-                                  tooltip: 'Sort notes',
-                                  onPressed: () {
-                                    NoteSortBottomSheet.show(
-                                      context: context,
-                                      currentOption: _sortOption,
-                                      currentDirection: _sortDirection,
-                                      onOptionSelected: (option) {
-                                        setState(() {
-                                          _sortOption = option;
-                                          _sortDirection =
-                                              option.defaultDirection;
-                                        });
-                                      },
-                                      onDirectionSelected: (direction) {
-                                        setState(() {
-                                          _sortDirection = direction;
-                                        });
-                                      },
-                                    );
-                                  },
-                                ),
+                                trailingActions: [
+                                  if (widget.repository
+                                      is EncryptedNotesRepository)
+                                    SyncIndicatorButton(
+                                      syncService:
+                                          (widget.repository
+                                                  as EncryptedNotesRepository)
+                                              .syncService,
+                                    ),
+                                  IconButton(
+                                    key: const ValueKey('sort_button'),
+                                    icon: const Icon(Icons.sort_rounded),
+                                    tooltip: 'Sort notes',
+                                    onPressed: () {
+                                      NoteSortBottomSheet.show(
+                                        context: context,
+                                        currentOption: _sortOption,
+                                        currentDirection: _sortDirection,
+                                        onOptionSelected: (option) {
+                                          setState(() {
+                                            _sortOption = option;
+                                            _sortDirection =
+                                                option.defaultDirection;
+                                          });
+                                        },
+                                        onDirectionSelected: (direction) {
+                                          setState(() {
+                                            _sortDirection = direction;
+                                          });
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ),
                           ),

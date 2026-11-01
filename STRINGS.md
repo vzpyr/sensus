@@ -157,3 +157,7 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Sync Status: Syncing | `Syncing` | `Synchronizing...` |
 | Sync Status: Error | `Sync error` | `Error!` |
 | Sync Status: Disabled | `Sync disabled` | `Disabled` |
+| Sync Tooltip: Syncing | `Syncing` | `Synchronizing` |
+| Sync Tooltip: Synced | `Synced` | `Up to date` |
+| Sync Tooltip: Error | `Sync error` | |
+| Sync Tooltip: Disabled | `Sync disabled` | |

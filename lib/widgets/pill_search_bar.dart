@@ -11,6 +11,7 @@ class PillSearchBar extends StatelessWidget {
   final FocusNode? focusNode;
   final String hintText;
   final Widget? trailingAction;
+  final List<Widget>? trailingActions;
 
   const PillSearchBar({
     super.key,
@@ -22,6 +23,7 @@ class PillSearchBar extends StatelessWidget {
     this.focusNode,
     this.hintText = 'Search your notes',
     this.trailingAction,
+    this.trailingActions,
   });
 
   @override
@@ -45,7 +47,10 @@ class PillSearchBar extends StatelessWidget {
         onPressed: onLeadingPressed,
       ),
       trailing: [
-        if (trailingAction != null) trailingAction!,
+        if (trailingActions != null)
+          ...trailingActions!
+        else if (trailingAction != null)
+          trailingAction!,
         ListenableBuilder(
           listenable: controller ?? _noController,
           builder: (context, _) {

@@ -32,6 +32,8 @@ import '../widgets/note_image_attachment.dart';
 import '../widgets/note_info_bottom_sheet.dart';
 import '../widgets/note_labels_sheet.dart';
 import '../widgets/note_options_sheet.dart';
+import '../widgets/sync_indicator_button.dart';
+import '../repositories/encrypted_notes_repository.dart';
 import '../theme/sensus_tokens.dart';
 
 class NoteEditorScreen extends StatefulWidget {
@@ -1046,6 +1048,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             onPressed: _handleBack,
           ),
           actions: [
+            if (widget.repository is EncryptedNotesRepository)
+              SyncIndicatorButton(
+                syncService:
+                    (widget.repository as EncryptedNotesRepository).syncService,
+              ),
             IconButton(
               icon: const Icon(Icons.label_outline_rounded),
               tooltip: 'Labels',
