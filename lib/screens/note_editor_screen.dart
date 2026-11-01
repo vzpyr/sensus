@@ -399,9 +399,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           note.colorValue,
           theme.brightness,
         );
-        final cardColor =
-            noteColor ??
-            (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow);
+        final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
         Navigator.of(context).pop(
           DualOriginPopConfig(
             endRect: endRect,

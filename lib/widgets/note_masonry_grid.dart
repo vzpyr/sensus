@@ -42,9 +42,7 @@ class NoteMasonryGrid extends StatelessWidget {
       note.colorValue,
       theme.brightness,
     );
-    final cardColor =
-        noteColor ??
-        (theme.cardTheme.color ?? theme.colorScheme.surfaceContainerLow);
+    final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
 
     NoteCardRegistry.instance.hideNote(note.id);
 

@@ -638,7 +638,10 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                       value: 4.0,
                       child: Text('Medium (4 dp)'),
                     ),
-                    const PopupMenuItem(value: 8.0, child: Text('Thick (8 dp)')),
+                    const PopupMenuItem(
+                      value: 8.0,
+                      child: Text('Thick (8 dp)'),
+                    ),
                     const PopupMenuItem(
                       value: 16.0,
                       child: Text('Heavy (16 dp)'),

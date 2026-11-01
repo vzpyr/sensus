@@ -92,9 +92,7 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                   child: TextField(
                     controller: _textController,
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(
-                      hintText: 'Enter label',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Enter label'),
                     onSubmitted: (_) => _add(),
                   ),
                 ),
