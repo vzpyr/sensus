@@ -15,6 +15,9 @@ class SyncIndicatorButton extends StatefulWidget {
 class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _rotationController;
+  int _stateVersion = 0;
+  SyncState? _lastState;
+  bool? _lastIsSyncing;
 
   @override
   void initState() {
@@ -98,25 +101,31 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
     final theme = Theme.of(context);
     final (iconData, tooltip, color) = _resolveState(theme);
     final isSyncing = widget.syncService?.isSyncing == true;
+    final currentState = widget.syncService?.state;
 
-    Widget iconWidget;
+    if (_lastState != currentState || _lastIsSyncing != isSyncing) {
+      _lastState = currentState;
+      _lastIsSyncing = isSyncing;
+      _stateVersion++;
+    }
+
+    Widget iconWidget = Icon(iconData, color: color);
     if (isSyncing) {
       iconWidget = RotationTransition(
-        key: const ValueKey('sync_indicator_syncing'),
         turns: _rotationController,
-        child: Icon(iconData, color: color),
-      );
-    } else {
-      iconWidget = Icon(
-        iconData,
-        color: color,
-        key: ValueKey('sync_indicator_${widget.syncService?.state}'),
+        child: iconWidget,
       );
     }
 
     return IconButton(
       tooltip: tooltip,
-      icon: AnimatedSwitcher(duration: Durations.short4, child: iconWidget),
+      icon: AnimatedSwitcher(
+        duration: Durations.short4,
+        child: KeyedSubtree(
+          key: ValueKey(_stateVersion),
+          child: iconWidget,
+        ),
+      ),
       onPressed: () {
         final service = widget.syncService;
         if (service == null) return;
