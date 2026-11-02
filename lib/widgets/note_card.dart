@@ -196,8 +196,8 @@ class NoteCard extends StatelessWidget {
               previewWidgets.add(
                 Padding(
                   padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                  child: AspectRatio(
-                    aspectRatio: 16 / 9,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240.0),
                     child: DrawingPreviewWidget(drawing: block.drawing!),
                   ),
                 ),
@@ -234,12 +234,16 @@ class NoteCard extends StatelessWidget {
                   child: Card(
                     margin: EdgeInsets.zero,
                     clipBehavior: Clip.antiAlias,
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: NoteImageAttachment(
-                        imageUrl: att.data,
-                        fit: BoxFit.cover,
-                        cacheWidth: imagePreviewCacheWidth,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 240.0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: NoteImageAttachment(
+                          imageUrl: att.data,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          cacheWidth: imagePreviewCacheWidth,
+                        ),
                       ),
                     ),
                   ),
@@ -305,12 +309,16 @@ class NoteCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (hasDirectBanner)
-                      AspectRatio(
-                        aspectRatio: 16 / 9,
-                        child: NoteImageAttachment(
-                          imageUrl: note.imageUrl!,
-                          fit: BoxFit.cover,
-                          cacheWidth: imagePreviewCacheWidth,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 240.0),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: NoteImageAttachment(
+                            imageUrl: note.imageUrl!,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.topCenter,
+                            cacheWidth: imagePreviewCacheWidth,
+                          ),
                         ),
                       ),
                     Padding(

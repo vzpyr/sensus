@@ -30,6 +30,7 @@ class _Base64ImageCache {
 class NoteImageAttachment extends StatelessWidget {
   final String imageUrl;
   final BoxFit fit;
+  final Alignment alignment;
   final int? cacheWidth;
   final int? cacheHeight;
 
@@ -37,6 +38,7 @@ class NoteImageAttachment extends StatelessWidget {
     super.key,
     required this.imageUrl,
     this.fit = BoxFit.fitWidth,
+    this.alignment = Alignment.center,
     this.cacheWidth,
     this.cacheHeight,
   });
@@ -65,6 +67,7 @@ class NoteImageAttachment extends StatelessWidget {
       return Image.memory(
         bytes,
         fit: fit,
+        alignment: alignment,
         cacheWidth: isGif ? null : cacheWidth,
         cacheHeight: isGif ? null : cacheHeight,
         gaplessPlayback: true,
@@ -76,6 +79,7 @@ class NoteImageAttachment extends StatelessWidget {
       return Image.asset(
         imageUrl,
         fit: fit,
+        alignment: alignment,
         cacheWidth: cacheWidth,
         cacheHeight: cacheHeight,
         gaplessPlayback: true,
@@ -94,6 +98,7 @@ class NoteImageAttachment extends StatelessWidget {
     return Image.network(
       effectiveUrl,
       fit: fit,
+      alignment: alignment,
       cacheWidth: cacheWidth,
       cacheHeight: cacheHeight,
       gaplessPlayback: true,
