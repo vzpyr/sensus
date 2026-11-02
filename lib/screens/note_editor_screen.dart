@@ -124,6 +124,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     addClipboardPasteListener(_nativePasteHandler);
 
+    for (final block in _blocks) {
+      if (block.type == NoteBlockType.text &&
+          block.linkPreview == null &&
+          block.text.trim().isNotEmpty) {
+        _checkLinkPreview(block.id, block.text);
+      }
+    }
+
     if (widget.initialAddOption != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
