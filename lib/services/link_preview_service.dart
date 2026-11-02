@@ -142,6 +142,40 @@ class LinkPreviewService {
         }
       }
 
+      var faviconUrl =
+          _extractTag(
+            body,
+            RegExp(
+              r'<link\s+[^>]*rel=["\x27](?:shortcut\s+)?icon["\x27][^>]*href=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<link\s+[^>]*href=["\x27]([^"\x27]+)["\x27][^>]*rel=["\x27](?:shortcut\s+)?icon["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<link\s+[^>]*rel=["\x27]apple-touch-icon["\x27][^>]*href=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          );
+
+      if (faviconUrl != null && faviconUrl.trim().isNotEmpty) {
+        final parsedFav = Uri.tryParse(faviconUrl.trim());
+        if (parsedFav != null && !parsedFav.hasScheme) {
+          faviconUrl = uri.resolve(faviconUrl.trim()).toString();
+        } else {
+          faviconUrl = faviconUrl.trim();
+        }
+      } else {
+        faviconUrl = '${uri.scheme}://${uri.host}/favicon.ico';
+      }
+
       final decodedTitle = _decodeEntities(title.trim());
       if (decodedTitle.isEmpty) return null;
 
@@ -156,6 +190,7 @@ class LinkPreviewService {
             ? decodedDesc
             : null,
         imageUrl: imageUrl != null && imageUrl.isNotEmpty ? imageUrl : null,
+        faviconUrl: faviconUrl,
       );
     } catch (_) {
       return null;

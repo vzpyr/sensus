@@ -26,6 +26,7 @@ class NoteBlockTile extends StatelessWidget {
   final ContentInsertionConfiguration? contentInsertionConfiguration;
   final ValueChanged<NoteBlock> onBlockChanged;
   final ValueChanged<int> onBlockDeleted;
+  final VoidCallback? onAddTextBlockBelow;
   final Color? backgroundColor;
 
   const NoteBlockTile({
@@ -38,6 +39,7 @@ class NoteBlockTile extends StatelessWidget {
     required this.hasBackgroundImage,
     required this.onBlockChanged,
     required this.onBlockDeleted,
+    this.onAddTextBlockBelow,
     this.viewportHeight,
     this.textController,
     this.textFocusNode,
@@ -78,6 +80,11 @@ class NoteBlockTile extends StatelessWidget {
                     ),
                   );
                 },
+              ),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onAddTextBlockBelow,
+                child: const SizedBox(height: SensusSpacing.md),
               ),
             ],
           ],
@@ -185,9 +192,19 @@ class NoteBlockTile extends StatelessWidget {
 
       Widget textWidget = content;
       if (minHeight != null) {
-        textWidget = ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: content,
+        textWidget = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
+              onAddTextBlockBelow?.call();
+            } else {
+              textFocusNode?.requestFocus();
+            }
+          },
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: content,
+          ),
         );
       }
 

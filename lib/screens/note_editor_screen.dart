@@ -960,7 +960,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       } else {
         for (int i = _blocks.length - 1; i > 0; i--) {
           if (_blocks[i].type == NoteBlockType.text &&
-              _blocks[i - 1].type == NoteBlockType.text) {
+              _blocks[i - 1].type == NoteBlockType.text &&
+              (_blocks[i - 1].linkPreview == null ||
+                  _blocks[i - 1].linkPreview!.isDismissed)) {
             final prev = _blocks[i - 1];
             final curr = _blocks[i];
             final mergedText = prev.text.isEmpty
@@ -1002,7 +1004,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     bool changed = false;
     for (int i = _blocks.length - 1; i > 0; i--) {
       if (_blocks[i].type == NoteBlockType.text &&
-          _blocks[i - 1].type == NoteBlockType.text) {
+          _blocks[i - 1].type == NoteBlockType.text &&
+          (_blocks[i - 1].linkPreview == null ||
+              _blocks[i - 1].linkPreview!.isDismissed)) {
         final prev = _blocks[i - 1];
         final curr = _blocks[i];
         final mergedText = prev.text.isEmpty
@@ -1146,6 +1150,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  void _insertTextBlockAfter(int index) {
+    if (index < _blocks.length - 1 &&
+        _blocks[index + 1].type == NoteBlockType.text) {
+      final nextBlock = _blocks[index + 1];
+      _activeBlockId = nextBlock.id;
+      _getTextFocusNode(nextBlock).requestFocus();
+      return;
+    }
+    final newBlock = _newTextBlock();
+    setState(() {
+      _blocks.insert(index + 1, newBlock);
+      _activeBlockId = newBlock.id;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _getTextFocusNode(newBlock).requestFocus();
+      }
+    });
+    _scheduleAutoSave();
+  }
+
   Widget _buildBlockTile(
     NoteBlock block,
     int index,
@@ -1167,8 +1192,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ? _contentInsertionConfiguration(block)
           : null,
       backgroundColor: resolvedColor,
+      onAddTextBlockBelow: () => _insertTextBlockAfter(index),
       onBlockChanged: (updated) {
         final prev = _blocks[index];
+        if (prev.type == NoteBlockType.text &&
+            prev.linkPreview != null &&
+            !prev.linkPreview!.isDismissed &&
+            updated.text.endsWith('\n') &&
+            !prev.text.endsWith('\n')) {
+          final cleanText = updated.text.substring(0, updated.text.length - 1);
+          final ctrl = _textControllers[prev.id];
+          if (ctrl != null) {
+            ctrl.text = cleanText;
+          }
+          setState(() {
+            _blocks[index] = prev.copyWith(text: cleanText);
+          });
+          _insertTextBlockAfter(index);
+          return;
+        }
+
         setState(() {
           _blocks[index] = updated;
         });
@@ -1283,10 +1326,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             ],
                           ),
                           footer: GestureDetector(
+                            key: const ValueKey('editor_footer'),
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
                               if (_blocks.isNotEmpty &&
-                                  _blocks.last.type == NoteBlockType.text) {
+                                  _blocks.last.type == NoteBlockType.text &&
+                                  (_blocks.last.linkPreview == null ||
+                                      _blocks.last.linkPreview!.isDismissed)) {
                                 _getTextFocusNode(_blocks.last).requestFocus();
                               } else {
                                 final textBlock = _newTextBlock();
