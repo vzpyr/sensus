@@ -426,19 +426,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return null;
     }
 
-    final cleanBlocks = List<NoteBlock>.from(_blocks);
-    while (cleanBlocks.length > 1 &&
-        cleanBlocks.last.type == NoteBlockType.text &&
-        cleanBlocks.last.text.trim().isEmpty &&
-        cleanBlocks.last.linkPreview == null) {
-      cleanBlocks.removeLast();
-    }
-
     _updatedAt = _getMonotonicUpdatedAt();
     return Note(
       id: _noteId,
       title: title,
-      blocks: cleanBlocks,
+      blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
       updatedAt: _updatedAt,
       folder: _folder,
@@ -991,9 +983,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         final targetIndex = (index - 1).clamp(0, _blocks.length - 1);
         final targetBlock = _blocks[targetIndex];
         _activeBlockId = targetBlock.id;
-        if (targetBlock.type == NoteBlockType.text &&
-            (targetBlock.linkPreview == null ||
-                targetBlock.linkPreview!.isDismissed)) {
+        if (targetBlock.type == NoteBlockType.text) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) {
               final targetCtrl = _getTextController(targetBlock);
@@ -1003,8 +993,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               _getTextFocusNode(targetBlock).requestFocus();
             }
           });
-        } else {
-          FocusScope.of(context).unfocus();
         }
       }
     });
@@ -1212,7 +1200,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ? _contentInsertionConfiguration(block)
           : null,
       backgroundColor: resolvedColor,
-      onAddTextBlockBelow: () => _insertTextBlockAfter(index),
       onBlockChanged: (updated) {
         final prev = _blocks[index];
         if (prev.type == NoteBlockType.text &&
@@ -1221,19 +1208,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             updated.text.endsWith('\n') &&
             !prev.text.endsWith('\n')) {
           final cleanText = updated.text.substring(0, updated.text.length - 1);
+          final ctrl = _getTextController(prev);
+          ctrl.value = TextEditingValue(
+            text: cleanText,
+            selection: TextSelection.collapsed(offset: cleanText.length),
+          );
           setState(() {
             _blocks[index] = prev.copyWith(text: cleanText);
-          });
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              final ctrl = _textControllers[prev.id];
-              if (ctrl != null && ctrl.text != cleanText) {
-                ctrl.value = TextEditingValue(
-                  text: cleanText,
-                  selection: TextSelection.collapsed(offset: cleanText.length),
-                );
-              }
-            }
           });
           _insertTextBlockAfter(index);
           return;

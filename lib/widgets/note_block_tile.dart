@@ -26,7 +26,6 @@ class NoteBlockTile extends StatelessWidget {
   final ContentInsertionConfiguration? contentInsertionConfiguration;
   final ValueChanged<NoteBlock> onBlockChanged;
   final ValueChanged<int> onBlockDeleted;
-  final VoidCallback? onAddTextBlockBelow;
   final Color? backgroundColor;
 
   const NoteBlockTile({
@@ -39,7 +38,6 @@ class NoteBlockTile extends StatelessWidget {
     required this.hasBackgroundImage,
     required this.onBlockChanged,
     required this.onBlockDeleted,
-    this.onAddTextBlockBelow,
     this.viewportHeight,
     this.textController,
     this.textFocusNode,
@@ -80,11 +78,6 @@ class NoteBlockTile extends StatelessWidget {
                     ),
                   );
                 },
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onAddTextBlockBelow,
-                child: const SizedBox(height: SensusSpacing.md),
               ),
             ],
           ],
@@ -185,26 +178,19 @@ class NoteBlockTile extends StatelessWidget {
     final content = _buildContent(context);
 
     if (block.type == NoteBlockType.text) {
+      final hasActivePreview =
+          block.linkPreview != null && !block.linkPreview!.isDismissed;
       final isLastBlock = index == blockCount - 1;
-      final minHeight = (isLastBlock && viewportHeight != null)
+      final minHeight =
+          (isLastBlock && !hasActivePreview && viewportHeight != null)
           ? (viewportHeight! * 0.6)
           : null;
 
       Widget textWidget = content;
       if (minHeight != null) {
-        textWidget = GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
-              onAddTextBlockBelow?.call();
-            } else {
-              textFocusNode?.requestFocus();
-            }
-          },
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: content,
-          ),
+        textWidget = ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: content,
         );
       }
 
