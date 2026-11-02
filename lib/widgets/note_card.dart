@@ -74,56 +74,12 @@ class NoteCard extends StatelessWidget {
           if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
             final lp = block.linkPreview!;
             final host = Uri.tryParse(lp.url)?.host ?? lp.url;
-            if (visualItemBudget > 0) {
-              visualItemBudget--;
-              previewWidgets.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: SensusSpacing.xs),
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    color: theme.colorScheme.surfaceContainerLow,
-                    child: Padding(
-                      padding: const EdgeInsets.all(SensusSpacing.sm),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.link_rounded),
-                          const SizedBox(width: SensusSpacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  host,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text(
-                                  lp.title,
-                                  style: theme.textTheme.bodySmall,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            } else {
-              remainingBadges.add(
-                Chip(
-                  avatar: const Icon(Icons.link_rounded),
-                  label: Text(host, style: theme.textTheme.labelSmall),
-                ),
-              );
-            }
+            remainingBadges.add(
+              Chip(
+                avatar: const Icon(Icons.link_rounded),
+                label: Text(host, style: theme.textTheme.labelSmall),
+              ),
+            );
           }
           break;
 
