@@ -8,6 +8,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 import '../models/note.dart';
 import '../models/note_sort_option.dart';
 import '../repositories/notes_repository.dart';
+import '../services/link_preview_service.dart';
 import '../utils/markdown_importer.dart';
 import '../utils/note_exporter.dart';
 import '../widgets/app_drawer.dart';
@@ -462,7 +463,10 @@ class _HomeScreenState extends State<HomeScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyle,
       child: ListenableBuilder(
-        listenable: widget.repository,
+        listenable: Listenable.merge([
+          widget.repository,
+          LinkPreviewService.previewsEnabled,
+        ]),
         builder: (context, _) {
           final allNotes = widget.repository.getAllNotes();
           final allLabels = allNotes.expand((n) => n.labels).toSet().toList()

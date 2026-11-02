@@ -123,9 +123,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
 
     addClipboardPasteListener(_nativePasteHandler);
+    LinkPreviewService.previewsEnabled.addListener(_onPreviewsEnabledChanged);
 
-    _linkPreviewService.isEnabled().then((enabled) {
-      if (!enabled || !mounted) return;
+    if (LinkPreviewService.previewsEnabled.value) {
       for (final block in _blocks) {
         if (block.type == NoteBlockType.text &&
             block.linkPreview == null &&
@@ -133,7 +133,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           _checkLinkPreview(block.id, block.text);
         }
       }
-    });
+    }
 
     if (widget.initialAddOption != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -277,12 +277,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _checkLinkPreview(block.id, updated, immediate: true);
   }
 
-  Future<void> _checkLinkPreview(
+  void _checkLinkPreview(
     String blockId,
     String text, {
     bool immediate = false,
-  }) async {
-    if (!await _linkPreviewService.isEnabled()) return;
+  }) {
+    if (!LinkPreviewService.previewsEnabled.value) return;
     final url = _linkPreviewService.extractFirstUrl(text);
     final index = _blocks.indexWhere((b) => b.id == blockId);
     if (index < 0) return;
@@ -395,6 +395,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       );
     }
     _autoSaveTimer?.cancel();
+    LinkPreviewService.previewsEnabled.removeListener(
+      _onPreviewsEnabledChanged,
+    );
     for (final timer in _linkPreviewTimers.values) {
       timer.cancel();
     }
@@ -411,6 +414,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       node.dispose();
     }
     super.dispose();
+  }
+
+  void _onPreviewsEnabledChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   DateTime _getMonotonicUpdatedAt() {
@@ -1216,7 +1225,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       backgroundColor: resolvedColor,
       onBlockChanged: (updated) {
         final prev = _blocks[index];
-        if (prev.type == NoteBlockType.text &&
+        if (LinkPreviewService.previewsEnabled.value &&
+            prev.type == NoteBlockType.text &&
             prev.linkPreview != null &&
             !prev.linkPreview!.isDismissed &&
             updated.text.endsWith('\n') &&
@@ -1353,7 +1363,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             onTap: () {
                               if (_blocks.isNotEmpty &&
                                   _blocks.last.type == NoteBlockType.text &&
-                                  (_blocks.last.linkPreview == null ||
+                                  (!LinkPreviewService.previewsEnabled.value ||
+                                      _blocks.last.linkPreview == null ||
                                       _blocks.last.linkPreview!.isDismissed)) {
                                 final ctrl = _textControllers[_blocks.last.id];
                                 if (ctrl != null) {

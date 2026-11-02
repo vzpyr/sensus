@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'database/app_database.dart';
 import 'screens/vault_lock_screen.dart';
 import 'services/encryption_service.dart';
+import 'services/link_preview_service.dart';
 import 'theme/sensus_theme.dart';
 import 'theme/system_dynamic_color_service.dart';
 
@@ -17,6 +20,7 @@ void main() {
       systemNavigationBarDividerColor: Colors.transparent,
     ),
   );
+  unawaited(LinkPreviewService.init());
   final database = AppDatabase();
   final encryptionService = EncryptionService();
   runApp(SensusApp(database: database, encryptionService: encryptionService));

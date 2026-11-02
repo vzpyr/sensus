@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/note.dart';
 import '../models/note_block.dart';
 import '../models/note_color_presets.dart';
+import '../services/link_preview_service.dart';
 import '../utils/image_utils.dart';
 import '../utils/markdown_formatter.dart';
 import 'note_drawing_canvas.dart';
@@ -71,7 +72,9 @@ class NoteCard extends StatelessWidget {
               ),
             );
           }
-          if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
+          if (LinkPreviewService.previewsEnabled.value &&
+              block.linkPreview != null &&
+              !block.linkPreview!.isDismissed) {
             final lp = block.linkPreview!;
             final host = Uri.tryParse(lp.url)?.host ?? lp.url;
             remainingBadges.add(

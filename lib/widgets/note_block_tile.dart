@@ -4,6 +4,7 @@ import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_drawing.dart';
 import '../models/note_table.dart';
+import '../services/link_preview_service.dart';
 import 'editor_content_width.dart';
 import 'link_preview_card.dart';
 import 'note_attachment_card.dart';
@@ -49,7 +50,9 @@ class NoteBlockTile extends StatelessWidget {
     switch (block.type) {
       case NoteBlockType.text:
         final hasActivePreview =
-            block.linkPreview != null && !block.linkPreview!.isDismissed;
+            LinkPreviewService.previewsEnabled.value &&
+            block.linkPreview != null &&
+            !block.linkPreview!.isDismissed;
         final isLastBlock = index == blockCount - 1;
         final minHeight =
             (isLastBlock && !hasActivePreview && viewportHeight != null)

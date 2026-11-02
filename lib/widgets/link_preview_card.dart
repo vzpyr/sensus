@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/link_preview.dart';
+import '../services/link_preview_service.dart';
 import '../theme/sensus_tokens.dart';
 
 class LinkPreviewCard extends StatelessWidget {
@@ -29,6 +30,9 @@ class LinkPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!LinkPreviewService.previewsEnabled.value) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final host = Uri.tryParse(preview.url)?.host ?? preview.url;
 

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -7,7 +8,7 @@ import '../models/link_preview.dart';
 
 class LinkPreviewService {
   static const String _linkPreviewsEnabledKey = 'sensus_link_previews_enabled';
-  static bool? _cachedEnabled;
+  static final ValueNotifier<bool> previewsEnabled = ValueNotifier<bool>(false);
 
   static final RegExp _urlRegex = RegExp(
     r'https?://[^\s]+',
@@ -21,19 +22,23 @@ class LinkPreviewService {
     : _client = client ?? http.Client(),
       _storage = storage ?? const FlutterSecureStorage();
 
-  Future<bool> isEnabled() async {
-    if (_cachedEnabled != null) return _cachedEnabled!;
+  static Future<bool> init({FlutterSecureStorage? storage}) async {
     try {
-      final value = await _storage.read(key: _linkPreviewsEnabledKey);
-      _cachedEnabled = value == 'true';
-      return _cachedEnabled!;
+      final s = storage ?? const FlutterSecureStorage();
+      final value = await s.read(key: _linkPreviewsEnabledKey);
+      previewsEnabled.value = value == 'true';
     } catch (_) {
-      return false;
+      previewsEnabled.value = false;
     }
+    return previewsEnabled.value;
+  }
+
+  Future<bool> isEnabled() async {
+    return init(storage: _storage);
   }
 
   Future<void> setEnabled(bool enabled) async {
-    _cachedEnabled = enabled;
+    previewsEnabled.value = enabled;
     try {
       await _storage.write(
         key: _linkPreviewsEnabledKey,
@@ -72,7 +77,7 @@ class LinkPreviewService {
   }
 
   Future<LinkPreview?> fetchMetadata(String url) async {
-    if (!await isEnabled()) return null;
+    if (!previewsEnabled.value) return null;
     try {
       final uri = Uri.parse(url);
       final response = await _client
