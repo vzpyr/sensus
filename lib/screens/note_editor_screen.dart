@@ -1167,7 +1167,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _blocks[index + 1].type == NoteBlockType.text) {
       final nextBlock = _blocks[index + 1];
       _activeBlockId = nextBlock.id;
-      _getTextFocusNode(nextBlock).requestFocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          final targetCtrl = _getTextController(nextBlock);
+          targetCtrl.selection = const TextSelection.collapsed(offset: 0);
+          _getTextFocusNode(nextBlock).requestFocus();
+          SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+        }
+      });
       return;
     }
     final newBlock = _newTextBlock();
@@ -1178,6 +1185,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _getTextFocusNode(newBlock).requestFocus();
+        SystemChannels.textInput.invokeMethod<void>('TextInput.show');
       }
     });
     _scheduleAutoSave();
@@ -1213,12 +1221,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             updated.text.endsWith('\n') &&
             !prev.text.endsWith('\n')) {
           final cleanText = updated.text.substring(0, updated.text.length - 1);
-          final ctrl = _textControllers[prev.id];
-          if (ctrl != null) {
-            ctrl.text = cleanText;
-          }
           setState(() {
             _blocks[index] = prev.copyWith(text: cleanText);
+          });
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              final ctrl = _textControllers[prev.id];
+              if (ctrl != null && ctrl.text != cleanText) {
+                ctrl.value = TextEditingValue(
+                  text: cleanText,
+                  selection: TextSelection.collapsed(offset: cleanText.length),
+                );
+              }
+            }
           });
           _insertTextBlockAfter(index);
           return;
@@ -1346,6 +1361,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   (_blocks.last.linkPreview == null ||
                                       _blocks.last.linkPreview!.isDismissed)) {
                                 _getTextFocusNode(_blocks.last).requestFocus();
+                                SystemChannels.textInput.invokeMethod<void>(
+                                  'TextInput.show',
+                                );
                               } else {
                                 final textBlock = _newTextBlock();
                                 setState(() {
@@ -1357,6 +1375,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 ) {
                                   if (mounted) {
                                     _getTextFocusNode(textBlock).requestFocus();
+                                    SystemChannels.textInput.invokeMethod<void>(
+                                      'TextInput.show',
+                                    );
                                   }
                                 });
                               }
