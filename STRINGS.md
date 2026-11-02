@@ -182,3 +182,6 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Sync Tooltip: Error | `Sync error` | |
 | Sync Tooltip: Disabled | `Sync disabled` | |
 | Note Remote Deletion Toast | `Note deleted remotely` | `Note was deleted!`, `Remote note deleted` |
+| Settings Section: Privacy | `Privacy` | `Privacy Settings` |
+| Link Previews Switch | `Link previews` | `Enable link previews`, `Web previews` |
+| Link Previews Subtitle | `Fetch web previews for links in notes` | |

@@ -1,18 +1,46 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/link_preview.dart';
 
 class LinkPreviewService {
+  static const String _linkPreviewsEnabledKey = 'sensus_link_previews_enabled';
+  static bool? _cachedEnabled;
+
   static final RegExp _urlRegex = RegExp(
     r'https?://[^\s]+',
     caseSensitive: false,
   );
 
   final http.Client _client;
+  final FlutterSecureStorage _storage;
 
-  LinkPreviewService({http.Client? client}) : _client = client ?? http.Client();
+  LinkPreviewService({http.Client? client, FlutterSecureStorage? storage})
+    : _client = client ?? http.Client(),
+      _storage = storage ?? const FlutterSecureStorage();
+
+  Future<bool> isEnabled() async {
+    if (_cachedEnabled != null) return _cachedEnabled!;
+    try {
+      final value = await _storage.read(key: _linkPreviewsEnabledKey);
+      _cachedEnabled = value == 'true';
+      return _cachedEnabled!;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    _cachedEnabled = enabled;
+    try {
+      await _storage.write(
+        key: _linkPreviewsEnabledKey,
+        value: enabled ? 'true' : 'false',
+      );
+    } catch (_) {}
+  }
 
   String? extractFirstUrl(String text) {
     final match = _urlRegex.firstMatch(text);
@@ -44,6 +72,7 @@ class LinkPreviewService {
   }
 
   Future<LinkPreview?> fetchMetadata(String url) async {
+    if (!await isEnabled()) return null;
     try {
       final uri = Uri.parse(url);
       final response = await _client

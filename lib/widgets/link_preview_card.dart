@@ -63,25 +63,31 @@ class LinkPreviewCard extends StatelessWidget {
                         Row(
                           children: [
                             ClipOval(
-                              child:
-                                  preview.faviconUrl != null &&
-                                      preview.faviconUrl!.isNotEmpty
-                                  ? Image.network(
-                                      preview.faviconUrl!,
-                                      width: 16,
-                                      height: 16,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Icon(
-                                        Icons.public_rounded,
-                                        size: 16,
-                                        color: theme.colorScheme.primary,
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    preview.faviconUrl != null &&
+                                        preview.faviconUrl!.isNotEmpty
+                                    ? Image.network(
+                                        preview.faviconUrl!,
+                                        width: 16,
+                                        height: 16,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => FittedBox(
+                                          child: Icon(
+                                            Icons.public_rounded,
+                                            color: theme.colorScheme.primary,
+                                          ),
+                                        ),
+                                      )
+                                    : FittedBox(
+                                        child: Icon(
+                                          Icons.public_rounded,
+                                          color: theme.colorScheme.primary,
+                                        ),
                                       ),
-                                    )
-                                  : Icon(
-                                      Icons.public_rounded,
-                                      size: 16,
-                                      color: theme.colorScheme.primary,
-                                    ),
+                              ),
                             ),
                             const SizedBox(width: SensusSpacing.xs),
                             Expanded(

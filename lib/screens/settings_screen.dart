@@ -3,18 +3,22 @@ import 'package:flutter/material.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../repositories/notes_repository.dart';
 import '../services/biometric_auth_service.dart';
+import '../services/link_preview_service.dart';
 import '../services/sync_service.dart';
 import '../theme/sensus_tokens.dart';
 
 class SettingsScreen extends StatefulWidget {
   final NotesRepository repository;
   final BiometricAuthService biometricAuthService;
+  final LinkPreviewService linkPreviewService;
 
   SettingsScreen({
     super.key,
     required this.repository,
     BiometricAuthService? biometricAuthService,
-  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService();
+    LinkPreviewService? linkPreviewService,
+  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService(),
+       linkPreviewService = linkPreviewService ?? LinkPreviewService();
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -28,6 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isDeviceSupported = false;
   bool _canAuthenticate = false;
   bool _isBiometricEnabled = false;
+  bool _linkPreviewsEnabled = false;
   bool _syncEnabled = false;
   bool _obscureToken = true;
 
@@ -65,6 +70,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final canAuth = await widget.biometricAuthService.canAuthenticate();
     final biometricEnabled = await widget.biometricAuthService
         .isBiometricUnlockEnabled();
+    final previewsEnabled = await widget.linkPreviewService.isEnabled();
 
     final repo = widget.repository;
     if (repo is EncryptedNotesRepository) {
@@ -81,6 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _isDeviceSupported = supported;
       _canAuthenticate = canAuth;
       _isBiometricEnabled = biometricEnabled;
+      _linkPreviewsEnabled = previewsEnabled;
       _isLoading = false;
     });
   }
@@ -124,6 +131,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SnackBar(content: Text('Biometric unlock disabled')),
       );
     }
+  }
+
+  Future<void> _onLinkPreviewsToggled(bool value) async {
+    setState(() {
+      _linkPreviewsEnabled = value;
+    });
+    await widget.linkPreviewService.setEnabled(value);
   }
 
   Future<void> _testBiometrics() async {
@@ -255,6 +269,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   enabled: _isDeviceSupported && _canAuthenticate,
                   onTap: _testBiometrics,
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Privacy',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.link_rounded),
+                  title: const Text('Link previews'),
+                  subtitle: const Text('Fetch web previews for links in notes'),
+                  value: _linkPreviewsEnabled,
+                  onChanged: _onLinkPreviewsToggled,
                 ),
                 const Divider(),
                 Padding(

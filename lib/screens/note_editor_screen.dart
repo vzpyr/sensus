@@ -124,13 +124,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     addClipboardPasteListener(_nativePasteHandler);
 
-    for (final block in _blocks) {
-      if (block.type == NoteBlockType.text &&
-          block.linkPreview == null &&
-          block.text.trim().isNotEmpty) {
-        _checkLinkPreview(block.id, block.text);
+    _linkPreviewService.isEnabled().then((enabled) {
+      if (!enabled || !mounted) return;
+      for (final block in _blocks) {
+        if (block.type == NoteBlockType.text &&
+            block.linkPreview == null &&
+            block.text.trim().isNotEmpty) {
+          _checkLinkPreview(block.id, block.text);
+        }
       }
-    }
+    });
 
     if (widget.initialAddOption != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -274,11 +277,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _checkLinkPreview(block.id, updated, immediate: true);
   }
 
-  void _checkLinkPreview(
+  Future<void> _checkLinkPreview(
     String blockId,
     String text, {
     bool immediate = false,
-  }) {
+  }) async {
+    if (!await _linkPreviewService.isEnabled()) return;
     final url = _linkPreviewService.extractFirstUrl(text);
     final index = _blocks.indexWhere((b) => b.id == blockId);
     if (index < 0) return;
