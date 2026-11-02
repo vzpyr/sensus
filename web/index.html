@@ -3,13 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f9f9">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121212">
   <base href="$FLUTTER_BASE_HREF">
   <title>Sensus</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icons/32.png">
   <link rel="apple-touch-icon" href="icons/180.png">
   <style>
-    body { background: #121212; }
+    body {
+      margin: 0;
+      background-color: #f9f9f9;
+    }
+    @media (prefers-color-scheme: dark) {
+      body {
+        background-color: #121212;
+      }
+    }
   </style>
 </head>
 <body>
