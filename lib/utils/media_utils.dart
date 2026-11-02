@@ -423,13 +423,28 @@ Future<NoteBlock> buildImageBlock({
   final prepared = await prepareImageBytes(bytes);
   final detected = detectMimeType(name: name, bytes: prepared);
   final effectiveMime = detected.startsWith('image/') ? detected : mimeType;
+  var effectiveName = name;
+  if (effectiveMime == 'image/jpeg' &&
+      !effectiveName.toLowerCase().endsWith('.jpg') &&
+      !effectiveName.toLowerCase().endsWith('.jpeg')) {
+    final dot = effectiveName.lastIndexOf('.');
+    effectiveName = dot > 0
+        ? '${effectiveName.substring(0, dot)}.jpg'
+        : '$effectiveName.jpg';
+  } else if (effectiveMime == 'image/png' &&
+      !effectiveName.toLowerCase().endsWith('.png')) {
+    final dot = effectiveName.lastIndexOf('.');
+    effectiveName = dot > 0
+        ? '${effectiveName.substring(0, dot)}.png'
+        : '$effectiveName.png';
+  }
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
     attachment: NoteAttachment(
       id: _uuid.v4(),
       type: AttachmentType.media,
-      name: name,
+      name: effectiveName,
       data: 'data:$effectiveMime;base64,${base64Encode(prepared)}',
       sizeBytes: prepared.length,
     ),

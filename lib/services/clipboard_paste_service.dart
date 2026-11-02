@@ -37,9 +37,13 @@ class PastedAttachment {
     if (!isImage) return this;
     final prepared = await prepareImageBytes(bytes);
     if (identical(prepared, bytes)) return this;
+    final detectedMime = detectImageMime(prepared) ?? mimeType;
+    final ext = _extensionForMime(detectedMime);
+    final dot = name.lastIndexOf('.');
+    final baseName = dot <= 0 ? name : name.substring(0, dot);
     return PastedAttachment(
-      name: _withPngExtension(name),
-      mimeType: 'image/png',
+      name: '$baseName.$ext',
+      mimeType: detectedMime,
       bytes: prepared,
     );
   }
@@ -56,11 +60,6 @@ class PastedAttachment {
       mimeType: mimeType,
       bytes: bytes,
     );
-  }
-
-  static String _withPngExtension(String name) {
-    final dot = name.lastIndexOf('.');
-    return dot <= 0 ? '$name.png' : '${name.substring(0, dot)}.png';
   }
 }
 

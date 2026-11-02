@@ -20,12 +20,14 @@ Uint8List _compressImageSync(Uint8List source) {
   }
 
   try {
-    final image = img.decodeImage(source);
+    var image = img.decodeImage(source);
     if (image == null) return source;
 
     if (image.numFrames > 1) {
       return source;
     }
+
+    image = img.bakeOrientation(image);
 
     final longest = image.width > image.height ? image.width : image.height;
     img.Image processed = image;
@@ -41,13 +43,19 @@ Uint8List _compressImageSync(Uint8List source) {
       );
     }
 
+    final Uint8List result;
     if (processed.hasAlpha) {
       final png = img.encodePng(processed, level: 6);
-      return Uint8List.fromList(png);
+      result = Uint8List.fromList(png);
     } else {
       final jpg = img.encodeJpg(processed, quality: 82);
-      return Uint8List.fromList(jpg);
+      result = Uint8List.fromList(jpg);
     }
+
+    if (longest <= storageImageMaxDimension && result.length >= source.length) {
+      return source;
+    }
+    return result;
   } catch (_) {
     return source;
   }
