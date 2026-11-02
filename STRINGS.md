@@ -148,6 +148,24 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Multi-select: Remainder | `Select remaining` | |
 | Multi-select: All | `Select all` | |
 | Sync Drawer Action | `Sync settings` | `Sync Settings`, `Sync` |
+| Settings Drawer Action | `Settings` | `Settings Screen`, `Preferences` |
+| Biometric Unlock Switch | `Biometric unlock` | `Biometric Unlock`, `Enable biometrics` |
+| Biometric Test Action | `Test biometric authentication` | `Test Biometrics`, `Check Biometrics` |
+| Biometric Unlock Action | `Unlock with biometrics` | `Biometric Unlock`, `Unlock with Biometrics` |
+| Biometric Success Toast | `Biometric authentication succeeded` | `Success!`, `Authenticated` |
+| Biometric Failure Toast | `Biometric authentication failed` | `Failed!`, `Authentication failed!` |
+| Biometric Enabled Toast | `Biometric unlock enabled` | `Biometrics enabled!`, `Enabled` |
+| Biometric Disabled Toast | `Biometric unlock disabled` | `Biometrics disabled!`, `Disabled` |
+| Biometric Unsupported Subtitle | `Not supported on this device` | `Unsupported`, `Biometrics unavailable` |
+| Biometric Not Enrolled Subtitle | `No biometrics enrolled` | `Not enrolled`, `No fingerprint` |
+| Biometric Unlock Enabled Subtitle | `Unlock your vault using biometrics` | |
+| Biometric Unlock Disabled Subtitle | `Use biometrics to unlock your vault` | |
+| Biometric Test Subtitle | `Verify biometric authentication works on this device` | |
+| Biometric Reason: Unlock | `Authenticate to unlock your vault` | `Unlock vault`, `Scan fingerprint` |
+| Biometric Reason: Enable | `Authenticate to enable biometric unlock` | `Enable biometrics` |
+| Biometric Reason: Test | `Authenticate to test biometric authentication` | `Test biometrics` |
+| Biometric Credentials Expired | `Biometric credentials expired. Please enter passphrase` | |
+| Sync Settings Saved Toast | `Sync settings saved` | `Settings Saved!`, `Saved` |
 | Sync Dialog Title | `Sync settings` | `Configure Sync` |
 | Sync Server URL Hint | `Server URL` | `Server Url`, `URL...` |
 | Sync Token Hint | `Auth token` | `Token...`, `Auth Token` |

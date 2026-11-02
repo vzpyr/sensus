@@ -18,7 +18,7 @@ import '../widgets/note_masonry_grid.dart';
 import '../widgets/note_sort_bottom_sheet.dart';
 import '../widgets/pill_search_bar.dart';
 import '../widgets/sync_indicator_button.dart';
-import '../widgets/sync_settings_dialog.dart';
+import 'settings_screen.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -531,17 +531,14 @@ class _HomeScreenState extends State<HomeScreen>
                   Navigator.of(context).pop();
                   _exportAllNotes();
                 },
-                onSyncSettings: () {
+                onSettings: () {
                   Navigator.of(context).pop();
-                  final repo = widget.repository;
-                  if (repo is EncryptedNotesRepository &&
-                      repo.syncService != null) {
-                    SyncSettingsDialog.show(
-                      context: context,
-                      syncService: repo.syncService!,
-                      database: repo.database,
-                    );
-                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          SettingsScreen(repository: widget.repository),
+                    ),
+                  );
                 },
                 onLock: () {
                   Navigator.of(context).pop();

@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+
+import '../repositories/encrypted_notes_repository.dart';
+import '../repositories/notes_repository.dart';
+import '../services/biometric_auth_service.dart';
+import '../services/sync_service.dart';
+import '../theme/sensus_tokens.dart';
+
+class SettingsScreen extends StatefulWidget {
+  final NotesRepository repository;
+  final BiometricAuthService biometricAuthService;
+
+  SettingsScreen({
+    super.key,
+    required this.repository,
+    BiometricAuthService? biometricAuthService,
+  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService();
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final TextEditingController _syncUrlController = TextEditingController();
+  final TextEditingController _syncTokenController = TextEditingController();
+
+  bool _isLoading = true;
+  bool _isDeviceSupported = false;
+  bool _canAuthenticate = false;
+  bool _isBiometricEnabled = false;
+  bool _syncEnabled = false;
+  bool _obscureToken = true;
+
+  SyncService? get _syncService {
+    final repo = widget.repository;
+    if (repo is EncryptedNotesRepository) {
+      return repo.syncService;
+    }
+    return null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _initSettings();
+    _syncService?.addListener(_onSyncChanged);
+  }
+
+  @override
+  void dispose() {
+    _syncService?.removeListener(_onSyncChanged);
+    _syncUrlController.dispose();
+    _syncTokenController.dispose();
+    super.dispose();
+  }
+
+  void _onSyncChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  Future<void> _initSettings() async {
+    final supported = await widget.biometricAuthService.isDeviceSupported();
+    final canAuth = await widget.biometricAuthService.canAuthenticate();
+    final biometricEnabled = await widget.biometricAuthService
+        .isBiometricUnlockEnabled();
+
+    final repo = widget.repository;
+    if (repo is EncryptedNotesRepository) {
+      final syncSettings = await repo.database.getSyncSettings();
+      if (syncSettings != null) {
+        _syncUrlController.text = syncSettings.serverUrl;
+        _syncTokenController.text = syncSettings.serverToken;
+        _syncEnabled = syncSettings.isEnabled;
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isDeviceSupported = supported;
+      _canAuthenticate = canAuth;
+      _isBiometricEnabled = biometricEnabled;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _onBiometricToggled(bool value) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+
+    if (value) {
+      final success = await widget.biometricAuthService.authenticate(
+        localizedReason: 'Authenticate to enable biometric unlock',
+      );
+      if (!mounted) return;
+
+      if (!success) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Biometric authentication failed')),
+        );
+        return;
+      }
+
+      final repo = widget.repository;
+      if (repo is EncryptedNotesRepository) {
+        final keyBytes = await repo.secretKey.extractBytes();
+        await widget.biometricAuthService.storeVaultKeyBytes(keyBytes);
+        if (!mounted) return;
+        setState(() {
+          _isBiometricEnabled = true;
+        });
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Biometric unlock enabled')),
+        );
+      }
+    } else {
+      await widget.biometricAuthService.clearStoredVaultKey();
+      if (!mounted) return;
+      setState(() {
+        _isBiometricEnabled = false;
+      });
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Biometric unlock disabled')),
+      );
+    }
+  }
+
+  Future<void> _testBiometrics() async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+
+    final success = await widget.biometricAuthService.authenticate(
+      localizedReason: 'Authenticate to test biometric authentication',
+    );
+    if (!mounted) return;
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'Biometric authentication succeeded'
+              : 'Biometric authentication failed',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveSyncSettings() async {
+    final service = _syncService;
+    if (service == null) return;
+
+    await service.configure(
+      serverUrl: _syncUrlController.text,
+      serverToken: _syncTokenController.text,
+      isEnabled: _syncEnabled,
+    );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Sync settings saved')));
+  }
+
+  Future<void> _syncNow() async {
+    await _saveSyncSettings();
+    await _syncService?.syncNow();
+  }
+
+  String _formatSyncStatus() {
+    final service = _syncService;
+    if (service == null) return 'Sync disabled';
+
+    switch (service.state) {
+      case SyncState.syncing:
+        return 'Syncing';
+      case SyncState.idle:
+        return 'Synced';
+      case SyncState.error:
+        final err = service.errorMessage;
+        return err != null && err.isNotEmpty
+            ? 'Sync error: $err'
+            : 'Sync error';
+      case SyncState.unconfigured:
+        return 'Sync disabled';
+    }
+  }
+
+  Widget _buildBiometricSubtitle() {
+    if (!_isDeviceSupported) {
+      return const Text('Not supported on this device');
+    }
+    if (!_canAuthenticate) {
+      return const Text('No biometrics enrolled');
+    }
+    if (_isBiometricEnabled) {
+      return const Text('Unlock your vault using biometrics');
+    }
+    return const Text('Use biometrics to unlock your vault');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    if (_isLoading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Settings')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final canToggleBiometrics =
+        _isDeviceSupported &&
+        _canAuthenticate &&
+        widget.repository is EncryptedNotesRepository;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: SensusBreakpoints.compactMaxWidth,
+            ),
+            child: ListView(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Security',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint_rounded),
+                  title: const Text('Biometric unlock'),
+                  subtitle: _buildBiometricSubtitle(),
+                  value: _isBiometricEnabled,
+                  onChanged: canToggleBiometrics ? _onBiometricToggled : null,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.security_rounded),
+                  title: const Text('Test biometric authentication'),
+                  subtitle: const Text(
+                    'Verify biometric authentication works on this device',
+                  ),
+                  enabled: _isDeviceSupported && _canAuthenticate,
+                  onTap: _testBiometrics,
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Sync',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.sync_rounded),
+                  title: const Text('Enable sync'),
+                  value: _syncEnabled,
+                  onChanged: (val) {
+                    setState(() {
+                      _syncEnabled = val;
+                    });
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                    SensusSpacing.lg,
+                    SensusSpacing.md,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _syncUrlController,
+                        decoration: const InputDecoration(
+                          labelText: 'Server URL',
+                          hintText: 'https://sync.example.com',
+                          prefixIcon: Icon(Icons.dns_outlined),
+                        ),
+                        keyboardType: TextInputType.url,
+                      ),
+                      const SizedBox(height: SensusSpacing.md),
+                      TextField(
+                        controller: _syncTokenController,
+                        obscureText: _obscureToken,
+                        decoration: InputDecoration(
+                          labelText: 'Auth token',
+                          prefixIcon: const Icon(Icons.key_outlined),
+                          suffixIcon: IconButton(
+                            tooltip: _obscureToken
+                                ? 'Show token'
+                                : 'Hide token',
+                            icon: Icon(
+                              _obscureToken
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscureToken = !_obscureToken;
+                              });
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: SensusSpacing.md),
+                      Text(
+                        _formatSyncStatus(),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: _syncService?.state == SyncState.error
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: SensusSpacing.md),
+                      Row(
+                        children: [
+                          FilledButton(
+                            onPressed: _saveSyncSettings,
+                            child: const Text('Save'),
+                          ),
+                          if (_syncEnabled &&
+                              _syncService?.state != SyncState.syncing) ...[
+                            const SizedBox(width: SensusSpacing.sm),
+                            TextButton(
+                              onPressed: _syncNow,
+                              child: const Text('Sync now'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

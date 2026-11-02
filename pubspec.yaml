@@ -27,13 +27,15 @@ dependencies:
   package_info_plus: ^10.2.2
   share_plus: ^13.3.1
   image_picker: ^1.2.4
-  file_picker: ^13.3.0
+  file_picker: ^13.3.2
   record: ^7.1.2
   audioplayers: ^6.8.1
   pasteboard: ^0.6.0
   uri_content: ^4.0.1
-  archive: ^4.5.2
+  archive: ^4.6.0
   http: ^1.6.0
+  local_auth: ^3.0.2
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

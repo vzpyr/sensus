@@ -10,7 +10,7 @@ class AppDrawer extends StatelessWidget {
   final ValueChanged<NoteFolder> onFolderSelected;
   final VoidCallback? onImport;
   final VoidCallback? onExport;
-  final VoidCallback? onSyncSettings;
+  final VoidCallback? onSettings;
   final VoidCallback? onLock;
   final VoidCallback? onReset;
   final List<String> allLabels;
@@ -24,7 +24,7 @@ class AppDrawer extends StatelessWidget {
     required this.onFolderSelected,
     this.onImport,
     this.onExport,
-    this.onSyncSettings,
+    this.onSettings,
     this.onLock,
     this.onReset,
     this.allLabels = const [],
@@ -36,7 +36,7 @@ class AppDrawer extends StatelessWidget {
   List<VoidCallback?> get actions => [
     onImport,
     onExport,
-    onSyncSettings,
+    onSettings,
     onLock,
     onReset,
   ];
@@ -140,9 +140,9 @@ class AppDrawer extends StatelessWidget {
           label: Text('Export all'),
         ),
         const NavigationDrawerDestination(
-          icon: Icon(Icons.sync_rounded),
-          selectedIcon: Icon(Icons.sync_rounded),
-          label: Text('Sync settings'),
+          icon: Icon(Icons.settings_outlined),
+          selectedIcon: Icon(Icons.settings_rounded),
+          label: Text('Settings'),
         ),
         const NavigationDrawerDestination(
           icon: Icon(Icons.lock_outline_rounded),

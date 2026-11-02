@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../database/app_database.dart';
 import '../repositories/encrypted_notes_repository.dart';
+import '../services/biometric_auth_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
 import 'home_screen.dart';
@@ -14,12 +15,14 @@ import '../theme/sensus_tokens.dart';
 class VaultLockScreen extends StatefulWidget {
   final AppDatabase database;
   final EncryptionService encryptionService;
+  final BiometricAuthService biometricAuthService;
 
-  const VaultLockScreen({
+  VaultLockScreen({
     super.key,
     required this.database,
     required this.encryptionService,
-  });
+    BiometricAuthService? biometricAuthService,
+  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService();
 
   @override
   State<VaultLockScreen> createState() => _VaultLockScreenState();
@@ -32,6 +35,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   bool _isLoading = true;
   bool _isProcessing = false;
   bool _isConfigured = false;
+  bool _isBiometricAvailable = false;
+  bool _hasAutoPromptedBiometrics = false;
   bool _obscureText = true;
   bool _obscureConfirm = true;
   String? _errorMessage;
@@ -54,17 +59,104 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   Future<void> _loadVaultConfig() async {
     try {
       final config = await widget.database.getVaultConfig();
+      final canAuth = await widget.biometricAuthService.canAuthenticate();
+      final hasStoredKey = await widget.biometricAuthService
+          .isBiometricUnlockEnabled();
       if (!mounted) return;
       setState(() {
         _vaultConfig = config;
         _isConfigured = config != null;
+        _isBiometricAvailable = config != null && canAuth && hasStoredKey;
         _isLoading = false;
       });
+      if (_isBiometricAvailable && !_hasAutoPromptedBiometrics) {
+        _hasAutoPromptedBiometrics = true;
+        unawaited(_unlockWithBiometrics());
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = e.toString();
+      });
+    }
+  }
+
+  Future<void> _unlockWithBiometrics() async {
+    if (_vaultConfig == null || _isProcessing) return;
+
+    final authenticated = await widget.biometricAuthService.authenticate(
+      localizedReason: 'Authenticate to unlock your vault',
+    );
+    if (!authenticated) return;
+
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final key = await widget.biometricAuthService.getStoredVaultSecretKey();
+      if (key == null) {
+        if (!mounted) return;
+        setState(() {
+          _isProcessing = false;
+          _isBiometricAvailable = false;
+          _errorMessage =
+              'Biometric credentials expired. Please enter passphrase';
+        });
+        return;
+      }
+
+      final isValid = await widget.encryptionService.verifyCanary(
+        key: key,
+        nonce: _vaultConfig!.canaryNonce,
+        ciphertext: _vaultConfig!.canaryCiphertext,
+        mac: _vaultConfig!.canaryMac,
+      );
+
+      if (!isValid) {
+        await widget.biometricAuthService.clearStoredVaultKey();
+        if (!mounted) return;
+        setState(() {
+          _isProcessing = false;
+          _isBiometricAvailable = false;
+          _errorMessage =
+              'Biometric credentials expired. Please enter passphrase';
+        });
+        return;
+      }
+
+      final repository = await EncryptedNotesRepository.load(
+        database: widget.database,
+        encryptionService: widget.encryptionService,
+        secretKey: key,
+      );
+
+      final syncService = SyncService(
+        database: widget.database,
+        encryptionService: widget.encryptionService,
+        secretKey: key,
+        onRemoteChangesApplied: () async {
+          await repository.reloadFromDatabase();
+        },
+      );
+      repository.syncService = syncService;
+      unawaited(syncService.initialize());
+
+      _passphraseController.clear();
+
+      if (!mounted) return;
+      setState(() {
+        _unlockedRepository = repository;
+        _isProcessing = false;
+      });
+    } catch (error) {
+      debugPrint('Biometric unlock failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+        _errorMessage = 'Failed to unlock vault';
       });
     }
   }
@@ -226,6 +318,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     setState(() {
       _unlockedRepository = null;
       _errorMessage = null;
+      _hasAutoPromptedBiometrics = false;
       _obscureText = true;
       _obscureConfirm = true;
     });
@@ -236,6 +329,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     setState(() {
       _isProcessing = true;
     });
+    await widget.biometricAuthService.clearStoredVaultKey();
     await widget.database.clearAllData();
     _passphraseController.clear();
     _confirmController.clear();
@@ -244,6 +338,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       _unlockedRepository = null;
       _vaultConfig = null;
       _isConfigured = false;
+      _isBiometricAvailable = false;
+      _hasAutoPromptedBiometrics = false;
       _isProcessing = false;
       _errorMessage = null;
       _obscureText = true;
@@ -411,6 +507,14 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
                           )
                         : Text(_isConfigured ? 'Unlock' : 'Create vault'),
                   ),
+                  if (_isConfigured && _isBiometricAvailable) ...[
+                    const SizedBox(height: SensusSpacing.md),
+                    OutlinedButton.icon(
+                      onPressed: _isProcessing ? null : _unlockWithBiometrics,
+                      icon: const Icon(Icons.fingerprint_rounded),
+                      label: const Text('Unlock with biometrics'),
+                    ),
+                  ],
                   if (_isConfigured) ...[
                     const SizedBox(height: SensusSpacing.lg),
                     TextButton(
