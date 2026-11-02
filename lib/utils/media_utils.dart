@@ -616,7 +616,13 @@ String formatFileSize(int bytes) {
 
 String formatDuration(int seconds) {
   const secondsPerMinute = 60;
-  final m = seconds ~/ secondsPerMinute;
-  final s = seconds % secondsPerMinute;
+  const minutesPerHour = 60;
+  final h = seconds ~/ (secondsPerMinute * minutesPerHour);
+  final rem = seconds % (secondsPerMinute * minutesPerHour);
+  final m = rem ~/ secondsPerMinute;
+  final s = rem % secondsPerMinute;
+  if (h > 0) {
+    return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
   return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
 }

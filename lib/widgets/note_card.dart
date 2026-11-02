@@ -229,6 +229,16 @@ class NoteCard extends StatelessWidget {
                 ),
               ),
             );
+          } else if (att.isVideo) {
+            remainingBadges.add(
+              Chip(
+                avatar: const Icon(Icons.videocam_outlined),
+                label: Text(
+                  att.name.isNotEmpty ? att.name : 'Video',
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+            );
           } else {
             remainingBadges.add(
               Chip(

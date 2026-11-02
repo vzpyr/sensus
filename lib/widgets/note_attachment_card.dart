@@ -8,6 +8,7 @@ import '../utils/image_utils.dart';
 import '../utils/media_utils.dart';
 import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
+import 'note_video_card.dart';
 import '../theme/sensus_tokens.dart';
 
 class NoteAttachmentCard extends StatelessWidget {
@@ -68,6 +69,17 @@ class NoteAttachmentCard extends StatelessWidget {
         onDeleted: onDeleted,
         showDeleteAction: showDeleteAction,
         storeBlob: storeBlob,
+        loadBlobBytes: loadBlobBytes,
+      );
+    }
+
+    const maxVideoBytes = 100 * 1024 * 1024;
+    if (attachment.isVideo && (attachment.sizeBytes ?? 0) <= maxVideoBytes) {
+      return NoteVideoCard(
+        attachment: attachment,
+        onUpdated: onUpdated,
+        onDeleted: onDeleted,
+        showDeleteAction: showDeleteAction,
         loadBlobBytes: loadBlobBytes,
       );
     }

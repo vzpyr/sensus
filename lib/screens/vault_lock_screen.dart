@@ -14,6 +14,7 @@ import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
 import '../widgets/note_audio_card.dart';
 import '../widgets/note_image_attachment.dart';
+import '../widgets/note_video_card.dart';
 import 'home_screen.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -147,6 +148,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
+      NoteVideoCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
         database: widget.database,
@@ -225,6 +228,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
+      NoteVideoCard.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
@@ -307,6 +312,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
+      NoteVideoCard.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
