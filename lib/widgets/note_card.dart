@@ -39,14 +39,12 @@ class NoteCard extends StatelessWidget {
     );
     final cardColor = noteColor ?? theme.colorScheme.surfaceContainerLow;
 
-    // Build sequential preview elements from the note's blocks in chronological order
     final previewWidgets = <Widget>[];
     final remainingBadges = <Widget>[];
 
-    // Track budget so cards remain well-proportioned
-    int textBudget = 5;
-    int checklistBudget = 4;
-    int visualItemBudget = 1;
+    int textBudget = hasDirectBanner ? 3 : 5;
+    int checklistBudget = hasDirectBanner ? 3 : 4;
+    int visualItemBudget = hasDirectBanner ? 0 : 1;
 
     for (final block in note.blocks) {
       switch (block.type) {
@@ -73,52 +71,59 @@ class NoteCard extends StatelessWidget {
               ),
             );
           }
-          if (block.linkPreview != null &&
-              !block.linkPreview!.isDismissed &&
-              visualItemBudget > 0) {
-            visualItemBudget--;
+          if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
             final lp = block.linkPreview!;
             final host = Uri.tryParse(lp.url)?.host ?? lp.url;
-            previewWidgets.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: SensusSpacing.xs),
-                child: Card(
-                  clipBehavior: Clip.antiAlias,
-                  color: theme.colorScheme.surfaceContainerLow,
-                  child: Padding(
-                    padding: const EdgeInsets.all(SensusSpacing.sm),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.link_rounded),
-                        const SizedBox(width: SensusSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                host,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.primary,
+            if (visualItemBudget > 0) {
+              visualItemBudget--;
+              previewWidgets.add(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SensusSpacing.xs),
+                  child: Card(
+                    clipBehavior: Clip.antiAlias,
+                    color: theme.colorScheme.surfaceContainerLow,
+                    child: Padding(
+                      padding: const EdgeInsets.all(SensusSpacing.sm),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.link_rounded),
+                          const SizedBox(width: SensusSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  host,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                lp.title,
-                                style: theme.textTheme.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                                Text(
+                                  lp.title,
+                                  style: theme.textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
+              );
+            } else {
+              remainingBadges.add(
+                Chip(
+                  avatar: const Icon(Icons.link_rounded),
+                  label: Text(host, style: theme.textTheme.labelSmall),
+                ),
+              );
+            }
           }
           break;
 
@@ -191,7 +196,10 @@ class NoteCard extends StatelessWidget {
               previewWidgets.add(
                 Padding(
                   padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                  child: DrawingPreviewWidget(drawing: block.drawing!),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: DrawingPreviewWidget(drawing: block.drawing!),
+                  ),
                 ),
               );
             } else {
@@ -217,21 +225,37 @@ class NoteCard extends StatelessWidget {
         case NoteBlockType.attachment:
           final att = block.attachment;
           if (att == null) break;
-          if (att.isImage && visualItemBudget > 0) {
-            visualItemBudget--;
-            previewWidgets.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(SensusSpacing.sm),
-                  child: NoteImageAttachment(
-                    imageUrl: att.data,
-                    fit: BoxFit.fitWidth,
-                    cacheWidth: imagePreviewCacheWidth,
+          if (att.isImage) {
+            if (visualItemBudget > 0) {
+              visualItemBudget--;
+              previewWidgets.add(
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: NoteImageAttachment(
+                        imageUrl: att.data,
+                        fit: BoxFit.cover,
+                        cacheWidth: imagePreviewCacheWidth,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            );
+              );
+            } else {
+              remainingBadges.add(
+                Chip(
+                  avatar: const Icon(Icons.image_outlined),
+                  label: Text(
+                    att.name.isNotEmpty ? att.name : 'Image',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+              );
+            }
           } else if (att.isAudio) {
             remainingBadges.add(
               Chip(
@@ -281,11 +305,11 @@ class NoteCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (hasDirectBanner)
-                      SizedBox(
-                        width: double.infinity,
+                      AspectRatio(
+                        aspectRatio: 16 / 9,
                         child: NoteImageAttachment(
                           imageUrl: note.imageUrl!,
-                          fit: BoxFit.fitWidth,
+                          fit: BoxFit.cover,
                           cacheWidth: imagePreviewCacheWidth,
                         ),
                       ),
@@ -353,10 +377,27 @@ class NoteCard extends StatelessWidget {
                           ...previewWidgets,
                           if (remainingBadges.isNotEmpty) ...[
                             const SizedBox(height: SensusSpacing.xs),
-                            Wrap(
-                              spacing: SensusSpacing.xs,
-                              runSpacing: SensusSpacing.xs,
-                              children: remainingBadges,
+                            Builder(
+                              builder: (context) {
+                                const int maxBadges = 3;
+                                final displayedBadges =
+                                    remainingBadges.length > maxBadges
+                                    ? [
+                                        ...remainingBadges.take(maxBadges - 1),
+                                        Chip(
+                                          label: Text(
+                                            '+ ${remainingBadges.length - (maxBadges - 1)} more',
+                                            style: theme.textTheme.labelSmall,
+                                          ),
+                                        ),
+                                      ]
+                                    : remainingBadges;
+                                return Wrap(
+                                  spacing: SensusSpacing.xs,
+                                  runSpacing: SensusSpacing.xs,
+                                  children: displayedBadges,
+                                );
+                              },
                             ),
                           ],
                           if (isEmptyNote)
