@@ -1341,6 +1341,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   _blocks.last.type == NoteBlockType.text &&
                                   (_blocks.last.linkPreview == null ||
                                       _blocks.last.linkPreview!.isDismissed)) {
+                                final ctrl = _textControllers[_blocks.last.id];
+                                if (ctrl != null) {
+                                  ctrl.selection = TextSelection.collapsed(
+                                    offset: ctrl.text.length,
+                                  );
+                                }
                                 _getTextFocusNode(_blocks.last).requestFocus();
                                 SystemChannels.textInput.invokeMethod<void>(
                                   'TextInput.show',
