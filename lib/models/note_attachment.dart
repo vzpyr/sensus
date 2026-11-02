@@ -1,6 +1,6 @@
 import '../utils/media_utils.dart';
 
-enum AttachmentType { drawing, audio, media, file }
+enum AttachmentType { drawing, audio, media, file, video }
 
 class NoteAttachment {
   final String id;
@@ -36,13 +36,18 @@ class NoteAttachment {
     return isAudioMedia(name: name, mimeType: mimeType, data: data);
   }
 
+  bool get isVideo {
+    if (type == AttachmentType.video) return true;
+    return isVideoMedia(name: name, mimeType: mimeType, data: data);
+  }
+
   bool get isImage {
-    if (isAudio) return false;
+    if (isAudio || isVideo) return false;
     if (type == AttachmentType.drawing) return true;
     return isImageMedia(name: name, mimeType: mimeType, data: data);
   }
 
-  bool get isFile => !isAudio && !isImage && !isDrawing;
+  bool get isFile => !isAudio && !isImage && !isDrawing && !isVideo;
 
   NoteAttachment copyWith({
     String? id,

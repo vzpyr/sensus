@@ -10,8 +10,10 @@ export 'media_utils.dart'
     show
         buildMediaBlock,
         buildAudioBlock,
+        buildVideoBlock,
         isAudioMedia,
         isImageMedia,
+        isVideoMedia,
         isFileMedia,
         detectMimeType,
         formatFileSize,
@@ -46,6 +48,19 @@ NoteBlock buildImageBlock({
 }) {
   return buildAttachmentBlock(
     type: AttachmentType.media,
+    name: name,
+    bytes: bytes,
+    mimeType: mimeType,
+  );
+}
+
+NoteBlock buildVideoBlock({
+  required String name,
+  required Uint8List bytes,
+  String mimeType = 'video/mp4',
+}) {
+  return buildAttachmentBlock(
+    type: AttachmentType.video,
     name: name,
     bytes: bytes,
     mimeType: mimeType,

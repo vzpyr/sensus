@@ -153,6 +153,8 @@ func corsMiddleware(next http.Handler) http.Handler {
 }
 
 func initSchema(db *sql.DB) error {
+	_, _ = db.Exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;`)
+
 	tables := `
 	CREATE TABLE IF NOT EXISTS notes (
 		id TEXT NOT NULL,
@@ -227,12 +229,64 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *Server) fetchRemoteNotes(vaultID string, since int64) ([]NoteRecord, error) {
+	noteRows, err := s.db.Query(`
+		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at
+		FROM notes
+		WHERE vault_id = ? AND server_rev > ?
+	`, vaultID, since)
+	if err != nil {
+		return nil, err
+	}
+	defer noteRows.Close()
+
+	remoteNotes := make([]NoteRecord, 0)
+	for noteRows.Next() {
+		var n NoteRecord
+		var delInt int
+		var blockOrderStr string
+		if err := noteRows.Scan(&n.ID, &n.VaultID, &n.Folder, &n.UpdatedAt, &n.CreatedAt, &delInt, &n.Nonce, &n.Ciphertext, &n.Mac, &blockOrderStr, &n.BlockOrderUpdatedAt); err != nil {
+			continue
+		}
+		n.Deleted = delInt == 1
+		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
+		remoteNotes = append(remoteNotes, n)
+	}
+	return remoteNotes, noteRows.Err()
+}
+
+func (s *Server) fetchRemoteBlocks(vaultID string, since int64) ([]BlockRecord, error) {
+	blockRows, err := s.db.Query(`
+		SELECT id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac
+		FROM blocks
+		WHERE vault_id = ? AND server_rev > ?
+	`, vaultID, since)
+	if err != nil {
+		return nil, err
+	}
+	defer blockRows.Close()
+
+	remoteBlocks := make([]BlockRecord, 0)
+	for blockRows.Next() {
+		var b BlockRecord
+		var delInt int
+		if err := blockRows.Scan(&b.ID, &b.NoteID, &b.VaultID, &b.UpdatedAt, &delInt, &b.Nonce, &b.Ciphertext, &b.Mac); err != nil {
+			continue
+		}
+		b.Deleted = delInt == 1
+		remoteBlocks = append(remoteBlocks, b)
+	}
+	return remoteBlocks, blockRows.Err()
+}
+
 func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	vaultID := r.PathValue("vault_id")
 	if vaultID == "" {
 		http.Error(w, "Vault ID is required", http.StatusBadRequest)
 		return
 	}
+
+	r.Body = http.MaxBytesReader(w, r.Body, 100*1024*1024)
 
 	var req SyncRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -243,19 +297,41 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	var currentRev int64 = 0
+	_ = s.db.QueryRow(`SELECT current_rev FROM vault_sequences WHERE vault_id = ?`, vaultID).Scan(&currentRev)
+
+	if req.Since > currentRev {
+		req.Since = 0
+	}
+
+	if len(req.Notes) == 0 && len(req.Blocks) == 0 {
+		remoteNotes, err := s.fetchRemoteNotes(vaultID, req.Since)
+		if err != nil {
+			http.Error(w, "Could not query notes", http.StatusInternalServerError)
+			return
+		}
+
+		remoteBlocks, err := s.fetchRemoteBlocks(vaultID, req.Since)
+		if err != nil {
+			http.Error(w, "Could not query blocks", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(SyncResponse{
+			Cursor: currentRev,
+			Notes:  remoteNotes,
+			Blocks: remoteBlocks,
+		})
+		return
+	}
+
 	tx, err := s.db.Begin()
 	if err != nil {
 		http.Error(w, "Could not start database transaction", http.StatusInternalServerError)
 		return
 	}
 	defer tx.Rollback()
-
-	var currentRev int64 = 0
-	_ = tx.QueryRow(`SELECT current_rev FROM vault_sequences WHERE vault_id = ?`, vaultID).Scan(&currentRev)
-
-	if req.Since > currentRev {
-		req.Since = 0
-	}
 
 	for _, n := range req.Notes {
 		var existingUpdatedAt int64
@@ -399,66 +475,22 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	remoteNotes := make([]NoteRecord, 0)
-	noteRows, err := s.db.Query(`
-		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at
-		FROM notes
-		WHERE vault_id = ? AND server_rev > ?
-	`, vaultID, req.Since)
+	remoteNotes, err := s.fetchRemoteNotes(vaultID, req.Since)
 	if err != nil {
 		http.Error(w, "Could not query notes", http.StatusInternalServerError)
 		return
 	}
-	defer noteRows.Close()
 
-	for noteRows.Next() {
-		var n NoteRecord
-		var delInt int
-		var blockOrderStr string
-		if err := noteRows.Scan(&n.ID, &n.VaultID, &n.Folder, &n.UpdatedAt, &n.CreatedAt, &delInt, &n.Nonce, &n.Ciphertext, &n.Mac, &blockOrderStr, &n.BlockOrderUpdatedAt); err != nil {
-			continue
-		}
-		n.Deleted = delInt == 1
-		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
-		remoteNotes = append(remoteNotes, n)
-	}
-	if err := noteRows.Err(); err != nil {
-		http.Error(w, "Could not read notes", http.StatusInternalServerError)
-		return
-	}
-
-	remoteBlocks := make([]BlockRecord, 0)
-	blockRows, err := s.db.Query(`
-		SELECT id, note_id, vault_id, updated_at, deleted, nonce, ciphertext, mac
-		FROM blocks
-		WHERE vault_id = ? AND server_rev > ?
-	`, vaultID, req.Since)
+	remoteBlocks, err := s.fetchRemoteBlocks(vaultID, req.Since)
 	if err != nil {
 		http.Error(w, "Could not query blocks", http.StatusInternalServerError)
 		return
 	}
-	defer blockRows.Close()
 
-	for blockRows.Next() {
-		var b BlockRecord
-		var delInt int
-		if err := blockRows.Scan(&b.ID, &b.NoteID, &b.VaultID, &b.UpdatedAt, &delInt, &b.Nonce, &b.Ciphertext, &b.Mac); err != nil {
-			continue
-		}
-		b.Deleted = delInt == 1
-		remoteBlocks = append(remoteBlocks, b)
-	}
-	if err := blockRows.Err(); err != nil {
-		http.Error(w, "Could not read blocks", http.StatusInternalServerError)
-		return
-	}
-
-	resp := SyncResponse{
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(SyncResponse{
 		Cursor: currentRev,
 		Notes:  remoteNotes,
 		Blocks: remoteBlocks,
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(resp)
+	})
 }

@@ -37,12 +37,27 @@ class EncryptionService {
     return _algorithm.encrypt(utf8.encode(plaintext), secretKey: key);
   }
 
+  Future<SecretBox> encryptBytes({
+    required List<int> bytes,
+    required SecretKey key,
+  }) {
+    return _algorithm.encrypt(bytes, secretKey: key);
+  }
+
   Future<String> decrypt({
     required SecretBox secretBox,
     required SecretKey key,
   }) async {
     final clearTextBytes = await _algorithm.decrypt(secretBox, secretKey: key);
     return utf8.decode(clearTextBytes);
+  }
+
+  Future<Uint8List> decryptBytes({
+    required SecretBox secretBox,
+    required SecretKey key,
+  }) async {
+    final clearTextBytes = await _algorithm.decrypt(secretBox, secretKey: key);
+    return Uint8List.fromList(clearTextBytes);
   }
 
   Future<SecretBox> createCanary(SecretKey key) {
@@ -59,7 +74,7 @@ class EncryptionService {
       final box = SecretBox(ciphertext, nonce: nonce, mac: Mac(mac));
       final decrypted = await decrypt(secretBox: box, key: key);
       return decrypted == canaryToken;
-    } on SecretBoxAuthenticationError {
+    } catch (_) {
       return false;
     }
   }

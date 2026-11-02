@@ -512,6 +512,21 @@ class $EncryptedNotesTable extends EncryptedNotes
         requiredDuringInsert: false,
         defaultValue: currentDateAndTime,
       );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -525,6 +540,7 @@ class $EncryptedNotesTable extends EncryptedNotes
     mac,
     blockOrder,
     blockOrderUpdatedAt,
+    isDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -618,6 +634,12 @@ class $EncryptedNotesTable extends EncryptedNotes
         ),
       );
     }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -671,6 +693,10 @@ class $EncryptedNotesTable extends EncryptedNotes
         DriftSqlType.dateTime,
         data['${effectivePrefix}block_order_updated_at'],
       )!,
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
     );
   }
 
@@ -692,6 +718,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
   final Uint8List mac;
   final String blockOrder;
   final DateTime blockOrderUpdatedAt;
+  final bool isDirty;
   const EncryptedNote({
     required this.id,
     required this.folder,
@@ -704,6 +731,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     required this.mac,
     required this.blockOrder,
     required this.blockOrderUpdatedAt,
+    required this.isDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -719,6 +747,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     map['mac'] = Variable<Uint8List>(mac);
     map['block_order'] = Variable<String>(blockOrder);
     map['block_order_updated_at'] = Variable<DateTime>(blockOrderUpdatedAt);
+    map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
 
@@ -735,6 +764,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       mac: Value(mac),
       blockOrder: Value(blockOrder),
       blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
+      isDirty: Value(isDirty),
     );
   }
 
@@ -757,6 +787,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       blockOrderUpdatedAt: serializer.fromJson<DateTime>(
         json['blockOrderUpdatedAt'],
       ),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
   @override
@@ -774,6 +805,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       'mac': serializer.toJson<Uint8List>(mac),
       'blockOrder': serializer.toJson<String>(blockOrder),
       'blockOrderUpdatedAt': serializer.toJson<DateTime>(blockOrderUpdatedAt),
+      'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
 
@@ -789,6 +821,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     Uint8List? mac,
     String? blockOrder,
     DateTime? blockOrderUpdatedAt,
+    bool? isDirty,
   }) => EncryptedNote(
     id: id ?? this.id,
     folder: folder ?? this.folder,
@@ -801,6 +834,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     mac: mac ?? this.mac,
     blockOrder: blockOrder ?? this.blockOrder,
     blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
+    isDirty: isDirty ?? this.isDirty,
   );
   EncryptedNote copyWithCompanion(EncryptedNotesCompanion data) {
     return EncryptedNote(
@@ -821,6 +855,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       blockOrderUpdatedAt: data.blockOrderUpdatedAt.present
           ? data.blockOrderUpdatedAt.value
           : this.blockOrderUpdatedAt,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
 
@@ -837,7 +872,8 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
           ..write('ciphertext: $ciphertext, ')
           ..write('mac: $mac, ')
           ..write('blockOrder: $blockOrder, ')
-          ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt')
+          ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
+          ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
@@ -855,6 +891,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     $driftBlobEquality.hash(mac),
     blockOrder,
     blockOrderUpdatedAt,
+    isDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -870,7 +907,8 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
           $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
           $driftBlobEquality.equals(other.mac, this.mac) &&
           other.blockOrder == this.blockOrder &&
-          other.blockOrderUpdatedAt == this.blockOrderUpdatedAt);
+          other.blockOrderUpdatedAt == this.blockOrderUpdatedAt &&
+          other.isDirty == this.isDirty);
 }
 
 class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
@@ -885,6 +923,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
   final Value<Uint8List> mac;
   final Value<String> blockOrder;
   final Value<DateTime> blockOrderUpdatedAt;
+  final Value<bool> isDirty;
   final Value<int> rowid;
   const EncryptedNotesCompanion({
     this.id = const Value.absent(),
@@ -898,6 +937,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     this.mac = const Value.absent(),
     this.blockOrder = const Value.absent(),
     this.blockOrderUpdatedAt = const Value.absent(),
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EncryptedNotesCompanion.insert({
@@ -912,6 +952,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     required Uint8List mac,
     this.blockOrder = const Value.absent(),
     this.blockOrderUpdatedAt = const Value.absent(),
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        folder = Value(folder),
@@ -932,6 +973,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     Expression<Uint8List>? mac,
     Expression<String>? blockOrder,
     Expression<DateTime>? blockOrderUpdatedAt,
+    Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -947,6 +989,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
       if (blockOrder != null) 'block_order': blockOrder,
       if (blockOrderUpdatedAt != null)
         'block_order_updated_at': blockOrderUpdatedAt,
+      if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -963,6 +1006,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     Value<Uint8List>? mac,
     Value<String>? blockOrder,
     Value<DateTime>? blockOrderUpdatedAt,
+    Value<bool>? isDirty,
     Value<int>? rowid,
   }) {
     return EncryptedNotesCompanion(
@@ -977,6 +1021,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
       mac: mac ?? this.mac,
       blockOrder: blockOrder ?? this.blockOrder,
       blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
+      isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1019,6 +1064,9 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
         blockOrderUpdatedAt.value,
       );
     }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1039,6 +1087,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
           ..write('mac: $mac, ')
           ..write('blockOrder: $blockOrder, ')
           ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
+          ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1124,6 +1173,21 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     type: DriftSqlType.blob,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1133,6 +1197,7 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     nonce,
     ciphertext,
     mac,
+    isDirty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1197,6 +1262,12 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     } else if (isInserting) {
       context.missing(_macMeta);
     }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
     return context;
   }
 
@@ -1234,6 +1305,10 @@ class $EncryptedBlocksTable extends EncryptedBlocks
         DriftSqlType.blob,
         data['${effectivePrefix}mac'],
       )!,
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
     );
   }
 
@@ -1251,6 +1326,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
   final Uint8List nonce;
   final Uint8List ciphertext;
   final Uint8List mac;
+  final bool isDirty;
   const EncryptedBlock({
     required this.id,
     required this.noteId,
@@ -1259,6 +1335,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     required this.nonce,
     required this.ciphertext,
     required this.mac,
+    required this.isDirty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1270,6 +1347,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     map['nonce'] = Variable<Uint8List>(nonce);
     map['ciphertext'] = Variable<Uint8List>(ciphertext);
     map['mac'] = Variable<Uint8List>(mac);
+    map['is_dirty'] = Variable<bool>(isDirty);
     return map;
   }
 
@@ -1282,6 +1360,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
       nonce: Value(nonce),
       ciphertext: Value(ciphertext),
       mac: Value(mac),
+      isDirty: Value(isDirty),
     );
   }
 
@@ -1298,6 +1377,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
       nonce: serializer.fromJson<Uint8List>(json['nonce']),
       ciphertext: serializer.fromJson<Uint8List>(json['ciphertext']),
       mac: serializer.fromJson<Uint8List>(json['mac']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
     );
   }
   @override
@@ -1311,6 +1391,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
       'nonce': serializer.toJson<Uint8List>(nonce),
       'ciphertext': serializer.toJson<Uint8List>(ciphertext),
       'mac': serializer.toJson<Uint8List>(mac),
+      'isDirty': serializer.toJson<bool>(isDirty),
     };
   }
 
@@ -1322,6 +1403,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     Uint8List? nonce,
     Uint8List? ciphertext,
     Uint8List? mac,
+    bool? isDirty,
   }) => EncryptedBlock(
     id: id ?? this.id,
     noteId: noteId ?? this.noteId,
@@ -1330,6 +1412,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     nonce: nonce ?? this.nonce,
     ciphertext: ciphertext ?? this.ciphertext,
     mac: mac ?? this.mac,
+    isDirty: isDirty ?? this.isDirty,
   );
   EncryptedBlock copyWithCompanion(EncryptedBlocksCompanion data) {
     return EncryptedBlock(
@@ -1342,6 +1425,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
           ? data.ciphertext.value
           : this.ciphertext,
       mac: data.mac.present ? data.mac.value : this.mac,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
     );
   }
 
@@ -1354,7 +1438,8 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
           ..write('deleted: $deleted, ')
           ..write('nonce: $nonce, ')
           ..write('ciphertext: $ciphertext, ')
-          ..write('mac: $mac')
+          ..write('mac: $mac, ')
+          ..write('isDirty: $isDirty')
           ..write(')'))
         .toString();
   }
@@ -1368,6 +1453,7 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     $driftBlobEquality.hash(nonce),
     $driftBlobEquality.hash(ciphertext),
     $driftBlobEquality.hash(mac),
+    isDirty,
   );
   @override
   bool operator ==(Object other) =>
@@ -1379,7 +1465,8 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
           other.deleted == this.deleted &&
           $driftBlobEquality.equals(other.nonce, this.nonce) &&
           $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
-          $driftBlobEquality.equals(other.mac, this.mac));
+          $driftBlobEquality.equals(other.mac, this.mac) &&
+          other.isDirty == this.isDirty);
 }
 
 class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
@@ -1390,6 +1477,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
   final Value<Uint8List> nonce;
   final Value<Uint8List> ciphertext;
   final Value<Uint8List> mac;
+  final Value<bool> isDirty;
   final Value<int> rowid;
   const EncryptedBlocksCompanion({
     this.id = const Value.absent(),
@@ -1399,6 +1487,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     this.nonce = const Value.absent(),
     this.ciphertext = const Value.absent(),
     this.mac = const Value.absent(),
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EncryptedBlocksCompanion.insert({
@@ -1409,6 +1498,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     required Uint8List nonce,
     required Uint8List ciphertext,
     required Uint8List mac,
+    this.isDirty = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        noteId = Value(noteId),
@@ -1424,6 +1514,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     Expression<Uint8List>? nonce,
     Expression<Uint8List>? ciphertext,
     Expression<Uint8List>? mac,
+    Expression<bool>? isDirty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1434,6 +1525,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
       if (nonce != null) 'nonce': nonce,
       if (ciphertext != null) 'ciphertext': ciphertext,
       if (mac != null) 'mac': mac,
+      if (isDirty != null) 'is_dirty': isDirty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1446,6 +1538,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     Value<Uint8List>? nonce,
     Value<Uint8List>? ciphertext,
     Value<Uint8List>? mac,
+    Value<bool>? isDirty,
     Value<int>? rowid,
   }) {
     return EncryptedBlocksCompanion(
@@ -1456,6 +1549,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
       nonce: nonce ?? this.nonce,
       ciphertext: ciphertext ?? this.ciphertext,
       mac: mac ?? this.mac,
+      isDirty: isDirty ?? this.isDirty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1484,6 +1578,9 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     if (mac.present) {
       map['mac'] = Variable<Uint8List>(mac.value);
     }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1500,6 +1597,7 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
           ..write('nonce: $nonce, ')
           ..write('ciphertext: $ciphertext, ')
           ..write('mac: $mac, ')
+          ..write('isDirty: $isDirty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2180,6 +2278,7 @@ typedef $$EncryptedNotesTableCreateCompanionBuilder =
       required Uint8List mac,
       Value<String> blockOrder,
       Value<DateTime> blockOrderUpdatedAt,
+      Value<bool> isDirty,
       Value<int> rowid,
     });
 typedef $$EncryptedNotesTableUpdateCompanionBuilder =
@@ -2195,6 +2294,7 @@ typedef $$EncryptedNotesTableUpdateCompanionBuilder =
       Value<Uint8List> mac,
       Value<String> blockOrder,
       Value<DateTime> blockOrderUpdatedAt,
+      Value<bool> isDirty,
       Value<int> rowid,
     });
 
@@ -2259,6 +2359,11 @@ class $$EncryptedNotesTableFilterComposer
 
   ColumnFilters<DateTime> get blockOrderUpdatedAt => $composableBuilder(
     column: $table.blockOrderUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2326,6 +2431,11 @@ class $$EncryptedNotesTableOrderingComposer
     column: $table.blockOrderUpdatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EncryptedNotesTableAnnotationComposer
@@ -2375,6 +2485,9 @@ class $$EncryptedNotesTableAnnotationComposer
     column: $table.blockOrderUpdatedAt,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
 }
 
 class $$EncryptedNotesTableTableManager
@@ -2421,6 +2534,7 @@ class $$EncryptedNotesTableTableManager
                 Value<Uint8List> mac = const Value.absent(),
                 Value<String> blockOrder = const Value.absent(),
                 Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion(
                 id: id,
@@ -2434,6 +2548,7 @@ class $$EncryptedNotesTableTableManager
                 mac: mac,
                 blockOrder: blockOrder,
                 blockOrderUpdatedAt: blockOrderUpdatedAt,
+                isDirty: isDirty,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2449,6 +2564,7 @@ class $$EncryptedNotesTableTableManager
                 required Uint8List mac,
                 Value<String> blockOrder = const Value.absent(),
                 Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion.insert(
                 id: id,
@@ -2462,6 +2578,7 @@ class $$EncryptedNotesTableTableManager
                 mac: mac,
                 blockOrder: blockOrder,
                 blockOrderUpdatedAt: blockOrderUpdatedAt,
+                isDirty: isDirty,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2507,6 +2624,7 @@ typedef $$EncryptedBlocksTableCreateCompanionBuilder =
       required Uint8List nonce,
       required Uint8List ciphertext,
       required Uint8List mac,
+      Value<bool> isDirty,
       Value<int> rowid,
     });
 typedef $$EncryptedBlocksTableUpdateCompanionBuilder =
@@ -2518,6 +2636,7 @@ typedef $$EncryptedBlocksTableUpdateCompanionBuilder =
       Value<Uint8List> nonce,
       Value<Uint8List> ciphertext,
       Value<Uint8List> mac,
+      Value<bool> isDirty,
       Value<int> rowid,
     });
 
@@ -2562,6 +2681,11 @@ class $$EncryptedBlocksTableFilterComposer
 
   ColumnFilters<Uint8List> get mac => $composableBuilder(
     column: $table.mac,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2609,6 +2733,11 @@ class $$EncryptedBlocksTableOrderingComposer
     column: $table.mac,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EncryptedBlocksTableAnnotationComposer
@@ -2642,6 +2771,9 @@ class $$EncryptedBlocksTableAnnotationComposer
 
   GeneratedColumn<Uint8List> get mac =>
       $composableBuilder(column: $table.mac, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
 }
 
 class $$EncryptedBlocksTableTableManager
@@ -2688,6 +2820,7 @@ class $$EncryptedBlocksTableTableManager
                 Value<Uint8List> nonce = const Value.absent(),
                 Value<Uint8List> ciphertext = const Value.absent(),
                 Value<Uint8List> mac = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedBlocksCompanion(
                 id: id,
@@ -2697,6 +2830,7 @@ class $$EncryptedBlocksTableTableManager
                 nonce: nonce,
                 ciphertext: ciphertext,
                 mac: mac,
+                isDirty: isDirty,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2708,6 +2842,7 @@ class $$EncryptedBlocksTableTableManager
                 required Uint8List nonce,
                 required Uint8List ciphertext,
                 required Uint8List mac,
+                Value<bool> isDirty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedBlocksCompanion.insert(
                 id: id,
@@ -2717,6 +2852,7 @@ class $$EncryptedBlocksTableTableManager
                 nonce: nonce,
                 ciphertext: ciphertext,
                 mac: mac,
+                isDirty: isDirty,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

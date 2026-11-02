@@ -100,14 +100,25 @@ class SyncService extends ChangeNotifier {
       '',
     );
 
+    final prevSettings = await database.getSyncSettings();
+    final serverChanged =
+        prevSettings == null ||
+        prevSettings.serverUrl != cleanUrl ||
+        prevSettings.serverToken != cleanToken;
+
     await database.saveSyncSettings(
       SyncSettingsCompanion(
         id: const Value('default'),
         serverUrl: Value(cleanUrl),
         serverToken: Value(cleanToken),
         isEnabled: Value(isEnabled),
+        lastCursor: serverChanged ? const Value(0) : const Value.absent(),
       ),
     );
+
+    if (serverChanged) {
+      await database.markAllDirty();
+    }
 
     if (isEnabled && cleanUrl.isNotEmpty && cleanToken.isNotEmpty) {
       _state = SyncState.idle;
@@ -147,8 +158,11 @@ class SyncService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final clientNotes = await database.getAllNoteEntries();
-      final clientBlocks = await database.getAllBlockEntries();
+      final clientNotes = await database.getDirtyNotes();
+      final clientBlocks = await database.getDirtyBlocks();
+
+      final notesToAck = {for (final n in clientNotes) n.id: n.updatedAt};
+      final blocksToAck = {for (final b in clientBlocks) b.id: b.updatedAt};
 
       final notesPayload = clientNotes.map((n) {
         List<String> order = [];
@@ -204,7 +218,7 @@ class SyncService extends ChangeNotifier {
             },
             body: body,
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 25));
 
       if (response.statusCode != 200) {
         throw Exception('Server returned ${response.statusCode}');
@@ -243,6 +257,7 @@ class SyncService extends ChangeNotifier {
               nonce: Value(Uint8List.fromList(nonce)),
               ciphertext: Value(Uint8List.fromList(ciphertext)),
               mac: Value(Uint8List.fromList(mac)),
+              isDirty: const Value(false),
             ),
           );
           appliedRemoteChanges = true;
@@ -291,6 +306,7 @@ class SyncService extends ChangeNotifier {
               mac: Value(Uint8List.fromList(mac)),
               blockOrder: Value(jsonEncode(blockOrder)),
               blockOrderUpdatedAt: Value(remoteBlockOrderUpdatedAt),
+              isDirty: const Value(false),
             ),
           );
           appliedRemoteChanges = true;
@@ -330,12 +346,16 @@ class SyncService extends ChangeNotifier {
                       ? remoteBlockOrderUpdatedAt
                       : localNote.blockOrderUpdatedAt,
                 ),
+                isDirty: const Value(false),
               ),
             );
             appliedRemoteChanges = true;
           }
         }
       }
+
+      await database.markNotesCleanIfMatching(notesToAck);
+      await database.markBlocksCleanIfMatching(blocksToAck);
 
       final now = DateTime.now().toUtc();
       await database.saveSyncSettings(

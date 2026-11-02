@@ -18,6 +18,8 @@ class EncryptedNotesRepository extends ChangeNotifier
   final EncryptionService encryptionService;
   final SecretKey secretKey;
   final List<Note> _notes = [];
+  final Map<String, NoteBlock> _savedBlockSnapshots = {};
+  final Map<String, String> _savedNoteMetadata = {};
   SyncService? syncService;
 
   EncryptedNotesRepository({
@@ -29,6 +31,11 @@ class EncryptedNotesRepository extends ChangeNotifier
     if (initialNotes != null) {
       _notes.addAll(initialNotes);
       _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      for (final note in initialNotes) {
+        for (final block in note.blocks) {
+          _savedBlockSnapshots[block.id] = block;
+        }
+      }
     }
   }
 
@@ -150,6 +157,13 @@ class EncryptedNotesRepository extends ChangeNotifier
     _notes.clear();
     _notes.addAll(updated);
     _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    _savedBlockSnapshots.clear();
+    _savedNoteMetadata.clear();
+    for (final note in updated) {
+      for (final block in note.blocks) {
+        _savedBlockSnapshots[block.id] = block;
+      }
+    }
     notifyListeners();
   }
 
@@ -186,46 +200,36 @@ class EncryptedNotesRepository extends ChangeNotifier
       'colorValue': note.colorValue,
       'imageUrl': note.imageUrl,
     });
-    final noteBox = await encryptionService.encrypt(
-      plaintext: metadataPayload,
-      key: secretKey,
-    );
-
-    final blockCompanions = <EncryptedBlocksCompanion>[];
-    final blockIds = <String>[];
 
     final existingBlocks = await database.getBlocksForNote(note.id);
     final existingBlockMap = {for (final b in existingBlocks) b.id: b};
 
+    final blockCompanions = <EncryptedBlocksCompanion>[];
+    final blockIds = <String>[];
+
     for (final block in note.blocks) {
       blockIds.add(block.id);
+      final prevSnapshot = _savedBlockSnapshots[block.id];
+      if (prevSnapshot != null &&
+          prevSnapshot == block &&
+          existingBlockMap.containsKey(block.id)) {
+        continue;
+      }
+
       final blockJson = jsonEncode(block.toJson());
       final bBox = await encryptionService.encrypt(
         plaintext: blockJson,
         key: secretKey,
       );
-      final prev = existingBlockMap[block.id];
+
       DateTime blockUpdatedAt = note.updatedAt.toUtc();
-      if (prev != null) {
-        try {
-          final prevBox = SecretBox(
-            prev.ciphertext,
-            nonce: prev.nonce,
-            mac: Mac(prev.mac),
-          );
-          final prevJson = await encryptionService.decrypt(
-            secretBox: prevBox,
-            key: secretKey,
-          );
-          if (prevJson == blockJson) {
-            blockUpdatedAt = prev.updatedAt.toUtc();
-          } else if (prev.updatedAt.isAfter(blockUpdatedAt) ||
-              prev.updatedAt.isAtSameMomentAs(blockUpdatedAt)) {
-            blockUpdatedAt = prev.updatedAt
-                .add(const Duration(milliseconds: 1))
-                .toUtc();
-          }
-        } catch (_) {}
+      final prev = existingBlockMap[block.id];
+      if (prev != null &&
+          (prev.updatedAt.isAfter(blockUpdatedAt) ||
+              prev.updatedAt.isAtSameMomentAs(blockUpdatedAt))) {
+        blockUpdatedAt = prev.updatedAt
+            .add(const Duration(milliseconds: 1))
+            .toUtc();
       }
 
       blockCompanions.add(
@@ -237,14 +241,17 @@ class EncryptedNotesRepository extends ChangeNotifier
           nonce: Value(Uint8List.fromList(bBox.nonce)),
           ciphertext: Value(Uint8List.fromList(bBox.cipherText)),
           mac: Value(Uint8List.fromList(bBox.mac.bytes)),
+          isDirty: const Value(true),
         ),
       );
+      _savedBlockSnapshots[block.id] = block;
     }
 
     final activeBlockIdSet = blockIds.toSet();
     for (final ex in existingBlocks) {
       if (!activeBlockIdSet.contains(ex.id)) {
         await database.deleteBlockEntry(ex.id, tombstone: true);
+        _savedBlockSnapshots.remove(ex.id);
       }
     }
 
@@ -253,37 +260,54 @@ class EncryptedNotesRepository extends ChangeNotifier
     }
 
     final existingNote = await database.getNoteById(note.id);
-    DateTime blockOrderUpdatedAt = note.updatedAt.toUtc();
-    if (existingNote != null) {
-      if (existingNote.blockOrder == jsonEncode(blockIds)) {
-        blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt.toUtc();
-      } else if (existingNote.blockOrderUpdatedAt.isAfter(
-            blockOrderUpdatedAt,
-          ) ||
-          existingNote.blockOrderUpdatedAt.isAtSameMomentAs(
-            blockOrderUpdatedAt,
-          )) {
-        blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt
-            .add(const Duration(milliseconds: 1))
-            .toUtc();
-      }
-    }
+    final blockOrderJson = jsonEncode(blockIds);
+    final metadataUnchanged =
+        existingNote != null &&
+        _savedNoteMetadata[note.id] == metadataPayload &&
+        existingNote.folder == note.folder.name &&
+        existingNote.blockOrder == blockOrderJson &&
+        !existingNote.deleted;
 
-    await database.saveNoteEntry(
-      EncryptedNotesCompanion(
-        id: Value(note.id),
-        folder: Value(note.folder.name),
-        createdAt: Value(note.createdAt.toUtc()),
-        updatedAt: Value(note.updatedAt.toUtc()),
-        version: const Value(1),
-        deleted: const Value(false),
-        nonce: Value(Uint8List.fromList(noteBox.nonce)),
-        ciphertext: Value(Uint8List.fromList(noteBox.cipherText)),
-        mac: Value(Uint8List.fromList(noteBox.mac.bytes)),
-        blockOrder: Value(jsonEncode(blockIds)),
-        blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
-      ),
-    );
+    if (!metadataUnchanged) {
+      final noteBox = await encryptionService.encrypt(
+        plaintext: metadataPayload,
+        key: secretKey,
+      );
+
+      DateTime blockOrderUpdatedAt = note.updatedAt.toUtc();
+      if (existingNote != null) {
+        if (existingNote.blockOrder == blockOrderJson) {
+          blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt.toUtc();
+        } else if (existingNote.blockOrderUpdatedAt.isAfter(
+              blockOrderUpdatedAt,
+            ) ||
+            existingNote.blockOrderUpdatedAt.isAtSameMomentAs(
+              blockOrderUpdatedAt,
+            )) {
+          blockOrderUpdatedAt = existingNote.blockOrderUpdatedAt
+              .add(const Duration(milliseconds: 1))
+              .toUtc();
+        }
+      }
+
+      await database.saveNoteEntry(
+        EncryptedNotesCompanion(
+          id: Value(note.id),
+          folder: Value(note.folder.name),
+          createdAt: Value(note.createdAt.toUtc()),
+          updatedAt: Value(note.updatedAt.toUtc()),
+          version: const Value(1),
+          deleted: const Value(false),
+          nonce: Value(Uint8List.fromList(noteBox.nonce)),
+          ciphertext: Value(Uint8List.fromList(noteBox.cipherText)),
+          mac: Value(Uint8List.fromList(noteBox.mac.bytes)),
+          blockOrder: Value(blockOrderJson),
+          blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
+          isDirty: const Value(true),
+        ),
+      );
+      _savedNoteMetadata[note.id] = metadataPayload;
+    }
   }
 
   @override
@@ -345,6 +369,7 @@ class EncryptedNotesRepository extends ChangeNotifier
   @override
   Future<void> deleteNote(String id) async {
     _notes.removeWhere((element) => element.id == id);
+    _savedNoteMetadata.remove(id);
     notifyListeners();
     await database.deleteNoteEntry(id, tombstone: true);
     syncService?.scheduleSync();
@@ -354,6 +379,9 @@ class EncryptedNotesRepository extends ChangeNotifier
   Future<void> deleteNotes(Iterable<String> ids) async {
     final idSet = ids.toSet();
     _notes.removeWhere((element) => idSet.contains(element.id));
+    for (final id in idSet) {
+      _savedNoteMetadata.remove(id);
+    }
     notifyListeners();
     await database.deleteNotesEntries(idSet.toList(), tombstone: true);
     syncService?.scheduleSync();
@@ -361,6 +389,8 @@ class EncryptedNotesRepository extends ChangeNotifier
 
   Future<void> clearAll() async {
     _notes.clear();
+    _savedBlockSnapshots.clear();
+    _savedNoteMetadata.clear();
     notifyListeners();
     await database.clearAllData();
   }

@@ -1,18 +1,16 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 const int imagePreviewCacheWidth = 600;
 const int attachmentImageCacheWidth = 800;
 const int formImageCacheWidth = 400;
 const int editorImageCacheWidth = 1080;
-const int storageImageMaxDimension = 1280;
+const int storageImageMaxDimension = 1920;
 
-Future<Uint8List> prepareImageBytes(Uint8List source) async {
+Uint8List _compressImageSync(Uint8List source) {
   if (source.isEmpty) return source;
 
-  // Preserve animated GIFs as-is without flattening to static PNG frames
   if (source.length >= 4 &&
       source[0] == 0x47 &&
       source[1] == 0x49 &&
@@ -21,39 +19,45 @@ Future<Uint8List> prepareImageBytes(Uint8List source) async {
     return source;
   }
 
-  ui.ImmutableBuffer? buffer;
-  ui.ImageDescriptor? descriptor;
-  ui.Codec? codec;
   try {
-    buffer = await ui.ImmutableBuffer.fromUint8List(source);
-    descriptor = await ui.ImageDescriptor.encoded(buffer);
-    final longest = descriptor.width > descriptor.height
-        ? descriptor.width
-        : descriptor.height;
-    if (longest <= storageImageMaxDimension) return source;
+    final image = img.decodeImage(source);
+    if (image == null) return source;
 
-    final scale = storageImageMaxDimension / longest;
-    final targetWidth = (descriptor.width * scale).round();
-    final targetHeight = (descriptor.height * scale).round();
-    codec = await descriptor.instantiateCodec(
-      targetWidth: targetWidth,
-      targetHeight: targetHeight,
-    );
+    if (image.numFrames > 1) {
+      return source;
+    }
 
-    final frame = await codec.getNextFrame();
-    final image = frame.image;
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    if (data == null) return source;
-    return data.buffer.asUint8List();
-  } catch (error) {
-    debugPrint('Image resize failed, storing original: $error');
+    final longest = image.width > image.height ? image.width : image.height;
+    img.Image processed = image;
+    if (longest > storageImageMaxDimension) {
+      final scale = storageImageMaxDimension / longest;
+      final targetWidth = (image.width * scale).round();
+      final targetHeight = (image.height * scale).round();
+      processed = img.copyResize(
+        image,
+        width: targetWidth,
+        height: targetHeight,
+        interpolation: img.Interpolation.linear,
+      );
+    }
+
+    if (processed.hasAlpha) {
+      final png = img.encodePng(processed, level: 6);
+      return Uint8List.fromList(png);
+    } else {
+      final jpg = img.encodeJpg(processed, quality: 82);
+      return Uint8List.fromList(jpg);
+    }
+  } catch (_) {
     return source;
-  } finally {
-    codec?.dispose();
-    descriptor?.dispose();
-    buffer?.dispose();
   }
+}
+
+Future<Uint8List> prepareImageBytes(Uint8List source) async {
+  if (source.length < 100 * 1024) {
+    return _compressImageSync(source);
+  }
+  return compute(_compressImageSync, source);
 }
 
 String imageMimeTypeFor(XFile file) {

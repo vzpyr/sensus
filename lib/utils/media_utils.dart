@@ -44,6 +44,19 @@ const _supportedAudioExtensions = <String>{
   'midi',
 };
 
+const _supportedVideoExtensions = <String>{
+  'mp4',
+  'm4v',
+  'mov',
+  'webm',
+  'mkv',
+  'avi',
+  'wmv',
+  'flv',
+  '3gp',
+  'ts',
+};
+
 bool _hasBytesPrefix(Uint8List bytes, List<int> prefix) {
   if (bytes.length < prefix.length) return false;
   for (var i = 0; i < prefix.length; i++) {
@@ -54,7 +67,6 @@ bool _hasBytesPrefix(Uint8List bytes, List<int> prefix) {
 
 bool hasImageMagicBytes(Uint8List bytes) {
   if (bytes.isEmpty) return false;
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (_hasBytesPrefix(bytes, const [
     0x89,
     0x50,
@@ -67,49 +79,69 @@ bool hasImageMagicBytes(Uint8List bytes) {
   ])) {
     return true;
   }
-  // JPEG: FF D8 FF
   if (_hasBytesPrefix(bytes, const [0xFF, 0xD8, 0xFF])) return true;
-  // GIF: GIF8
   if (_hasBytesPrefix(bytes, const [0x47, 0x49, 0x46, 0x38])) return true;
-  // WEBP: RIFF....WEBP
   if (bytes.length >= 12 &&
       _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
       String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
     return true;
   }
-  // BMP: BM (42 4D)
   if (_hasBytesPrefix(bytes, const [0x42, 0x4D])) return true;
   return false;
 }
 
 bool hasAudioMagicBytes(Uint8List bytes) {
   if (bytes.isEmpty) return false;
-  // ID3 tag for MP3
   if (_hasBytesPrefix(bytes, const [0x49, 0x44, 0x33])) return true;
-  // MP3 frame sync word: 11 set bits (0xFF followed by 0xFB, 0xF3, 0xF2, 0xE3, etc.)
   if (bytes.length >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0) {
     return true;
   }
-  // OGG: OggS (4F 67 67 53)
   if (_hasBytesPrefix(bytes, const [0x4F, 0x67, 0x67, 0x53])) return true;
-  // FLAC: fLaC (66 4C 61 43)
   if (_hasBytesPrefix(bytes, const [0x66, 0x4C, 0x61, 0x43])) return true;
-  // WAV: RIFF....WAVE
   if (bytes.length >= 12 &&
       _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
       String.fromCharCodes(bytes.sublist(8, 12)) == 'WAVE') {
     return true;
   }
-  // MP4 / M4A: ....ftypM4A  or ....ftypisom or ....ftypmp42
   if (bytes.length >= 12 &&
       String.fromCharCodes(bytes.sublist(4, 8)) == 'ftyp') {
     final brand = String.fromCharCodes(bytes.sublist(8, 12)).toLowerCase();
-    if (brand.contains('m4a') ||
-        brand.contains('mp4') ||
-        brand.contains('isom')) {
+    if (brand.contains('m4a')) {
       return true;
     }
   }
+  return false;
+}
+
+bool hasVideoMagicBytes(Uint8List bytes) {
+  if (bytes.isEmpty) return false;
+  if (bytes.length >= 12 &&
+      String.fromCharCodes(bytes.sublist(4, 8)) == 'ftyp') {
+    final brand = String.fromCharCodes(bytes.sublist(8, 12)).toLowerCase();
+    if (!brand.contains('m4a') &&
+        (brand.contains('mp4') ||
+            brand.contains('isom') ||
+            brand.contains('qt') ||
+            brand.contains('m4v') ||
+            brand.contains('avc1') ||
+            brand.contains('mp41') ||
+            brand.contains('mp42'))) {
+      return true;
+    }
+  }
+  if (bytes.length >= 4 &&
+      bytes[0] == 0x1A &&
+      bytes[1] == 0x45 &&
+      bytes[2] == 0xDF &&
+      bytes[3] == 0xA3) {
+    return true;
+  }
+  if (bytes.length >= 12 &&
+      _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
+      String.fromCharCodes(bytes.sublist(8, 12)) == 'AVI ') {
+    return true;
+  }
+  if (_hasBytesPrefix(bytes, const [0x46, 0x4C, 0x56])) return true;
   return false;
 }
 
@@ -119,12 +151,36 @@ String _extensionOf(String? name) {
   return dot != -1 ? name.substring(dot + 1).toLowerCase() : '';
 }
 
+bool isVideoMedia({
+  String? name,
+  String? mimeType,
+  String? data,
+  Uint8List? bytes,
+}) {
+  if (mimeType != null && mimeType.isNotEmpty) {
+    final lower = mimeType.toLowerCase();
+    if (lower.startsWith('video/') ||
+        lower == 'application/x-matroska' ||
+        lower == 'application/mp4') {
+      return true;
+    }
+  }
+  if (data != null && data.startsWith('data:video/')) return true;
+  final ext = _extensionOf(name);
+  if (_supportedVideoExtensions.contains(ext)) return true;
+  if (bytes != null && hasVideoMagicBytes(bytes)) return true;
+  return false;
+}
+
 bool isAudioMedia({
   String? name,
   String? mimeType,
   String? data,
   Uint8List? bytes,
 }) {
+  if (isVideoMedia(name: name, mimeType: mimeType, data: data, bytes: bytes)) {
+    return false;
+  }
   if (mimeType != null && mimeType.isNotEmpty) {
     final lower = mimeType.toLowerCase();
     if (lower.startsWith('audio/') || lower == 'application/ogg') return true;
@@ -142,6 +198,9 @@ bool isImageMedia({
   String? data,
   Uint8List? bytes,
 }) {
+  if (isVideoMedia(name: name, mimeType: mimeType, data: data, bytes: bytes)) {
+    return false;
+  }
   if (isAudioMedia(name: name, mimeType: mimeType, data: data, bytes: bytes)) {
     return false;
   }
@@ -162,12 +221,13 @@ bool isFileMedia({
   String? data,
   Uint8List? bytes,
 }) {
-  return !isAudioMedia(
+  return !isVideoMedia(
         name: name,
         mimeType: mimeType,
         data: data,
         bytes: bytes,
       ) &&
+      !isAudioMedia(name: name, mimeType: mimeType, data: data, bytes: bytes) &&
       !isImageMedia(name: name, mimeType: mimeType, data: data, bytes: bytes);
 }
 
@@ -211,6 +271,19 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
       return 'audio/opus';
     case 'weba':
       return 'audio/webm';
+    case 'mp4':
+    case 'm4v':
+      return 'video/mp4';
+    case 'mov':
+      return 'video/quicktime';
+    case 'webm':
+      return 'video/webm';
+    case 'mkv':
+      return 'video/x-matroska';
+    case 'avi':
+      return 'video/x-msvideo';
+    case '3gp':
+      return 'video/3gpp';
     case 'pdf':
       return 'application/pdf';
     case 'zip':
@@ -236,8 +309,9 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
       return 'image/png';
     }
     if (_hasBytesPrefix(bytes, const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
-    if (_hasBytesPrefix(bytes, const [0x47, 0x49, 0x46, 0x38]))
+    if (_hasBytesPrefix(bytes, const [0x47, 0x49, 0x46, 0x38])) {
       return 'image/gif';
+    }
     if (bytes.length >= 12 &&
         _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
         String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
@@ -245,14 +319,26 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
     }
     if (_hasBytesPrefix(bytes, const [0x42, 0x4D])) return 'image/bmp';
     if (_hasBytesPrefix(bytes, const [0x49, 0x44, 0x33])) return 'audio/mpeg';
-    if (_hasBytesPrefix(bytes, const [0x4F, 0x67, 0x67, 0x53]))
+    if (_hasBytesPrefix(bytes, const [0x4F, 0x67, 0x67, 0x53])) {
       return 'audio/ogg';
-    if (_hasBytesPrefix(bytes, const [0x66, 0x4C, 0x61, 0x43]))
+    }
+    if (_hasBytesPrefix(bytes, const [0x66, 0x4C, 0x61, 0x43])) {
       return 'audio/flac';
+    }
     if (bytes.length >= 12 &&
         _hasBytesPrefix(bytes, const [0x52, 0x49, 0x46, 0x46]) &&
         String.fromCharCodes(bytes.sublist(8, 12)) == 'WAVE') {
       return 'audio/wav';
+    }
+    if (hasVideoMagicBytes(bytes)) {
+      if (bytes.length >= 4 &&
+          bytes[0] == 0x1A &&
+          bytes[1] == 0x45 &&
+          bytes[2] == 0xDF &&
+          bytes[3] == 0xA3) {
+        return 'video/webm';
+      }
+      return 'video/mp4';
     }
   }
 
@@ -268,6 +354,10 @@ Future<NoteBlock> buildMediaBlock({
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
 
+  if (isVideoMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
+    return buildVideoBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+  }
+
   if (isAudioMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
     return buildAudioBlock(name: name, bytes: bytes, mimeType: resolvedMime);
   }
@@ -277,6 +367,29 @@ Future<NoteBlock> buildMediaBlock({
   }
 
   return buildFileBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+}
+
+NoteBlock buildVideoBlock({
+  required String name,
+  required Uint8List bytes,
+  String? mimeType,
+  int? durationMs,
+}) {
+  final effectiveMime = mimeType != null && mimeType.isNotEmpty
+      ? mimeType
+      : detectMimeType(name: name, bytes: bytes);
+  return NoteBlock(
+    id: _uuid.v4(),
+    type: NoteBlockType.attachment,
+    attachment: NoteAttachment(
+      id: _uuid.v4(),
+      type: AttachmentType.video,
+      name: name,
+      data: 'data:$effectiveMime;base64,${base64Encode(bytes)}',
+      sizeBytes: bytes.length,
+      durationMs: durationMs,
+    ),
+  );
 }
 
 NoteBlock buildAudioBlock({
@@ -308,6 +421,8 @@ Future<NoteBlock> buildImageBlock({
   required String mimeType,
 }) async {
   final prepared = await prepareImageBytes(bytes);
+  final detected = detectMimeType(name: name, bytes: prepared);
+  final effectiveMime = detected.startsWith('image/') ? detected : mimeType;
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -315,7 +430,7 @@ Future<NoteBlock> buildImageBlock({
       id: _uuid.v4(),
       type: AttachmentType.media,
       name: name,
-      data: 'data:$mimeType;base64,${base64Encode(prepared)}',
+      data: 'data:$effectiveMime;base64,${base64Encode(prepared)}',
       sizeBytes: prepared.length,
     ),
   );
@@ -345,10 +460,7 @@ NoteBlock buildFileBlock({
 IconData fileIconForName(String name) {
   final ext = _extensionOf(name);
   return switch (ext) {
-    // PDF document
     'pdf' => Icons.picture_as_pdf_outlined,
-
-    // Archives & compressed packages
     'zip' ||
     'rar' ||
     '7z' ||
@@ -357,8 +469,6 @@ IconData fileIconForName(String name) {
     'bz2' ||
     'xz' ||
     'iso' => Icons.folder_zip_outlined,
-
-    // Video media
     'mp4' ||
     'mkv' ||
     'mov' ||
@@ -368,8 +478,6 @@ IconData fileIconForName(String name) {
     'flv' ||
     'm4v' ||
     '3gp' => Icons.video_file_outlined,
-
-    // Audio media
     'mp3' ||
     'wav' ||
     'm4a' ||
@@ -380,8 +488,6 @@ IconData fileIconForName(String name) {
     'wma' ||
     'mid' ||
     'midi' => Icons.audio_file_outlined,
-
-    // Images
     'png' ||
     'jpg' ||
     'jpeg' ||
@@ -395,14 +501,8 @@ IconData fileIconForName(String name) {
     'heic' ||
     'heif' ||
     'avif' => Icons.image_outlined,
-
-    // Spreadsheets & tabular data
     'csv' || 'tsv' || 'xls' || 'xlsx' || 'ods' => Icons.table_chart_outlined,
-
-    // Presentations
     'ppt' || 'pptx' || 'odp' || 'key' => Icons.slideshow_outlined,
-
-    // Text & word processing documents
     'doc' ||
     'docx' ||
     'odt' ||
@@ -410,8 +510,6 @@ IconData fileIconForName(String name) {
     'txt' ||
     'md' ||
     'log' => Icons.description_outlined,
-
-    // Source code & configuration data
     'json' ||
     'yaml' ||
     'yml' ||
@@ -444,8 +542,6 @@ IconData fileIconForName(String name) {
     'sql' ||
     'toml' ||
     'ini' => Icons.code_rounded,
-
-    // App installers & packages
     'apk' ||
     'aab' ||
     'deb' ||
@@ -453,8 +549,6 @@ IconData fileIconForName(String name) {
     'dmg' ||
     'exe' ||
     'msi' => Icons.inventory_2_outlined,
-
-    // Generic fallback for any other file
     _ => Icons.insert_drive_file_outlined,
   };
 }

@@ -27,6 +27,7 @@ class EncryptedNotes extends Table {
   TextColumn get blockOrder => text().withDefault(const Constant('[]'))();
   DateTimeColumn get blockOrderUpdatedAt =>
       dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -40,6 +41,7 @@ class EncryptedBlocks extends Table {
   BlobColumn get nonce => blob()();
   BlobColumn get ciphertext => blob()();
   BlobColumn get mac => blob()();
+  BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -74,12 +76,30 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_notes_folder ON encrypted_notes (folder, deleted);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_notes_dirty ON encrypted_notes (is_dirty);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_notes_updated ON encrypted_notes (updated_at);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_blocks_note ON encrypted_blocks (note_id, deleted);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_blocks_dirty ON encrypted_blocks (is_dirty);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
+      );
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -89,6 +109,31 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(encryptedNotes, encryptedNotes.blockOrder);
         await m.addColumn(encryptedNotes, encryptedNotes.blockOrderUpdatedAt);
       }
+      if (from < 3) {
+        await m.addColumn(encryptedNotes, encryptedNotes.isDirty);
+        await m.addColumn(encryptedBlocks, encryptedBlocks.isDirty);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_notes_folder ON encrypted_notes (folder, deleted);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_notes_dirty ON encrypted_notes (is_dirty);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_notes_updated ON encrypted_notes (updated_at);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_blocks_note ON encrypted_blocks (note_id, deleted);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_blocks_dirty ON encrypted_blocks (is_dirty);',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
+        );
+      }
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON;');
     },
   );
 
@@ -135,6 +180,10 @@ class AppDatabase extends _$AppDatabase {
     )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
   }
 
+  Future<List<EncryptedNote>> getDirtyNotes() {
+    return (select(encryptedNotes)..where((t) => t.isDirty.equals(true))).get();
+  }
+
   Future<EncryptedNote?> getNoteById(String id) {
     return (select(
       encryptedNotes,
@@ -154,6 +203,7 @@ class AppDatabase extends _$AppDatabase {
       EncryptedNotesCompanion(
         folder: Value(folder),
         updatedAt: Value(updatedAt.toUtc()),
+        isDirty: const Value(true),
       ),
     );
   }
@@ -172,12 +222,14 @@ class AppDatabase extends _$AppDatabase {
         EncryptedNotesCompanion(
           deleted: const Value(true),
           updatedAt: Value(updatedAt),
+          isDirty: const Value(true),
         ),
       );
       await (update(encryptedBlocks)..where((t) => t.noteId.equals(id))).write(
         EncryptedBlocksCompanion(
           deleted: const Value(true),
           updatedAt: Value(updatedAt),
+          isDirty: const Value(true),
         ),
       );
       return;
@@ -204,6 +256,7 @@ class AppDatabase extends _$AppDatabase {
           EncryptedNotesCompanion(
             deleted: const Value(true),
             updatedAt: Value(updatedAt),
+            isDirty: const Value(true),
           ),
         );
         await (update(
@@ -212,6 +265,7 @@ class AppDatabase extends _$AppDatabase {
           EncryptedBlocksCompanion(
             deleted: const Value(true),
             updatedAt: Value(updatedAt),
+            isDirty: const Value(true),
           ),
         );
       }
@@ -232,6 +286,12 @@ class AppDatabase extends _$AppDatabase {
     return select(encryptedBlocks).get();
   }
 
+  Future<List<EncryptedBlock>> getDirtyBlocks() {
+    return (select(
+      encryptedBlocks,
+    )..where((t) => t.isDirty.equals(true))).get();
+  }
+
   Future<EncryptedBlock?> getBlockById(String id) {
     return (select(
       encryptedBlocks,
@@ -248,6 +308,45 @@ class AppDatabase extends _$AppDatabase {
     });
   }
 
+  Future<void> markNotesCleanIfMatching(
+    Map<String, DateTime> idToUpdatedAt,
+  ) async {
+    if (idToUpdatedAt.isEmpty) return;
+    await batch((b) {
+      for (final entry in idToUpdatedAt.entries) {
+        b.update(
+          encryptedNotes,
+          const EncryptedNotesCompanion(isDirty: Value(false)),
+          where: (t) =>
+              t.id.equals(entry.key) & t.updatedAt.equals(entry.value.toUtc()),
+        );
+      }
+    });
+  }
+
+  Future<void> markBlocksCleanIfMatching(
+    Map<String, DateTime> idToUpdatedAt,
+  ) async {
+    if (idToUpdatedAt.isEmpty) return;
+    await batch((b) {
+      for (final entry in idToUpdatedAt.entries) {
+        b.update(
+          encryptedBlocks,
+          const EncryptedBlocksCompanion(isDirty: Value(false)),
+          where: (t) =>
+              t.id.equals(entry.key) & t.updatedAt.equals(entry.value.toUtc()),
+        );
+      }
+    });
+  }
+
+  Future<void> markAllDirty() async {
+    await update(encryptedNotes)
+        .write(const EncryptedNotesCompanion(isDirty: Value(true)));
+    await update(encryptedBlocks)
+        .write(const EncryptedBlocksCompanion(isDirty: Value(true)));
+  }
+
   Future<void> deleteBlockEntry(String id, {bool tombstone = true}) async {
     if (tombstone) {
       final existing = await getBlockById(id);
@@ -262,6 +361,7 @@ class AppDatabase extends _$AppDatabase {
         EncryptedBlocksCompanion(
           deleted: const Value(true),
           updatedAt: Value(updatedAt),
+          isDirty: const Value(true),
         ),
       );
       return;
