@@ -1,14 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 
 import '../models/note.dart';
 import '../navigation/dual_origin_page_route.dart';
 import '../repositories/notes_repository.dart';
 import '../screens/note_editor_screen.dart';
-import '../utils/attachment_builder.dart';
 import 'note_add_bottom_sheet.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -112,24 +109,12 @@ class ExpandableFabState extends State<ExpandableFab>
   }
 
   void _handleOption(BuildContext context, NoteAddOption option) {
-    switch (option) {
-      case NoteAddOption.media:
-        _pickAndCreateMediaNote(context);
-      case NoteAddOption.checklist ||
-          NoteAddOption.drawing ||
-          NoteAddOption.audio ||
-          NoteAddOption.table:
-        _openNoteWithOptions(
-          context,
-          option: option,
-          key: _optionKeys[option]!,
-          child: _buildItemContent(
-            Theme.of(context),
-            option.icon,
-            option.label,
-          ),
-        );
-    }
+    _openNoteWithOptions(
+      context,
+      option: option,
+      key: _optionKeys[option]!,
+      child: _buildItemContent(Theme.of(context), option.icon, option.label),
+    );
   }
 
   Widget _buildOptionButton(
@@ -220,36 +205,6 @@ class ExpandableFabState extends State<ExpandableFab>
           ),
         ),
       );
-    }
-  }
-
-  Future<void> _pickAndCreateMediaNote(BuildContext context) async {
-    try {
-      final file = await FilePicker.pickFile();
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(
-        name: file.name,
-        bytes: bytes,
-        storeBlob: widget.repository.storeBlob,
-      );
-      if (!context.mounted) return;
-      _openNoteWithOptions(
-        context,
-        initialNote: Note(id: const Uuid().v4(), title: '', blocks: [block]),
-        key: _optionKeys[NoteAddOption.media]!,
-        child: _buildItemContent(
-          Theme.of(context),
-          Icons.perm_media_outlined,
-          'Media',
-        ),
-      );
-    } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not add media: $error')));
-      }
     }
   }
 

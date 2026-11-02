@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
+import '../services/video_playback_platform.dart';
 import 'image_utils.dart';
 
 const _uuid = Uuid();
@@ -402,6 +403,13 @@ Future<NoteBlock> buildVideoBlock({
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
   final blobId = await storeBlob(bytes, mimeType: effectiveMime);
+  try {
+    await extractPlatformVideoThumbnail(
+      blobId: blobId,
+      bytes: bytes,
+      name: name,
+    );
+  } catch (_) {}
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,

@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -94,6 +95,21 @@ class ChunkedBlobCipher {
     required SecretKey key,
     int chunkSize = defaultChunkSize,
   }) async {
+    if (plaintext.length < 64 * 1024) {
+      return _encryptInternal(plaintext, key, chunkSize);
+    }
+    final keyBytes = Uint8List.fromList(await key.extractBytes());
+    return Isolate.run(() async {
+      final cipher = ChunkedBlobCipher();
+      return cipher._encryptInternal(plaintext, SecretKey(keyBytes), chunkSize);
+    });
+  }
+
+  Future<Uint8List> _encryptInternal(
+    Uint8List plaintext,
+    SecretKey key,
+    int chunkSize,
+  ) async {
     final baseNonce = generateBaseNonce();
     final header = ChunkedBlobHeader(
       chunkSize: chunkSize,
@@ -113,9 +129,6 @@ class ChunkedBlobCipher {
 
     int writeOffset = ChunkedBlobHeader.headerSize;
     for (int i = 0; i < numChunks; i++) {
-      if (i > 0 && i % 2 == 0) {
-        await Future<void>.delayed(Duration.zero);
-      }
       final chunkStart = i * chunkSize;
       final chunkEnd = min(chunkStart + chunkSize, plaintext.length);
       final chunkPlaintext = plaintext.sublist(chunkStart, chunkEnd);
@@ -149,6 +162,20 @@ class ChunkedBlobCipher {
     required Uint8List ciphertext,
     required SecretKey key,
   }) async {
+    if (ciphertext.length < 64 * 1024) {
+      return _decryptInternal(ciphertext, key);
+    }
+    final keyBytes = Uint8List.fromList(await key.extractBytes());
+    return Isolate.run(() async {
+      final cipher = ChunkedBlobCipher();
+      return cipher._decryptInternal(ciphertext, SecretKey(keyBytes));
+    });
+  }
+
+  Future<Uint8List> _decryptInternal(
+    Uint8List ciphertext,
+    SecretKey key,
+  ) async {
     if (ciphertext.length < ChunkedBlobHeader.headerSize) {
       throw const FormatException('Ciphertext too short for header');
     }
@@ -169,9 +196,6 @@ class ChunkedBlobCipher {
     int writeOffset = 0;
 
     for (int i = 0; i < numChunks; i++) {
-      if (i > 0 && i % 2 == 0) {
-        await Future<void>.delayed(Duration.zero);
-      }
       final chunkPlaintextLen = min(
         chunkSize,
         header.plaintextLength - (i * chunkSize),

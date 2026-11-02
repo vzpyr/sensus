@@ -40,14 +40,37 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
   @override
   void initState() {
     super.initState();
-    _loadThumbnail();
+    final blobId = widget.attachment.blobId;
+    final cachedThumb = VideoThumbnailCache.getThumbnail(blobId);
+    final cachedRatio = VideoThumbnailCache.getAspectRatio(blobId);
+    if (cachedThumb != null) {
+      _thumbnailBytes = cachedThumb;
+      _isLoading = false;
+    }
+    if (cachedRatio != null) {
+      _aspectRatio = cachedRatio;
+    }
+    if (_thumbnailBytes == null) {
+      _loadThumbnail();
+    }
   }
 
   @override
   void didUpdateWidget(covariant NoteVideoCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.attachment.blobId != widget.attachment.blobId) {
-      _loadThumbnail();
+      final blobId = widget.attachment.blobId;
+      final cachedThumb = VideoThumbnailCache.getThumbnail(blobId);
+      final cachedRatio = VideoThumbnailCache.getAspectRatio(blobId);
+      if (cachedThumb != null) {
+        setState(() {
+          _thumbnailBytes = cachedThumb;
+          _isLoading = false;
+          if (cachedRatio != null) _aspectRatio = cachedRatio;
+        });
+      } else {
+        _loadThumbnail();
+      }
     }
   }
 
@@ -77,12 +100,22 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
           name: widget.attachment.name,
         );
         if (thumb != null && mounted) {
+          final cachedRatio = VideoThumbnailCache.getAspectRatio(blobId);
+          if (cachedRatio != null) {
+            setState(() {
+              _thumbnailBytes = thumb;
+              _aspectRatio = cachedRatio;
+              _isLoading = false;
+            });
+            return;
+          }
           ui.decodeImageFromList(thumb, (decoded) {
             if (!mounted) return;
             setState(() {
               _thumbnailBytes = thumb;
               if (decoded.width > 0 && decoded.height > 0) {
                 _aspectRatio = decoded.width / decoded.height;
+                VideoThumbnailCache.set(blobId, thumb, _aspectRatio);
               }
               _isLoading = false;
             });

@@ -83,6 +83,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool _isDirty = false;
   bool _isFinished = false;
   bool _isPopping = false;
+  bool _isImportingMedia = false;
   EditorBarMode _barMode = EditorBarMode.collapsed;
 
   @override
@@ -575,13 +576,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _isFinished = true;
     _autoSaveTimer?.cancel();
 
-    if (!_isDirty && widget.initialNote != null) {
+    final existsInRepo = widget.repository.getAllNotes().any(
+      (n) => n.id == _noteId,
+    );
+    if (!_isDirty && existsInRepo) {
       return null;
     }
 
     final note = _buildCurrentNote();
     if (note == null) {
-      if (widget.initialNote != null) {
+      if (existsInRepo) {
         widget.repository.deleteNote(_noteId);
       }
       return null;
@@ -1131,13 +1135,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     try {
       final file = await FilePicker.pickFile();
       if (file == null) return;
-      final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(
-        name: file.name,
-        bytes: bytes,
-        storeBlob: widget.repository.storeBlob,
-      );
-      _insertBlock(block);
+      setState(() {
+        _isImportingMedia = true;
+      });
+      try {
+        final bytes = await file.readAsBytes();
+        final block = await buildMediaBlock(
+          name: file.name,
+          bytes: bytes,
+          storeBlob: widget.repository.storeBlob,
+        );
+        _insertBlock(block);
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isImportingMedia = false;
+          });
+        }
+      }
     } catch (error) {
       _showAttachmentError('media', error);
     }
@@ -1285,6 +1300,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         backgroundColor: resolvedColor ?? theme.colorScheme.surface,
         appBar: AppBar(
           backgroundColor: resolvedColor ?? theme.colorScheme.surface,
+          bottom: _isImportingMedia
+              ? const PreferredSize(
+                  preferredSize: Size.fromHeight(SensusSpacing.xs),
+                  child: LinearProgressIndicator(),
+                )
+              : null,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
             tooltip: 'Back',

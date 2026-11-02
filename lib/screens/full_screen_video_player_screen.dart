@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/note_attachment.dart';
@@ -101,6 +99,13 @@ class _FullScreenVideoPlayerScreenState
 
   void _onControllerUpdate() {
     if (mounted && !_isDragging) {
+      if (_controller?.value.hasError == true && !_hasError) {
+        setState(() {
+          _hasError = true;
+          _isLoading = false;
+        });
+        return;
+      }
       setState(() {});
     }
   }
@@ -124,73 +129,11 @@ class _FullScreenVideoPlayerScreenState
     controller.seekTo(target);
   }
 
-  Future<void> _openInSystemPlayer() async {
-    try {
-      final blobId = widget.attachment.blobId;
-      Uint8List? bytes = BlobCacheService().get(blobId);
-      if (bytes == null) {
-        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
-        if (loader != null) {
-          bytes = await loader(blobId);
-          BlobCacheService().put(blobId, bytes);
-        }
-      }
-      if (bytes != null) {
-        final path = await getPlatformVideoFilePath(
-          blobId: blobId,
-          bytes: bytes,
-          name: widget.attachment.name,
-        );
-        if (path != null) {
-          final uri = Uri.file(path);
-          if (await canLaunchUrl(uri)) {
-            await launchUrl(uri);
-          } else {
-            await SharePlatform.instance.share(
-              ShareParams(
-                files: [XFile(path, mimeType: widget.attachment.mimeType)],
-              ),
-            );
-          }
-        }
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _shareFile() async {
-    try {
-      final blobId = widget.attachment.blobId;
-      Uint8List? bytes = BlobCacheService().get(blobId);
-      if (bytes == null) {
-        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
-        if (loader != null) {
-          bytes = await loader(blobId);
-          BlobCacheService().put(blobId, bytes);
-        }
-      }
-      if (bytes != null) {
-        final path = await getPlatformVideoFilePath(
-          blobId: blobId,
-          bytes: bytes,
-          name: widget.attachment.name,
-        );
-        if (path != null) {
-          await SharePlatform.instance.share(
-            ShareParams(
-              files: [XFile(path, mimeType: widget.attachment.mimeType)],
-            ),
-          );
-        }
-      }
-    } catch (_) {}
-  }
-
   @override
   void dispose() {
     final controller = _controller;
     if (controller != null) {
       controller.removeListener(_onControllerUpdate);
-      controller.pause();
       if (_ownsController) {
         controller.dispose();
       }
@@ -202,10 +145,11 @@ class _FullScreenVideoPlayerScreenState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final controller = _controller;
-    final isInitialized = controller != null && controller.value.isInitialized;
-    final isPlaying = isInitialized && controller.value.isPlaying;
-    final duration = isInitialized ? controller.value.duration : Duration.zero;
-    final position = isInitialized ? controller.value.position : Duration.zero;
+    final isInitialized = controller?.value.isInitialized ?? false;
+    final isPlaying = controller?.value.isPlaying ?? false;
+    final duration = controller?.value.duration ?? Duration.zero;
+    final position = controller?.value.position ?? Duration.zero;
+
     final maxMs = duration.inMilliseconds.toDouble();
     final curMs = _isDragging && _dragValue != null
         ? _dragValue!.clamp(0.0, maxMs).toDouble()
@@ -227,13 +171,6 @@ class _FullScreenVideoPlayerScreenState
           widget.attachment.name.isNotEmpty ? widget.attachment.name : 'Video',
           style: theme.textTheme.titleMedium,
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.download_rounded),
-            tooltip: 'Export file',
-            onPressed: _shareFile,
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -243,27 +180,11 @@ class _FullScreenVideoPlayerScreenState
                 child: _isLoading
                     ? const CircularProgressIndicator()
                     : _hasError
-                    ? Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.videocam_off_outlined,
-                            color: theme.colorScheme.error,
-                          ),
-                          const SizedBox(height: SensusSpacing.md),
-                          Text(
-                            'Could not play video in app',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: SensusSpacing.md),
-                          FilledButton.icon(
-                            icon: const Icon(Icons.open_in_new_rounded),
-                            label: const Text('Open in player'),
-                            onPressed: _openInSystemPlayer,
-                          ),
-                        ],
+                    ? Icon(
+                        Icons.videocam_off_outlined,
+                        color: theme.colorScheme.error,
                       )
-                    : isInitialized
+                    : (isInitialized && controller != null)
                     ? GestureDetector(
                         onTap: _togglePlay,
                         behavior: HitTestBehavior.opaque,
@@ -323,31 +244,27 @@ class _FullScreenVideoPlayerScreenState
                           : null,
                     ),
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           formatDuration(displaySeconds),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: theme.textTheme.bodySmall,
                         ),
-                        const Spacer(),
-                        IconButton.filled(
-                          icon: Icon(
-                            isPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                          tooltip: isPlaying ? 'Pause' : 'Play',
-                          onPressed: _togglePlay,
-                        ),
-                        const Spacer(),
                         Text(
                           formatDuration(duration.inSeconds),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
+                    ),
+                    const SizedBox(height: SensusSpacing.sm),
+                    IconButton.filled(
+                      icon: Icon(
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      tooltip: isPlaying ? 'Pause' : 'Play',
+                      onPressed: _togglePlay,
                     ),
                   ],
                 ),
