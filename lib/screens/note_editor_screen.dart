@@ -280,7 +280,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _linkPreviewTimers.remove(blockId)?.cancel();
       if (currentBlock.linkPreview != null) {
         setState(() {
-          _blocks[index] = currentBlock.copyWith(linkPreview: null);
+          _blocks[index] = currentBlock.copyWith(clearLinkPreview: true);
         });
         _scheduleAutoSave();
       }
@@ -306,14 +306,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   Future<void> _fetchAndApplyLinkPreview(String blockId, String url) async {
     final preview = await _linkPreviewService.fetchMetadata(url);
-    if (!mounted || preview == null) return;
+    if (!mounted) return;
     final index = _blocks.indexWhere((b) => b.id == blockId);
     if (index < 0) return;
     final currentBlock = _blocks[index];
     if (_linkPreviewService.extractFirstUrl(currentBlock.text) != url) return;
 
     setState(() {
-      _blocks[index] = currentBlock.copyWith(linkPreview: preview);
+      _blocks[index] = preview != null
+          ? currentBlock.copyWith(linkPreview: preview)
+          : currentBlock.copyWith(clearLinkPreview: true);
     });
     _scheduleAutoSave();
   }

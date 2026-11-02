@@ -62,18 +62,28 @@ class LinkPreviewCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            if (preview.faviconUrl != null &&
-                                preview.faviconUrl!.isNotEmpty) ...[
-                              Image.network(
-                                preview.faviconUrl!,
-                                width: 16,
-                                height: 16,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) =>
-                                    const Icon(Icons.public_rounded),
-                              ),
-                              const SizedBox(width: SensusSpacing.xs),
-                            ],
+                            ClipOval(
+                              child:
+                                  preview.faviconUrl != null &&
+                                      preview.faviconUrl!.isNotEmpty
+                                  ? Image.network(
+                                      preview.faviconUrl!,
+                                      width: 16,
+                                      height: 16,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                        Icons.public_rounded,
+                                        size: 16,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    )
+                                  : Icon(
+                                      Icons.public_rounded,
+                                      size: 16,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                            ),
+                            const SizedBox(width: SensusSpacing.xs),
                             Expanded(
                               child: Text(
                                 host,

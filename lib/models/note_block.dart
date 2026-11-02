@@ -38,6 +38,7 @@ class NoteBlock {
     NoteDrawing? drawing,
     NoteAttachment? attachment,
     LinkPreview? linkPreview,
+    bool clearLinkPreview = false,
   }) {
     return NoteBlock(
       id: id ?? this.id,
@@ -47,7 +48,7 @@ class NoteBlock {
       table: table ?? this.table,
       drawing: drawing ?? this.drawing,
       attachment: attachment ?? this.attachment,
-      linkPreview: linkPreview ?? this.linkPreview,
+      linkPreview: clearLinkPreview ? null : (linkPreview ?? this.linkPreview),
     );
   }
 
