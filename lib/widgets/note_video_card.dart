@@ -150,97 +150,97 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
-      child: Card.outlined(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: isInitialized ? () => _openFullScreen(context) : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 240.0),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Center(
-                  child: AspectRatio(
-                    aspectRatio: aspectRatio,
-                    child: _isLoading
-                        ? ColoredBox(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: const Center(
-                              child: CircularProgressIndicator(),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Card.outlined(
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: isInitialized ? () => _openFullScreen(context) : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 240.0),
+              child: AspectRatio(
+                aspectRatio: aspectRatio,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (_isLoading)
+                      ColoredBox(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: const Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_hasError)
+                      ColoredBox(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: Center(
+                          child: Icon(
+                            Icons.videocam_off_outlined,
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      )
+                    else
+                      VideoPlayer(controller!),
+                    if (isInitialized)
+                      IconButton.filledTonal(
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        tooltip: 'Play',
+                        onPressed: () => _openFullScreen(context),
+                      ),
+                    if (widget.showDeleteAction)
+                      Positioned(
+                        top: SensusSpacing.sm,
+                        right: SensusSpacing.sm,
+                        child: IconButton.filledTonal(
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          tooltip: 'Remove',
+                          onPressed: widget.onDeleted,
+                        ),
+                      ),
+                    if (widget.attachment.name.isNotEmpty)
+                      Positioned(
+                        bottom: SensusSpacing.sm,
+                        left: SensusSpacing.sm,
+                        child: Material(
+                          color: theme.colorScheme.inverseSurface,
+                          shape: const StadiumBorder(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SensusSpacing.sm,
+                              vertical: SensusSpacing.xs,
                             ),
-                          )
-                        : _hasError
-                        ? ColoredBox(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            child: Center(
-                              child: Icon(
-                                Icons.videocam_off_outlined,
-                                color: theme.colorScheme.error,
+                            child: Text(
+                              widget.attachment.name,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onInverseSurface,
                               ),
                             ),
-                          )
-                        : VideoPlayer(controller!),
-                  ),
+                          ),
+                        ),
+                      ),
+                    if (duration > Duration.zero)
+                      Positioned(
+                        bottom: SensusSpacing.sm,
+                        right: SensusSpacing.sm,
+                        child: Material(
+                          color: theme.colorScheme.inverseSurface,
+                          shape: const StadiumBorder(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SensusSpacing.sm,
+                              vertical: SensusSpacing.xs,
+                            ),
+                            child: Text(
+                              formatDuration(duration.inSeconds),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onInverseSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                if (isInitialized)
-                  IconButton.filledTonal(
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    tooltip: 'Play',
-                    onPressed: () => _openFullScreen(context),
-                  ),
-                if (widget.showDeleteAction)
-                  Positioned(
-                    top: SensusSpacing.sm,
-                    right: SensusSpacing.sm,
-                    child: IconButton.filledTonal(
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      tooltip: 'Remove',
-                      onPressed: widget.onDeleted,
-                    ),
-                  ),
-                if (widget.attachment.name.isNotEmpty)
-                  Positioned(
-                    bottom: SensusSpacing.sm,
-                    left: SensusSpacing.sm,
-                    child: Material(
-                      color: theme.colorScheme.inverseSurface,
-                      shape: const StadiumBorder(),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SensusSpacing.sm,
-                          vertical: SensusSpacing.xs,
-                        ),
-                        child: Text(
-                          widget.attachment.name,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onInverseSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (duration > Duration.zero)
-                  Positioned(
-                    bottom: SensusSpacing.sm,
-                    right: SensusSpacing.sm,
-                    child: Material(
-                      color: theme.colorScheme.inverseSurface,
-                      shape: const StadiumBorder(),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SensusSpacing.sm,
-                          vertical: SensusSpacing.xs,
-                        ),
-                        child: Text(
-                          formatDuration(duration.inSeconds),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onInverseSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),

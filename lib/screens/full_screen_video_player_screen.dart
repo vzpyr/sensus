@@ -33,6 +33,8 @@ class _FullScreenVideoPlayerScreenState
   bool _ownsController = false;
   bool _isLoading = false;
   bool _hasError = false;
+  bool _isDragging = false;
+  double? _dragValue;
 
   @override
   void initState() {
@@ -96,7 +98,7 @@ class _FullScreenVideoPlayerScreenState
   }
 
   void _onControllerUpdate() {
-    if (mounted) {
+    if (mounted && !_isDragging) {
       setState(() {});
     }
   }
@@ -107,6 +109,9 @@ class _FullScreenVideoPlayerScreenState
     if (controller.value.isPlaying) {
       controller.pause();
     } else {
+      if (controller.value.position >= controller.value.duration) {
+        controller.seekTo(Duration.zero);
+      }
       controller.play();
     }
   }
@@ -139,9 +144,12 @@ class _FullScreenVideoPlayerScreenState
     final duration = isInitialized ? controller.value.duration : Duration.zero;
     final position = isInitialized ? controller.value.position : Duration.zero;
     final maxMs = duration.inMilliseconds.toDouble();
-    final curMs = position.inMilliseconds
-        .clamp(0, duration.inMilliseconds)
-        .toDouble();
+    final curMs = _isDragging && _dragValue != null
+        ? _dragValue!.clamp(0.0, maxMs).toDouble()
+        : position.inMilliseconds.clamp(0, duration.inMilliseconds).toDouble();
+    final displaySeconds = _isDragging && _dragValue != null
+        ? (_dragValue! / 1000).round()
+        : position.inSeconds;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surfaceContainerLowest,
@@ -177,7 +185,18 @@ class _FullScreenVideoPlayerScreenState
                           aspectRatio: controller.value.aspectRatio > 0
                               ? controller.value.aspectRatio
                               : 16 / 9,
-                          child: VideoPlayer(controller),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              VideoPlayer(controller),
+                              if (!isPlaying)
+                                IconButton.filled(
+                                  icon: const Icon(Icons.play_arrow_rounded),
+                                  tooltip: 'Play',
+                                  onPressed: _togglePlay,
+                                ),
+                            ],
+                          ),
                         ),
                       )
                     : const SizedBox.shrink(),
@@ -195,15 +214,32 @@ class _FullScreenVideoPlayerScreenState
                     Slider(
                       value: maxMs > 0 ? curMs : 0.0,
                       max: maxMs > 0 ? maxMs : 1.0,
+                      onChangeStart: (_) {
+                        setState(() {
+                          _isDragging = true;
+                        });
+                      },
                       onChanged: maxMs > 0
-                          ? (value) =>
-                                _seekTo(Duration(milliseconds: value.round()))
+                          ? (value) {
+                              setState(() {
+                                _dragValue = value;
+                              });
+                            }
+                          : null,
+                      onChangeEnd: maxMs > 0
+                          ? (value) {
+                              _seekTo(Duration(milliseconds: value.round()));
+                              setState(() {
+                                _isDragging = false;
+                                _dragValue = null;
+                              });
+                            }
                           : null,
                     ),
                     Row(
                       children: [
                         Text(
-                          formatDuration(position.inSeconds),
+                          formatDuration(displaySeconds),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
