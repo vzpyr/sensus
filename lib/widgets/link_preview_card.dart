@@ -1,0 +1,107 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../models/link_preview.dart';
+import '../theme/sensus_tokens.dart';
+
+class LinkPreviewCard extends StatelessWidget {
+  final LinkPreview preview;
+  final VoidCallback? onDismiss;
+  final VoidCallback? onTap;
+
+  const LinkPreviewCard({
+    super.key,
+    required this.preview,
+    this.onDismiss,
+    this.onTap,
+  });
+
+  Future<void> _handleTap() async {
+    if (onTap != null) {
+      onTap!();
+      return;
+    }
+    final uri = Uri.tryParse(preview.url);
+    if (uri != null && await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final host = Uri.tryParse(preview.url)?.host ?? preview.url;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      color: theme.colorScheme.surfaceContainerLow,
+      child: InkWell(
+        onTap: _handleTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (preview.imageUrl != null && preview.imageUrl!.isNotEmpty)
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  preview.imageUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.all(SensusSpacing.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          host,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: SensusSpacing.xs),
+                        Text(
+                          preview.title,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (preview.description != null &&
+                            preview.description!.isNotEmpty) ...[
+                          const SizedBox(height: SensusSpacing.xs),
+                          Text(
+                            preview.description!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (onDismiss != null)
+                    IconButton(
+                      tooltip: 'Dismiss preview',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: onDismiss,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

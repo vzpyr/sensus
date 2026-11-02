@@ -5,6 +5,7 @@ import '../models/note_block.dart';
 import '../models/note_drawing.dart';
 import '../models/note_table.dart';
 import 'editor_content_width.dart';
+import 'link_preview_card.dart';
 import 'note_attachment_card.dart';
 import 'note_audio_card.dart';
 import 'note_checklist_view.dart';
@@ -47,17 +48,39 @@ class NoteBlockTile extends StatelessWidget {
   Widget _buildContent(BuildContext context) {
     switch (block.type) {
       case NoteBlockType.text:
-        return TextField(
-          controller: textController,
-          focusNode: textFocusNode,
-          maxLines: null,
-          textAlignVertical: TextAlignVertical.top,
-          keyboardType: TextInputType.multiline,
-          decoration: InputDecoration.collapsed(
-            hintText: isOnlyBlock && !hasBackgroundImage ? 'Note' : null,
-          ),
-          onChanged: (value) => onBlockChanged(block.copyWith(text: value)),
-          contentInsertionConfiguration: contentInsertionConfiguration,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textController,
+              focusNode: textFocusNode,
+              maxLines: null,
+              textAlignVertical: TextAlignVertical.top,
+              keyboardType: TextInputType.multiline,
+              decoration: InputDecoration.collapsed(
+                hintText: isOnlyBlock && !hasBackgroundImage ? 'Note' : null,
+              ),
+              onChanged: (value) => onBlockChanged(block.copyWith(text: value)),
+              contentInsertionConfiguration: contentInsertionConfiguration,
+            ),
+            if (block.linkPreview != null &&
+                !block.linkPreview!.isDismissed) ...[
+              const SizedBox(height: SensusSpacing.sm),
+              LinkPreviewCard(
+                preview: block.linkPreview!,
+                onDismiss: () {
+                  onBlockChanged(
+                    block.copyWith(
+                      linkPreview: block.linkPreview!.copyWith(
+                        isDismissed: true,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ],
         );
 
       case NoteBlockType.checklist:

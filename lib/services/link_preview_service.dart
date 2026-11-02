@@ -1,0 +1,180 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../models/link_preview.dart';
+
+class LinkPreviewService {
+  static final RegExp _urlRegex = RegExp(
+    r'https?://[^\s]+',
+    caseSensitive: false,
+  );
+
+  final http.Client _client;
+
+  LinkPreviewService({http.Client? client}) : _client = client ?? http.Client();
+
+  String? extractFirstUrl(String text) {
+    final match = _urlRegex.firstMatch(text);
+    if (match == null) return null;
+
+    var raw = match.group(0)!;
+    while (raw.isNotEmpty &&
+        (raw.endsWith('.') ||
+            raw.endsWith(',') ||
+            raw.endsWith(';') ||
+            raw.endsWith('!') ||
+            raw.endsWith('?') ||
+            raw.endsWith(')') ||
+            raw.endsWith(']') ||
+            raw.endsWith('}') ||
+            raw.endsWith('"') ||
+            raw.endsWith("'"))) {
+      raw = raw.substring(0, raw.length - 1);
+    }
+
+    final parsed = Uri.tryParse(raw);
+    if (parsed == null ||
+        (parsed.scheme != 'http' && parsed.scheme != 'https') ||
+        parsed.host.isEmpty) {
+      return null;
+    }
+
+    return raw;
+  }
+
+  Future<LinkPreview?> fetchMetadata(String url) async {
+    try {
+      final uri = Uri.parse(url);
+      final response = await _client
+          .get(
+            uri,
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            },
+          )
+          .timeout(const Duration(seconds: 5));
+
+      if (response.statusCode != 200) {
+        return null;
+      }
+
+      final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+
+      final title =
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+property=["\x27]og:title["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+content=["\x27]([^"\x27]+)["\x27]\s+property=["\x27]og:title["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+name=["\x27]twitter:title["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(r'<title[^>]*>([^<]+)</title>', caseSensitive: false),
+          ) ??
+          uri.host;
+
+      final description =
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+property=["\x27]og:description["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+content=["\x27]([^"\x27]+)["\x27]\s+property=["\x27]og:description["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+name=["\x27]description["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          );
+
+      var imageUrl =
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+property=["\x27]og:image["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+content=["\x27]([^"\x27]+)["\x27]\s+property=["\x27]og:image["\x27]',
+              caseSensitive: false,
+            ),
+          ) ??
+          _extractTag(
+            body,
+            RegExp(
+              r'<meta\s+name=["\x27]twitter:image["\x27]\s+content=["\x27]([^"\x27]+)["\x27]',
+              caseSensitive: false,
+            ),
+          );
+
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        final parsedImg = Uri.tryParse(imageUrl);
+        if (parsedImg != null && !parsedImg.hasScheme) {
+          imageUrl = uri.resolve(imageUrl).toString();
+        }
+      }
+
+      final decodedTitle = _decodeEntities(title.trim());
+      if (decodedTitle.isEmpty) return null;
+
+      final decodedDesc = description != null
+          ? _decodeEntities(description.trim())
+          : null;
+
+      return LinkPreview(
+        url: url,
+        title: decodedTitle,
+        description: decodedDesc != null && decodedDesc.isNotEmpty
+            ? decodedDesc
+            : null,
+        imageUrl: imageUrl != null && imageUrl.isNotEmpty ? imageUrl : null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? _extractTag(String html, RegExp regex) {
+    final match = regex.firstMatch(html);
+    return match?.group(1);
+  }
+
+  String _decodeEntities(String input) {
+    return input
+        .replaceAll('&quot;', '"')
+        .replaceAll('&apos;', "'")
+        .replaceAll('&#39;', "'")
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&nbsp;', ' ');
+  }
+}

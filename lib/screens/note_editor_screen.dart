@@ -37,6 +37,7 @@ import '../widgets/note_labels_sheet.dart';
 import '../widgets/note_options_sheet.dart';
 import '../widgets/sync_indicator_button.dart';
 import '../repositories/encrypted_notes_repository.dart';
+import '../services/link_preview_service.dart';
 import '../theme/sensus_tokens.dart';
 
 class NoteEditorScreen extends StatefulWidget {
@@ -44,6 +45,7 @@ class NoteEditorScreen extends StatefulWidget {
   final NotesRepository repository;
   final NoteAddOption? initialAddOption;
   final ClipboardPasteService? clipboardPasteService;
+  final LinkPreviewService? linkPreviewService;
 
   const NoteEditorScreen({
     super.key,
@@ -51,6 +53,7 @@ class NoteEditorScreen extends StatefulWidget {
     required this.repository,
     this.initialAddOption,
     this.clipboardPasteService,
+    this.linkPreviewService,
   });
 
   @override
@@ -68,6 +71,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late DateTime _updatedAt;
   Timer? _autoSaveTimer;
   late final ClipboardPasteService _clipboardPasteService;
+  late final LinkPreviewService _linkPreviewService;
+  final Map<String, Timer> _linkPreviewTimers = {};
   late NoteFolder _folder;
   late bool _isPinned;
   late List<String> _labels;
@@ -89,6 +94,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _updatedAt = widget.initialNote?.updatedAt.toUtc() ?? _createdAt;
     _clipboardPasteService =
         widget.clipboardPasteService ?? const ClipboardPasteService();
+    _linkPreviewService = widget.linkPreviewService ?? LinkPreviewService();
     _folder = widget.initialNote?.folder ?? NoteFolder.notes;
     _isPinned = widget.initialNote?.isPinned ?? false;
     _labels = List<String>.from(widget.initialNote?.labels ?? const []);
@@ -257,6 +263,59 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       selection: TextSelection.collapsed(offset: start + text.length),
     );
     _blocks[index] = block.copyWith(text: updated);
+    _checkLinkPreview(block.id, updated, immediate: true);
+  }
+
+  void _checkLinkPreview(
+    String blockId,
+    String text, {
+    bool immediate = false,
+  }) {
+    final url = _linkPreviewService.extractFirstUrl(text);
+    final index = _blocks.indexWhere((b) => b.id == blockId);
+    if (index < 0) return;
+    final currentBlock = _blocks[index];
+
+    if (url == null) {
+      _linkPreviewTimers.remove(blockId)?.cancel();
+      if (currentBlock.linkPreview != null) {
+        setState(() {
+          _blocks[index] = currentBlock.copyWith(linkPreview: null);
+        });
+        _scheduleAutoSave();
+      }
+      return;
+    }
+
+    if (currentBlock.linkPreview != null &&
+        currentBlock.linkPreview!.url == url) {
+      return;
+    }
+
+    _linkPreviewTimers.remove(blockId)?.cancel();
+
+    if (immediate) {
+      _fetchAndApplyLinkPreview(blockId, url);
+    } else {
+      _linkPreviewTimers[blockId] = Timer(
+        const Duration(milliseconds: 600),
+        () => _fetchAndApplyLinkPreview(blockId, url),
+      );
+    }
+  }
+
+  Future<void> _fetchAndApplyLinkPreview(String blockId, String url) async {
+    final preview = await _linkPreviewService.fetchMetadata(url);
+    if (!mounted || preview == null) return;
+    final index = _blocks.indexWhere((b) => b.id == blockId);
+    if (index < 0) return;
+    final currentBlock = _blocks[index];
+    if (_linkPreviewService.extractFirstUrl(currentBlock.text) != url) return;
+
+    setState(() {
+      _blocks[index] = currentBlock.copyWith(linkPreview: preview);
+    });
+    _scheduleAutoSave();
   }
 
   RichMarkdownEditingController get _activeTextController {
@@ -322,6 +381,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       );
     }
     _autoSaveTimer?.cancel();
+    for (final timer in _linkPreviewTimers.values) {
+      timer.cancel();
+    }
+    _linkPreviewTimers.clear();
     removeClipboardPasteListener(_nativePasteHandler);
     _commitNote();
     _titleController.dispose();
@@ -1105,10 +1168,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           : null,
       backgroundColor: resolvedColor,
       onBlockChanged: (updated) {
+        final prev = _blocks[index];
         setState(() {
           _blocks[index] = updated;
         });
         _scheduleAutoSave();
+        if (updated.type == NoteBlockType.text && updated.text != prev.text) {
+          _checkLinkPreview(updated.id, updated.text);
+        }
       },
       onBlockDeleted: _removeBlockAt,
     );

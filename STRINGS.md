@@ -166,6 +166,8 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Biometric Reason: Test | `Authenticate to test biometric authentication` | `Test biometrics` |
 | Biometric Credentials Expired | `Biometric credentials expired. Please enter passphrase` | |
 | Sync Settings Saved Toast | `Sync settings saved` | `Settings Saved!`, `Saved` |
+| Dismiss Preview Tooltip | `Dismiss preview` | `Close preview`, `Remove preview` |
+| Link Preview Card | `Link preview` | `Preview`, `Web preview` |
 | Sync Dialog Title | `Sync settings` | `Configure Sync` |
 | Sync Server URL Hint | `Server URL` | `Server Url`, `URL...` |
 | Sync Token Hint | `Auth token` | `Token...`, `Auth Token` |

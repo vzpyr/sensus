@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'note_attachment.dart';
 import 'note_checklist_item.dart';
 import 'note_drawing.dart';
+import 'link_preview.dart';
 import 'note_table.dart';
 
 enum NoteBlockType { text, checklist, table, drawing, attachment }
@@ -15,6 +16,7 @@ class NoteBlock {
   final NoteTable? table;
   final NoteDrawing? drawing;
   final NoteAttachment? attachment;
+  final LinkPreview? linkPreview;
 
   const NoteBlock({
     required this.id,
@@ -24,6 +26,7 @@ class NoteBlock {
     this.table,
     this.drawing,
     this.attachment,
+    this.linkPreview,
   });
 
   NoteBlock copyWith({
@@ -34,6 +37,7 @@ class NoteBlock {
     NoteTable? table,
     NoteDrawing? drawing,
     NoteAttachment? attachment,
+    LinkPreview? linkPreview,
   }) {
     return NoteBlock(
       id: id ?? this.id,
@@ -43,6 +47,7 @@ class NoteBlock {
       table: table ?? this.table,
       drawing: drawing ?? this.drawing,
       attachment: attachment ?? this.attachment,
+      linkPreview: linkPreview ?? this.linkPreview,
     );
   }
 
@@ -54,6 +59,7 @@ class NoteBlock {
     'table': table?.toJson(),
     'drawing': drawing?.toJson(),
     'attachment': attachment?.toJson(),
+    'linkPreview': linkPreview?.toJson(),
   };
 
   factory NoteBlock.fromJson(Map<String, dynamic> json) {
@@ -79,6 +85,9 @@ class NoteBlock {
       attachment: json['attachment'] != null
           ? NoteAttachment.fromJson(json['attachment'] as Map<String, dynamic>)
           : null,
+      linkPreview: json['linkPreview'] != null
+          ? LinkPreview.fromJson(json['linkPreview'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -92,7 +101,8 @@ class NoteBlock {
           listEquals(checklist, other.checklist) &&
           table == other.table &&
           drawing == other.drawing &&
-          attachment == other.attachment;
+          attachment == other.attachment &&
+          linkPreview == other.linkPreview;
 
   @override
   int get hashCode => Object.hash(
@@ -103,5 +113,6 @@ class NoteBlock {
     table,
     drawing,
     attachment,
+    linkPreview,
   );
 }
