@@ -7,8 +7,13 @@ import 'package:flutter/material.dart';
 import '../database/app_database.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../services/biometric_auth_service.dart';
+import '../services/blob_cache_service.dart';
+import '../services/blob_storage_platform.dart';
+import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
+import '../widgets/note_audio_card.dart';
+import '../widgets/note_image_attachment.dart';
 import 'home_screen.dart';
 import '../theme/sensus_tokens.dart';
 
@@ -16,13 +21,16 @@ class VaultLockScreen extends StatefulWidget {
   final AppDatabase database;
   final EncryptionService encryptionService;
   final BiometricAuthService biometricAuthService;
+  final BlobStorageService blobStorage;
 
   VaultLockScreen({
     super.key,
     required this.database,
     required this.encryptionService,
     BiometricAuthService? biometricAuthService,
-  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService();
+    BlobStorageService? blobStorage,
+  }) : biometricAuthService = biometricAuthService ?? BiometricAuthService(),
+       blobStorage = blobStorage ?? createBlobStorage();
 
   @override
   State<VaultLockScreen> createState() => _VaultLockScreenState();
@@ -131,12 +139,20 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
       );
+      NoteImageAttachment.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
+      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
+          repository.storeBlob(bytes, mimeType: mimeType);
+      NoteAudioCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
           await repository.reloadFromDatabase();
         },
@@ -202,12 +218,20 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
       );
+      NoteImageAttachment.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
+      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
+          repository.storeBlob(bytes, mimeType: mimeType);
+      NoteAudioCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
           await repository.reloadFromDatabase();
         },
@@ -276,12 +300,20 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
       );
+      NoteImageAttachment.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
+      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
+          repository.storeBlob(bytes, mimeType: mimeType);
+      NoteAudioCard.defaultBlobLoader = (blobId) =>
+          repository.readBlobBytes(blobId);
 
       final syncService = SyncService(
         database: widget.database,
         encryptionService: widget.encryptionService,
         secretKey: key,
+        blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
           await repository.reloadFromDatabase();
         },
@@ -331,6 +363,8 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     });
     await widget.biometricAuthService.clearStoredVaultKey();
     await widget.database.clearAllData();
+    await widget.blobStorage.clearAllBlobs();
+    BlobCacheService().clear();
     _passphraseController.clear();
     _confirmController.clear();
     if (!mounted) return;

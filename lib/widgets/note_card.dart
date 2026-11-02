@@ -32,7 +32,7 @@ class NoteCard extends StatelessWidget {
     final hasTitle = note.title.trim().isNotEmpty;
     final hasLabels = note.labels.isNotEmpty;
     final hasDirectBanner =
-        note.imageUrl != null && note.imageUrl!.trim().isNotEmpty;
+        note.imageBlobId != null && note.imageBlobId!.trim().isNotEmpty;
 
     final noteColor = NoteColorPresets.resolveColor(
       note.colorValue,
@@ -198,7 +198,7 @@ class NoteCard extends StatelessWidget {
                       child: SizedBox(
                         width: double.infinity,
                         child: NoteImageAttachment(
-                          imageUrl: att.data,
+                          blobId: att.blobId,
                           fit: BoxFit.cover,
                           alignment: Alignment.topCenter,
                           cacheWidth: imagePreviewCacheWidth,
@@ -273,7 +273,7 @@ class NoteCard extends StatelessWidget {
                         child: SizedBox(
                           width: double.infinity,
                           child: NoteImageAttachment(
-                            imageUrl: note.imageUrl!,
+                            blobId: note.imageBlobId!,
                             fit: BoxFit.cover,
                             alignment: Alignment.topCenter,
                             cacheWidth: imagePreviewCacheWidth,

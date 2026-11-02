@@ -1,12 +1,11 @@
-import '../utils/media_utils.dart';
-
 enum AttachmentType { drawing, audio, media, file, video }
 
 class NoteAttachment {
   final String id;
   final AttachmentType type;
   final String name;
-  final String data;
+  final String blobId;
+  final String mimeType;
   final int? sizeBytes;
   final int? durationMs;
 
@@ -14,37 +13,24 @@ class NoteAttachment {
     required this.id,
     required this.type,
     required this.name,
-    required this.data,
+    required this.blobId,
+    required this.mimeType,
     this.sizeBytes,
     this.durationMs,
   });
 
-  String get mimeType {
-    if (data.startsWith('data:')) {
-      final semicolon = data.indexOf(';');
-      if (semicolon > 5) {
-        return data.substring(5, semicolon).toLowerCase();
-      }
-    }
-    return detectMimeType(name: name);
-  }
-
   bool get isDrawing => type == AttachmentType.drawing;
 
-  bool get isAudio {
-    if (type == AttachmentType.audio) return true;
-    return isAudioMedia(name: name, mimeType: mimeType, data: data);
-  }
+  bool get isAudio =>
+      type == AttachmentType.audio || mimeType.startsWith('audio/');
 
-  bool get isVideo {
-    if (type == AttachmentType.video) return true;
-    return isVideoMedia(name: name, mimeType: mimeType, data: data);
-  }
+  bool get isVideo =>
+      type == AttachmentType.video || mimeType.startsWith('video/');
 
   bool get isImage {
     if (isAudio || isVideo) return false;
     if (type == AttachmentType.drawing) return true;
-    return isImageMedia(name: name, mimeType: mimeType, data: data);
+    return mimeType.startsWith('image/');
   }
 
   bool get isFile => !isAudio && !isImage && !isDrawing && !isVideo;
@@ -53,7 +39,8 @@ class NoteAttachment {
     String? id,
     AttachmentType? type,
     String? name,
-    String? data,
+    String? blobId,
+    String? mimeType,
     int? sizeBytes,
     int? durationMs,
   }) {
@@ -61,7 +48,8 @@ class NoteAttachment {
       id: id ?? this.id,
       type: type ?? this.type,
       name: name ?? this.name,
-      data: data ?? this.data,
+      blobId: blobId ?? this.blobId,
+      mimeType: mimeType ?? this.mimeType,
       sizeBytes: sizeBytes ?? this.sizeBytes,
       durationMs: durationMs ?? this.durationMs,
     );
@@ -71,7 +59,8 @@ class NoteAttachment {
     'id': id,
     'type': type.name,
     'name': name,
-    'data': data,
+    'blobId': blobId,
+    'mimeType': mimeType,
     'sizeBytes': sizeBytes,
     'durationMs': durationMs,
   };
@@ -86,7 +75,8 @@ class NoteAttachment {
       id: json['id'] as String? ?? '',
       type: type,
       name: json['name'] as String? ?? '',
-      data: json['data'] as String? ?? '',
+      blobId: json['blobId'] as String? ?? '',
+      mimeType: json['mimeType'] as String? ?? 'application/octet-stream',
       sizeBytes: json['sizeBytes'] as int?,
       durationMs: json['durationMs'] as int?,
     );
@@ -99,10 +89,12 @@ class NoteAttachment {
           id == other.id &&
           type == other.type &&
           name == other.name &&
-          data == other.data &&
+          blobId == other.blobId &&
+          mimeType == other.mimeType &&
           sizeBytes == other.sizeBytes &&
           durationMs == other.durationMs;
 
   @override
-  int get hashCode => Object.hash(id, type, name, data, sizeBytes, durationMs);
+  int get hashCode =>
+      Object.hash(id, type, name, blobId, mimeType, sizeBytes, durationMs);
 }

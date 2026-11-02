@@ -98,17 +98,6 @@ class NoteExporter {
     return '$sanitized.$ext';
   }
 
-  static Uint8List? _extractBytes(String data) {
-    if (data.isEmpty) return null;
-    try {
-      final comma = data.indexOf(',');
-      final b64 = comma != -1 ? data.substring(comma + 1) : data;
-      return base64Decode(b64);
-    } catch (_) {
-      return null;
-    }
-  }
-
   static Future<Uint8List?> _renderDrawingToPng(NoteDrawing drawing) async {
     if (drawing.strokes.isEmpty) return null;
 
@@ -232,6 +221,7 @@ class NoteExporter {
     required List<NoteBlock> blocks,
     List<String> labels = const [],
     DateTime? timestamp,
+    Future<Uint8List> Function(String blobId)? loadBlobBytes,
   }) async {
     final attachmentEntries = <String, _AttachmentExportEntry>{};
     final drawingEntries = <String, _AttachmentExportEntry>{};
@@ -241,7 +231,15 @@ class NoteExporter {
       final block = blocks[i];
       if (block.type == NoteBlockType.attachment && block.attachment != null) {
         final att = block.attachment!;
-        final bytes = _extractBytes(att.data);
+        Uint8List? bytes;
+        if (att.blobId.isNotEmpty) {
+          final loader = loadBlobBytes;
+          if (loader != null) {
+            try {
+              bytes = await loader(att.blobId);
+            } catch (_) {}
+          }
+        }
         if (bytes == null || bytes.isEmpty) continue;
 
         var fallbackName = att.name.trim();
@@ -302,7 +300,8 @@ class NoteExporter {
             id: drawing.id,
             type: AttachmentType.drawing,
             name: fileName,
-            data: '',
+            blobId: '',
+            mimeType: 'image/png',
           ),
           bytes: pngBytes,
           fileName: fileName,

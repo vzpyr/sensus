@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../database/app_database.dart';
 import '../models/note.dart';
 import '../models/note_block.dart';
+import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
 import 'notes_repository.dart';
@@ -17,6 +18,7 @@ class EncryptedNotesRepository extends ChangeNotifier
   final AppDatabase database;
   final EncryptionService encryptionService;
   final SecretKey secretKey;
+  final BlobStorageService blobStorage;
   final List<Note> _notes = [];
   final Map<String, NoteBlock> _savedBlockSnapshots = {};
   final Map<String, String> _savedNoteMetadata = {};
@@ -26,6 +28,7 @@ class EncryptedNotesRepository extends ChangeNotifier
     required this.database,
     required this.encryptionService,
     required this.secretKey,
+    required this.blobStorage,
     List<Note>? initialNotes,
   }) {
     if (initialNotes != null) {
@@ -43,6 +46,7 @@ class EncryptedNotesRepository extends ChangeNotifier
     required AppDatabase database,
     required EncryptionService encryptionService,
     required SecretKey secretKey,
+    required BlobStorageService blobStorage,
   }) async {
     final notes = await _loadDecryptedNotes(
       database,
@@ -53,6 +57,7 @@ class EncryptedNotesRepository extends ChangeNotifier
       database: database,
       encryptionService: encryptionService,
       secretKey: secretKey,
+      blobStorage: blobStorage,
       initialNotes: notes,
     );
   }
@@ -138,7 +143,7 @@ class EncryptedNotesRepository extends ChangeNotifier
             isPinned: map['isPinned'] as bool? ?? false,
             labels: labels,
             colorValue: map['colorValue'] as int?,
-            imageUrl: map['imageUrl'] as String?,
+            imageBlobId: map['imageBlobId'] as String?,
           ),
         );
       } catch (error) {
@@ -198,7 +203,7 @@ class EncryptedNotesRepository extends ChangeNotifier
       'isPinned': note.isPinned,
       'labels': note.labels,
       'colorValue': note.colorValue,
-      'imageUrl': note.imageUrl,
+      'imageBlobId': note.imageBlobId,
     });
 
     final existingBlocks = await database.getBlocksForNote(note.id);
@@ -387,11 +392,42 @@ class EncryptedNotesRepository extends ChangeNotifier
     syncService?.scheduleSync();
   }
 
+  @override
+  Future<String> storeBlob(
+    Uint8List bytes, {
+    String? mimeType,
+    String? customBlobId,
+  }) async {
+    final blobId = await blobStorage.storeBlob(
+      bytes: bytes,
+      key: secretKey,
+      mimeType: mimeType,
+      customBlobId: customBlobId,
+    );
+    await database.saveLocalBlob(
+      LocalBlobsCompanion(
+        id: Value(blobId),
+        sizeBytes: Value(bytes.length),
+        mimeType: Value(mimeType),
+        createdAt: Value(DateTime.now().toUtc()),
+        isUploaded: const Value(false),
+        isDownloaded: const Value(true),
+      ),
+    );
+    return blobId;
+  }
+
+  @override
+  Future<Uint8List> readBlobBytes(String blobId) {
+    return blobStorage.readBlobBytes(blobId, key: secretKey);
+  }
+
   Future<void> clearAll() async {
     _notes.clear();
     _savedBlockSnapshots.clear();
     _savedNoteMetadata.clear();
     notifyListeners();
     await database.clearAllData();
+    await blobStorage.clearAllBlobs();
   }
 }

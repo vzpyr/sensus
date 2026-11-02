@@ -1,34 +1,14 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-class _Base64ImageCache {
-  static final Map<String, Uint8List> _cache = {};
+import '../services/blob_cache_service.dart';
 
-  static Uint8List? getBytes(String uri) {
-    var cached = _cache[uri];
-    if (cached != null) return cached;
-    try {
-      final commaIndex = uri.indexOf(',');
-      final base64String = commaIndex != -1
-          ? uri.substring(commaIndex + 1)
-          : uri;
-      cached = base64Decode(base64String);
-      if (_cache.length >= 60) {
-        _cache.remove(_cache.keys.first);
-      }
-      _cache[uri] = cached;
-      return cached;
-    } catch (error) {
-      debugPrint('Invalid base64 image data: $error');
-      return null;
-    }
-  }
-}
+class NoteImageAttachment extends StatefulWidget {
+  static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
 
-class NoteImageAttachment extends StatelessWidget {
-  final String imageUrl;
+  final String? blobId;
+  final String? imageUrl;
+  final Future<Uint8List> Function(String blobId)? loadBlobBytes;
   final BoxFit fit;
   final Alignment alignment;
   final int? cacheWidth;
@@ -36,16 +16,83 @@ class NoteImageAttachment extends StatelessWidget {
 
   const NoteImageAttachment({
     super.key,
-    required this.imageUrl,
+    this.blobId,
+    this.imageUrl,
+    this.loadBlobBytes,
     this.fit = BoxFit.fitWidth,
     this.alignment = Alignment.center,
     this.cacheWidth,
     this.cacheHeight,
-  });
+  }) : assert(blobId != null || imageUrl != null);
 
-  Widget _buildImage(BuildContext context) {
+  @override
+  State<NoteImageAttachment> createState() => _NoteImageAttachmentState();
+}
+
+class _NoteImageAttachmentState extends State<NoteImageAttachment> {
+  Uint8List? _bytes;
+  bool _loading = false;
+  bool _error = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveBlob();
+  }
+
+  @override
+  void didUpdateWidget(covariant NoteImageAttachment oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.blobId != oldWidget.blobId) {
+      _resolveBlob();
+    }
+  }
+
+  void _resolveBlob() {
+    final blobId = widget.blobId;
+    if (blobId == null || blobId.isEmpty) {
+      _bytes = null;
+      return;
+    }
+
+    final cached = BlobCacheService().get(blobId);
+    if (cached != null) {
+      _bytes = cached;
+      _loading = false;
+      _error = false;
+      return;
+    }
+
+    final loader =
+        widget.loadBlobBytes ?? NoteImageAttachment.defaultBlobLoader;
+    if (loader == null) {
+      _error = true;
+      return;
+    }
+
+    _loading = true;
+    _error = false;
+    loader(blobId)
+        .then((bytes) {
+          if (!mounted) return;
+          BlobCacheService().put(blobId, bytes);
+          setState(() {
+            _bytes = bytes;
+            _loading = false;
+          });
+        })
+        .catchError((_) {
+          if (!mounted) return;
+          setState(() {
+            _loading = false;
+            _error = true;
+          });
+        });
+  }
+
+  Widget _buildPlaceholder(BuildContext context) {
     final theme = Theme.of(context);
-    final errorPlaceholder = AspectRatio(
+    return AspectRatio(
       aspectRatio: 16 / 9,
       child: ColoredBox(
         color: theme.colorScheme.surfaceContainerHighest,
@@ -57,57 +104,72 @@ class NoteImageAttachment extends StatelessWidget {
         ),
       ),
     );
+  }
 
-    if (imageUrl.startsWith('data:image/')) {
-      final bytes = _Base64ImageCache.getBytes(imageUrl);
-      if (bytes == null) {
-        return errorPlaceholder;
-      }
-      final isGif = imageUrl.startsWith('data:image/gif');
-      return Image.memory(
-        bytes,
-        fit: fit,
-        alignment: alignment,
-        cacheWidth: isGif ? null : cacheWidth,
-        cacheHeight: isGif ? null : cacheHeight,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => errorPlaceholder,
-      );
-    }
-
-    if (imageUrl.startsWith('assets/')) {
-      return Image.asset(
-        imageUrl,
-        fit: fit,
-        alignment: alignment,
-        cacheWidth: cacheWidth,
-        cacheHeight: cacheHeight,
-        gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => errorPlaceholder,
-      );
-    }
-
-    final effectiveUrl =
-        kIsWeb &&
-            (imageUrl.startsWith('http://') ||
-                imageUrl.startsWith('https://')) &&
-            !imageUrl.startsWith('https://wsrv.nl/?url=')
-        ? 'https://wsrv.nl/?url=${Uri.encodeComponent(imageUrl)}'
-        : imageUrl;
-
-    return Image.network(
-      effectiveUrl,
-      fit: fit,
-      alignment: alignment,
-      cacheWidth: cacheWidth,
-      cacheHeight: cacheHeight,
-      gaplessPlayback: true,
-      errorBuilder: (_, __, ___) => errorPlaceholder,
+  Widget _buildLoading(BuildContext context) {
+    final theme = Theme.of(context);
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: ColoredBox(
+        color: theme.colorScheme.surfaceContainerHighest,
+        child: const Center(child: CircularProgressIndicator.adaptive()),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return RepaintBoundary(child: _buildImage(context));
+    if (widget.blobId != null) {
+      if (_error) return _buildPlaceholder(context);
+      if (_loading && _bytes == null) return _buildLoading(context);
+      if (_bytes != null) {
+        return RepaintBoundary(
+          child: Image.memory(
+            _bytes!,
+            fit: widget.fit,
+            alignment: widget.alignment,
+            cacheWidth: widget.cacheWidth,
+            cacheHeight: widget.cacheHeight,
+            gaplessPlayback: true,
+            errorBuilder: (_, __, ___) => _buildPlaceholder(context),
+          ),
+        );
+      }
+      return _buildPlaceholder(context);
+    }
+
+    final url = widget.imageUrl ?? '';
+    if (url.startsWith('assets/')) {
+      return RepaintBoundary(
+        child: Image.asset(
+          url,
+          fit: widget.fit,
+          alignment: widget.alignment,
+          cacheWidth: widget.cacheWidth,
+          cacheHeight: widget.cacheHeight,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => _buildPlaceholder(context),
+        ),
+      );
+    }
+
+    final effectiveUrl =
+        kIsWeb &&
+            (url.startsWith('http://') || url.startsWith('https://')) &&
+            !url.startsWith('https://wsrv.nl/?url=')
+        ? 'https://wsrv.nl/?url=${Uri.encodeComponent(url)}'
+        : url;
+
+    return RepaintBoundary(
+      child: Image.network(
+        effectiveUrl,
+        fit: widget.fit,
+        alignment: widget.alignment,
+        cacheWidth: widget.cacheWidth,
+        cacheHeight: widget.cacheHeight,
+        gaplessPlayback: true,
+        errorBuilder: (_, __, ___) => _buildPlaceholder(context),
+      ),
+    );
   }
 }

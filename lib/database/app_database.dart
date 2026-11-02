@@ -59,8 +59,26 @@ class SyncSettings extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class LocalBlobs extends Table {
+  TextColumn get id => text()();
+  IntColumn get sizeBytes => integer()();
+  TextColumn get mimeType => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  BoolColumn get isUploaded => boolean().withDefault(const Constant(false))();
+  BoolColumn get isDownloaded => boolean().withDefault(const Constant(true))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(
-  tables: [VaultConfigs, EncryptedNotes, EncryptedBlocks, SyncSettings],
+  tables: [
+    VaultConfigs,
+    EncryptedNotes,
+    EncryptedBlocks,
+    SyncSettings,
+    LocalBlobs,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e])
@@ -76,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -99,6 +117,9 @@ class AppDatabase extends _$AppDatabase {
       );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
       );
     },
     onUpgrade: (m, from, to) async {
@@ -129,6 +150,12 @@ class AppDatabase extends _$AppDatabase {
         );
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
+        );
+      }
+      if (from < 4) {
+        await m.createTable(localBlobs);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
         );
       }
     },
@@ -379,7 +406,37 @@ class AppDatabase extends _$AppDatabase {
     return into(syncSettings).insertOnConflictUpdate(settings);
   }
 
+  Future<LocalBlob?> getLocalBlob(String id) {
+    return (select(
+      localBlobs,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  Future<void> saveLocalBlob(LocalBlobsCompanion blob) {
+    return into(localBlobs).insertOnConflictUpdate(blob);
+  }
+
+  Future<List<LocalBlob>> getPendingUploadBlobs() {
+    return (select(localBlobs)..where((t) => t.isUploaded.equals(false))).get();
+  }
+
+  Future<void> markBlobUploaded(String id) {
+    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
+      const LocalBlobsCompanion(isUploaded: Value(true)),
+    );
+  }
+
+  Future<List<String>> getAllLocalBlobIds() async {
+    final rows = await select(localBlobs).get();
+    return rows.map((r) => r.id).toList();
+  }
+
+  Future<void> deleteLocalBlob(String id) {
+    return (delete(localBlobs)..where((t) => t.id.equals(id))).go();
+  }
+
   Future<void> clearAllData() async {
+    await delete(localBlobs).go();
     await delete(encryptedBlocks).go();
     await delete(encryptedNotes).go();
     await delete(syncSettings).go();

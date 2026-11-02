@@ -28,7 +28,7 @@ class Note {
   final bool isPinned;
   final List<String> labels;
   final int? colorValue;
-  final String? imageUrl;
+  final String? imageBlobId;
 
   const Note._({
     required this.id,
@@ -40,7 +40,7 @@ class Note {
     required this.isPinned,
     required this.labels,
     this.colorValue,
-    this.imageUrl,
+    this.imageBlobId,
   });
 
   factory Note({
@@ -54,7 +54,7 @@ class Note {
     bool isPinned = false,
     List<String> labels = const [],
     int? colorValue,
-    String? imageUrl,
+    String? imageBlobId,
     List<NoteChecklistItem>? checklist,
     List<NoteTable>? tables,
     List<NoteAttachment>? attachments,
@@ -112,11 +112,13 @@ class Note {
       isPinned: isPinned,
       labels: labels,
       colorValue: colorValue,
-      imageUrl: imageUrl,
+      imageBlobId: imageBlobId,
     );
   }
 
   bool get pinned => isPinned;
+
+  bool get hasBackgroundImage => imageBlobId != null && imageBlobId!.isNotEmpty;
 
   String get content => blocks
       .where((b) => b.type == NoteBlockType.text)
@@ -166,7 +168,7 @@ class Note {
     bool? isPinned,
     List<String>? labels,
     int? colorValue,
-    String? imageUrl,
+    String? imageBlobId,
     List<NoteChecklistItem>? checklist,
     List<NoteTable>? tables,
     List<NoteAttachment>? attachments,
@@ -261,7 +263,7 @@ class Note {
       isPinned: isPinned ?? this.isPinned,
       labels: labels ?? this.labels,
       colorValue: clearColor ? null : (colorValue ?? this.colorValue),
-      imageUrl: clearImage ? null : (imageUrl ?? this.imageUrl),
+      imageBlobId: clearImage ? null : (imageBlobId ?? this.imageBlobId),
     );
   }
 
@@ -277,7 +279,7 @@ class Note {
           folder == other.folder &&
           isPinned == other.isPinned &&
           colorValue == other.colorValue &&
-          imageUrl == other.imageUrl &&
+          imageBlobId == other.imageBlobId &&
           listEquals(labels, other.labels) &&
           listEquals(blocks, other.blocks);
 
@@ -290,7 +292,7 @@ class Note {
     folder,
     isPinned,
     colorValue,
-    imageUrl,
+    imageBlobId,
     Object.hashAll(labels),
     Object.hashAll(blocks),
   );

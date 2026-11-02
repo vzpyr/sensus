@@ -228,7 +228,11 @@ class ExpandableFabState extends State<ExpandableFab>
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(name: file.name, bytes: bytes);
+      final block = await buildMediaBlock(
+        name: file.name,
+        bytes: bytes,
+        storeBlob: widget.repository.storeBlob,
+      );
       if (!context.mounted) return;
       _openNoteWithOptions(
         context,

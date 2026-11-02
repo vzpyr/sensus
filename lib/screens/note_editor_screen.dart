@@ -77,7 +77,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late bool _isPinned;
   late List<String> _labels;
   int? _colorValue;
-  String? _imageUrl;
+  String? _imageBlobId;
   late List<NoteBlock> _blocks;
   String? _activeBlockId;
   bool _isDirty = false;
@@ -99,7 +99,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _isPinned = widget.initialNote?.isPinned ?? false;
     _labels = List<String>.from(widget.initialNote?.labels ?? const []);
     _colorValue = widget.initialNote?.colorValue;
-    _imageUrl = widget.initialNote?.imageUrl;
+    _imageBlobId = widget.initialNote?.imageBlobId;
 
     if (widget.initialNote != null && widget.initialNote!.blocks.isNotEmpty) {
       _blocks = List<NoteBlock>.from(widget.initialNote!.blocks);
@@ -221,6 +221,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         name: pasted.name,
         bytes: pasted.bytes,
         mimeType: pasted.mimeType,
+        storeBlob: widget.repository.storeBlob,
       );
       _insertBlock(block, anchorId: anchor);
       anchor = block.id;
@@ -443,7 +444,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           if (b.type == NoteBlockType.attachment) return b.attachment != null;
           return false;
         }) ||
-        (_imageUrl != null && _imageUrl!.isNotEmpty);
+        (_imageBlobId != null && _imageBlobId!.isNotEmpty);
 
     if (!hasContent) {
       return null;
@@ -460,7 +461,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
-      imageUrl: _imageUrl,
+      imageBlobId: _imageBlobId,
     );
   }
 
@@ -510,7 +511,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final folderChanged = _folder != remoteNote.folder;
     final pinChanged = _isPinned != remoteNote.isPinned;
     final colorChanged = _colorValue != remoteNote.colorValue;
-    final imageChanged = _imageUrl != remoteNote.imageUrl;
+    final imageChanged = _imageBlobId != remoteNote.imageBlobId;
     final labelsChanged = !listEquals(_labels, remoteNote.labels);
     final blocksChanged = !listEquals(_blocks, remoteNote.blocks);
 
@@ -528,7 +529,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _isPinned = remoteNote.isPinned;
         _labels = List<String>.from(remoteNote.labels);
         _colorValue = remoteNote.colorValue;
-        _imageUrl = remoteNote.imageUrl;
+        _imageBlobId = remoteNote.imageBlobId;
 
         if (titleChanged) {
           _titleController.text = remoteNote.title;
@@ -652,7 +653,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
-      imageUrl: _imageUrl,
+      imageBlobId: _imageBlobId,
     );
     widget.repository.saveNote(note);
 
@@ -667,7 +668,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isPinned: _isPinned,
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
-      imageUrl: _imageUrl,
+      imageBlobId: _imageBlobId,
     );
     widget.repository.saveNote(clonedNote);
 
@@ -692,7 +693,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final hasContent =
         title.isNotEmpty ||
         _blocks.any((b) => b.text.trim().isNotEmpty) ||
-        (_imageUrl != null && _imageUrl!.isNotEmpty);
+        (_imageBlobId != null && _imageBlobId!.isNotEmpty);
 
     if (!hasContent) {
       if (widget.initialNote != null) {
@@ -710,7 +711,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         isPinned: _isPinned,
         labels: List<String>.from(_labels),
         colorValue: _colorValue,
-        imageUrl: _imageUrl,
+        imageBlobId: _imageBlobId,
       );
       widget.repository.saveNote(note);
     }
@@ -747,7 +748,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       final hasContent =
           title.isNotEmpty ||
           _blocks.any((b) => b.text.trim().isNotEmpty) ||
-          (_imageUrl != null && _imageUrl!.isNotEmpty);
+          (_imageBlobId != null && _imageBlobId!.isNotEmpty);
 
       if (!hasContent) {
         if (widget.initialNote != null) {
@@ -765,7 +766,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           isPinned: _isPinned,
           labels: List<String>.from(_labels),
           colorValue: _colorValue,
-          imageUrl: _imageUrl,
+          imageBlobId: _imageBlobId,
         );
         widget.repository.saveNote(note);
       }
@@ -836,6 +837,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         title: title,
         blocks: _blocks,
         labels: _labels,
+        loadBlobBytes: widget.repository.readBlobBytes,
       );
 
       final box = context.findRenderObject() as RenderBox?;
@@ -1118,7 +1120,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           id: const Uuid().v4(),
           type: AttachmentType.audio,
           name: '',
-          data: '',
+          blobId: '',
+          mimeType: 'audio/aac',
         ),
       ),
     );
@@ -1129,7 +1132,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final block = await buildMediaBlock(name: file.name, bytes: bytes);
+      final block = await buildMediaBlock(
+        name: file.name,
+        bytes: bytes,
+        storeBlob: widget.repository.storeBlob,
+      );
       _insertBlock(block);
     } catch (error) {
       _showAttachmentError('media', error);
@@ -1148,7 +1155,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     NoteBackgroundBottomSheet.show(
       context: context,
       currentColorValue: _colorValue,
-      currentImageUrl: _imageUrl,
+      currentImageBlobId: _imageBlobId,
+      storeBlob: widget.repository.storeBlob,
       onColorSelected: (color) {
         setState(() {
           _colorValue = color;
@@ -1156,16 +1164,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         });
         _scheduleAutoSave();
       },
-      onImageSelected: (url) {
+      onImageSelected: (blobId) {
         setState(() {
-          _imageUrl = url;
+          _imageBlobId = blobId;
           _isDirty = true;
         });
         _scheduleAutoSave();
       },
       onImageRemoved: () {
         setState(() {
-          _imageUrl = null;
+          _imageBlobId = null;
           _isDirty = true;
         });
         _scheduleAutoSave();
@@ -1216,7 +1224,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       blockCount: _blocks.length,
       viewportHeight: viewportHeight,
       isOnlyBlock: _blocks.length == 1 && _blocks.first.id == block.id,
-      hasBackgroundImage: _imageUrl != null,
+      hasBackgroundImage: _imageBlobId != null,
+      storeBlob: widget.repository.storeBlob,
+      loadBlobBytes: widget.repository.readBlobBytes,
       textController: isText ? _getTextController(block) : null,
       textFocusNode: isText ? _getTextFocusNode(block) : null,
       contentInsertionConfiguration: isText
@@ -1322,8 +1332,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           header: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              if (_imageUrl != null &&
-                                  _imageUrl!.trim().isNotEmpty)
+                              if (_imageBlobId != null &&
+                                  _imageBlobId!.trim().isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: SensusSpacing.lg,
@@ -1332,7 +1342,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                     child: Card(
                                       clipBehavior: Clip.antiAlias,
                                       child: NoteImageAttachment(
-                                        imageUrl: _imageUrl!,
+                                        blobId: _imageBlobId!,
+                                        loadBlobBytes:
+                                            widget.repository.readBlobBytes,
                                         fit: BoxFit.fitWidth,
                                         cacheWidth: editorImageCacheWidth,
                                       ),

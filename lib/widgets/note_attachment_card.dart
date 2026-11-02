@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
@@ -16,6 +16,8 @@ class NoteAttachmentCard extends StatelessWidget {
   final VoidCallback onDeleted;
   final bool showDeleteAction;
   final Color? backgroundColor;
+  final Future<Uint8List> Function(String blobId)? loadBlobBytes;
+  final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
 
   const NoteAttachmentCard({
     super.key,
@@ -24,17 +26,21 @@ class NoteAttachmentCard extends StatelessWidget {
     required this.onDeleted,
     this.showDeleteAction = true,
     this.backgroundColor,
+    this.loadBlobBytes,
+    this.storeBlob,
   });
 
   Future<void> _shareFile(BuildContext context) async {
-    if (attachment.data.isEmpty) return;
+    if (attachment.blobId.isEmpty) return;
     try {
-      final comma = attachment.data.indexOf(',');
-      final b64 = comma != -1
-          ? attachment.data.substring(comma + 1)
-          : attachment.data;
-      final bytes = base64Decode(b64);
-      final file = XFile.fromData(bytes, name: attachment.name);
+      final loader = loadBlobBytes ?? NoteImageAttachment.defaultBlobLoader;
+      if (loader == null) return;
+      final bytes = await loader(attachment.blobId);
+      final file = XFile.fromData(
+        bytes,
+        name: attachment.name,
+        mimeType: attachment.mimeType,
+      );
       final box = context.findRenderObject() as RenderBox?;
       final origin = box != null
           ? box.localToGlobal(Offset.zero) & box.size
@@ -55,17 +61,17 @@ class NoteAttachmentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    // If audio, render using the standardized audio card
     if (attachment.isAudio) {
       return NoteAudioCard(
         attachment: attachment,
         onUpdated: onUpdated,
         onDeleted: onDeleted,
         showDeleteAction: showDeleteAction,
+        storeBlob: storeBlob,
+        loadBlobBytes: loadBlobBytes,
       );
     }
 
-    // Supported images and drawings render as image cards
     if (attachment.isImage) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
@@ -76,7 +82,8 @@ class NoteAttachmentCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: NoteImageAttachment(
-                  imageUrl: attachment.data,
+                  blobId: attachment.blobId,
+                  loadBlobBytes: loadBlobBytes,
                   fit: BoxFit.fitWidth,
                   cacheWidth: attachmentImageCacheWidth,
                 ),
@@ -118,7 +125,6 @@ class NoteAttachmentCard extends StatelessWidget {
       );
     }
 
-    // Remaining files render as file cards
     final fileIcon = fileIconForName(attachment.name);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),

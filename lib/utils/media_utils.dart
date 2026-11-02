@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -348,6 +347,8 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
 Future<NoteBlock> buildMediaBlock({
   required String name,
   required Uint8List bytes,
+  required Future<String> Function(Uint8List bytes, {String? mimeType})
+  storeBlob,
   String? mimeType,
 }) async {
   final resolvedMime = mimeType != null && mimeType.isNotEmpty
@@ -355,29 +356,52 @@ Future<NoteBlock> buildMediaBlock({
       : detectMimeType(name: name, bytes: bytes);
 
   if (isVideoMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
-    return buildVideoBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+    return buildVideoBlock(
+      name: name,
+      bytes: bytes,
+      storeBlob: storeBlob,
+      mimeType: resolvedMime,
+    );
   }
 
   if (isAudioMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
-    return buildAudioBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+    return buildAudioBlock(
+      name: name,
+      bytes: bytes,
+      storeBlob: storeBlob,
+      mimeType: resolvedMime,
+    );
   }
 
   if (isImageMedia(name: name, mimeType: resolvedMime, bytes: bytes)) {
-    return buildImageBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+    return buildImageBlock(
+      name: name,
+      bytes: bytes,
+      storeBlob: storeBlob,
+      mimeType: resolvedMime,
+    );
   }
 
-  return buildFileBlock(name: name, bytes: bytes, mimeType: resolvedMime);
+  return buildFileBlock(
+    name: name,
+    bytes: bytes,
+    storeBlob: storeBlob,
+    mimeType: resolvedMime,
+  );
 }
 
-NoteBlock buildVideoBlock({
+Future<NoteBlock> buildVideoBlock({
   required String name,
   required Uint8List bytes,
+  required Future<String> Function(Uint8List bytes, {String? mimeType})
+  storeBlob,
   String? mimeType,
   int? durationMs,
-}) {
+}) async {
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
+  final blobId = await storeBlob(bytes, mimeType: effectiveMime);
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -385,22 +409,26 @@ NoteBlock buildVideoBlock({
       id: _uuid.v4(),
       type: AttachmentType.video,
       name: name,
-      data: 'data:$effectiveMime;base64,${base64Encode(bytes)}',
+      blobId: blobId,
+      mimeType: effectiveMime,
       sizeBytes: bytes.length,
       durationMs: durationMs,
     ),
   );
 }
 
-NoteBlock buildAudioBlock({
+Future<NoteBlock> buildAudioBlock({
   required String name,
   required Uint8List bytes,
+  required Future<String> Function(Uint8List bytes, {String? mimeType})
+  storeBlob,
   String? mimeType,
   int? durationMs,
-}) {
+}) async {
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
+  final blobId = await storeBlob(bytes, mimeType: effectiveMime);
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -408,7 +436,8 @@ NoteBlock buildAudioBlock({
       id: _uuid.v4(),
       type: AttachmentType.audio,
       name: name,
-      data: 'data:$effectiveMime;base64,${base64Encode(bytes)}',
+      blobId: blobId,
+      mimeType: effectiveMime,
       sizeBytes: bytes.length,
       durationMs: durationMs,
     ),
@@ -418,6 +447,8 @@ NoteBlock buildAudioBlock({
 Future<NoteBlock> buildImageBlock({
   required String name,
   required Uint8List bytes,
+  required Future<String> Function(Uint8List bytes, {String? mimeType})
+  storeBlob,
   required String mimeType,
 }) async {
   final prepared = await prepareImageBytes(bytes);
@@ -438,6 +469,7 @@ Future<NoteBlock> buildImageBlock({
         ? '${effectiveName.substring(0, dot)}.png'
         : '$effectiveName.png';
   }
+  final blobId = await storeBlob(prepared, mimeType: effectiveMime);
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -445,20 +477,24 @@ Future<NoteBlock> buildImageBlock({
       id: _uuid.v4(),
       type: AttachmentType.media,
       name: effectiveName,
-      data: 'data:$effectiveMime;base64,${base64Encode(prepared)}',
+      blobId: blobId,
+      mimeType: effectiveMime,
       sizeBytes: prepared.length,
     ),
   );
 }
 
-NoteBlock buildFileBlock({
+Future<NoteBlock> buildFileBlock({
   required String name,
   required Uint8List bytes,
+  required Future<String> Function(Uint8List bytes, {String? mimeType})
+  storeBlob,
   String? mimeType,
-}) {
+}) async {
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
+  final blobId = await storeBlob(bytes, mimeType: effectiveMime);
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -466,7 +502,8 @@ NoteBlock buildFileBlock({
       id: _uuid.v4(),
       type: AttachmentType.file,
       name: name,
-      data: 'data:$effectiveMime;base64,${base64Encode(bytes)}',
+      blobId: blobId,
+      mimeType: effectiveMime,
       sizeBytes: bytes.length,
     ),
   );

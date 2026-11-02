@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../models/note_attachment.dart';
@@ -28,6 +30,8 @@ class NoteBlockTile extends StatelessWidget {
   final ValueChanged<NoteBlock> onBlockChanged;
   final ValueChanged<int> onBlockDeleted;
   final Color? backgroundColor;
+  final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
+  final Future<Uint8List> Function(String blobId)? loadBlobBytes;
 
   const NoteBlockTile({
     super.key,
@@ -44,6 +48,8 @@ class NoteBlockTile extends StatelessWidget {
     this.textFocusNode,
     this.contentInsertionConfiguration,
     this.backgroundColor,
+    this.storeBlob,
+    this.loadBlobBytes,
   });
 
   Widget _buildContent(BuildContext context) {
@@ -152,6 +158,8 @@ class NoteBlockTile extends StatelessWidget {
                 onBlockChanged(block.copyWith(attachment: updated)),
             onDeleted: () => onBlockDeleted(index),
             showDeleteAction: false,
+            storeBlob: storeBlob,
+            loadBlobBytes: loadBlobBytes,
           );
         }
         return NoteAttachmentCard(
@@ -161,6 +169,8 @@ class NoteBlockTile extends StatelessWidget {
           onDeleted: () => onBlockDeleted(index),
           showDeleteAction: false,
           backgroundColor: backgroundColor,
+          storeBlob: storeBlob,
+          loadBlobBytes: loadBlobBytes,
         );
     }
   }

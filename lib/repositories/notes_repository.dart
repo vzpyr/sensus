@@ -12,4 +12,10 @@ abstract class NotesRepository implements Listenable {
   Future<void> updateNotesPinned(Iterable<String> ids, bool isPinned);
   Future<void> deleteNote(String id);
   Future<void> deleteNotes(Iterable<String> ids);
+  Future<String> storeBlob(
+    Uint8List bytes, {
+    String? mimeType,
+    String? customBlobId,
+  });
+  Future<Uint8List> readBlobBytes(String blobId);
 }

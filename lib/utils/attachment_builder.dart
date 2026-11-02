@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:uuid/uuid.dart';
 
 import '../models/note_attachment.dart';
@@ -25,8 +22,10 @@ const _uuid = Uuid();
 NoteBlock buildAttachmentBlock({
   required AttachmentType type,
   required String name,
-  required Uint8List bytes,
+  required String blobId,
   required String mimeType,
+  int? sizeBytes,
+  int? durationMs,
 }) {
   return NoteBlock(
     id: _uuid.v4(),
@@ -35,47 +34,57 @@ NoteBlock buildAttachmentBlock({
       id: _uuid.v4(),
       type: type,
       name: name,
-      data: 'data:$mimeType;base64,${base64Encode(bytes)}',
-      sizeBytes: bytes.length,
+      blobId: blobId,
+      mimeType: mimeType,
+      sizeBytes: sizeBytes,
+      durationMs: durationMs,
     ),
   );
 }
 
 NoteBlock buildImageBlock({
   required String name,
-  required Uint8List bytes,
+  required String blobId,
   required String mimeType,
+  int? sizeBytes,
 }) {
   return buildAttachmentBlock(
     type: AttachmentType.media,
     name: name,
-    bytes: bytes,
+    blobId: blobId,
     mimeType: mimeType,
+    sizeBytes: sizeBytes,
   );
 }
 
 NoteBlock buildVideoBlock({
   required String name,
-  required Uint8List bytes,
+  required String blobId,
   String mimeType = 'video/mp4',
+  int? sizeBytes,
+  int? durationMs,
 }) {
   return buildAttachmentBlock(
     type: AttachmentType.video,
     name: name,
-    bytes: bytes,
+    blobId: blobId,
     mimeType: mimeType,
+    sizeBytes: sizeBytes,
+    durationMs: durationMs,
   );
 }
 
 NoteBlock buildFileBlock({
   required String name,
-  required Uint8List bytes,
+  required String blobId,
   String mimeType = 'application/octet-stream',
+  int? sizeBytes,
 }) {
   return buildAttachmentBlock(
     type: AttachmentType.file,
     name: name,
-    bytes: bytes,
+    blobId: blobId,
     mimeType: mimeType,
+    sizeBytes: sizeBytes,
   );
 }

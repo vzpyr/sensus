@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../database/app_database.dart';
+import 'blob_storage_service.dart';
 import 'encryption_service.dart';
 import 'vault_identity_service.dart';
 
@@ -18,6 +19,7 @@ class SyncService extends ChangeNotifier {
   final AppDatabase database;
   final EncryptionService encryptionService;
   final SecretKey secretKey;
+  final BlobStorageService blobStorage;
   final VaultIdentityService _vaultIdentityService = VaultIdentityService();
 
   String? _vaultId;
@@ -32,6 +34,7 @@ class SyncService extends ChangeNotifier {
     required this.database,
     required this.encryptionService,
     required this.secretKey,
+    required this.blobStorage,
     this.onRemoteChangesApplied,
   });
 
@@ -42,6 +45,7 @@ class SyncService extends ChangeNotifier {
 
   Future<void> initialize() async {
     _vaultId = await _vaultIdentityService.deriveVaultId(secretKey);
+    await blobStorage.initialize(vaultId: _vaultId!);
     final settings = await database.getSyncSettings();
     if (settings != null &&
         settings.isEnabled &&
@@ -357,6 +361,8 @@ class SyncService extends ChangeNotifier {
       await database.markNotesCleanIfMatching(notesToAck);
       await database.markBlocksCleanIfMatching(blocksToAck);
 
+      await _syncBlobs(settings);
+
       final now = DateTime.now().toUtc();
       await database.saveSyncSettings(
         SyncSettingsCompanion(
@@ -380,6 +386,97 @@ class SyncService extends ChangeNotifier {
       _errorMessage = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
       notifyListeners();
       return false;
+    }
+  }
+
+  Future<void> _syncBlobs(SyncSetting settings) async {
+    final pending = await database.getPendingUploadBlobs();
+    for (final b in pending) {
+      final encryptedBytes = await blobStorage.readEncryptedBlobBytes(b.id);
+      if (encryptedBytes == null) continue;
+
+      final url = Uri.parse(
+        '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/${b.id}',
+      );
+      final res = await http
+          .put(
+            url,
+            headers: {
+              'Authorization': 'Bearer ${settings.serverToken}',
+              'Content-Type': 'application/octet-stream',
+            },
+            body: encryptedBytes,
+          )
+          .timeout(const Duration(seconds: 60));
+
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        await database.markBlobUploaded(b.id);
+      }
+    }
+
+    final localBlocks = await database.getAllBlockEntries();
+    for (final b in localBlocks) {
+      if (b.deleted) continue;
+      try {
+        final box = SecretBox(b.ciphertext, nonce: b.nonce, mac: Mac(b.mac));
+        final jsonStr = await encryptionService.decrypt(
+          secretBox: box,
+          key: secretKey,
+        );
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        if (map['type'] == 'attachment' && map['attachment'] != null) {
+          final att = map['attachment'] as Map<String, dynamic>;
+          final blobId = att['blobId'] as String?;
+          if (blobId != null && blobId.isNotEmpty) {
+            await _ensureBlobDownloaded(blobId, settings);
+          }
+        }
+      } catch (_) {}
+    }
+
+    final localNotes = await database.getAllNotes();
+    for (final n in localNotes) {
+      if (n.deleted) continue;
+      try {
+        final box = SecretBox(n.ciphertext, nonce: n.nonce, mac: Mac(n.mac));
+        final jsonStr = await encryptionService.decrypt(
+          secretBox: box,
+          key: secretKey,
+        );
+        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+        final imageBlobId = map['imageBlobId'] as String?;
+        if (imageBlobId != null && imageBlobId.isNotEmpty) {
+          await _ensureBlobDownloaded(imageBlobId, settings);
+        }
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _ensureBlobDownloaded(
+    String blobId,
+    SyncSetting settings,
+  ) async {
+    final hasLocal = await blobStorage.hasBlob(blobId);
+    if (hasLocal) return;
+
+    final url = Uri.parse(
+      '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/$blobId',
+    );
+    final res = await http
+        .get(url, headers: {'Authorization': 'Bearer ${settings.serverToken}'})
+        .timeout(const Duration(seconds: 60));
+
+    if (res.statusCode == 200) {
+      await blobStorage.writeEncryptedBlobBytes(blobId, res.bodyBytes);
+      await database.saveLocalBlob(
+        LocalBlobsCompanion(
+          id: Value(blobId),
+          sizeBytes: Value(res.bodyBytes.length),
+          createdAt: Value(DateTime.now().toUtc()),
+          isUploaded: const Value(true),
+          isDownloaded: const Value(true),
+        ),
+      );
     }
   }
 

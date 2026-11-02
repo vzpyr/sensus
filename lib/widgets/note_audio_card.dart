@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
@@ -7,14 +6,21 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import '../models/note_attachment.dart';
+import '../services/blob_cache_service.dart';
 import '../utils/media_utils.dart';
 import '../theme/sensus_tokens.dart';
 
 class NoteAudioCard extends StatefulWidget {
+  static Future<String> Function(Uint8List bytes, {String? mimeType})?
+  defaultBlobStorer;
+  static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
+
   final NoteAttachment attachment;
   final ValueChanged<NoteAttachment>? onUpdated;
   final VoidCallback onDeleted;
   final bool showDeleteAction;
+  final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
+  final Future<Uint8List> Function(String blobId)? loadBlobBytes;
 
   const NoteAudioCard({
     super.key,
@@ -22,6 +28,8 @@ class NoteAudioCard extends StatefulWidget {
     this.onUpdated,
     required this.onDeleted,
     this.showDeleteAction = true,
+    this.storeBlob,
+    this.loadBlobBytes,
   });
 
   @override
@@ -95,7 +103,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       });
     });
 
-    if (widget.attachment.data.isEmpty) {
+    if (widget.attachment.blobId.isEmpty) {
       _isRecording = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startRecording();
@@ -144,33 +152,35 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     super.dispose();
   }
 
-  Uint8List? _getAudioBytes() {
-    final raw = widget.attachment.data;
-    if (raw.isEmpty) return null;
+  Future<Uint8List?> _getAudioBytes() async {
+    final blobId = widget.attachment.blobId;
+    if (blobId.isEmpty) return null;
+
+    final cached = BlobCacheService().get(blobId);
+    if (cached != null) return cached;
+
+    final loader = widget.loadBlobBytes ?? NoteAudioCard.defaultBlobLoader;
+    if (loader == null) return null;
+
     try {
-      final comma = raw.indexOf(',');
-      final b64 = comma != -1 ? raw.substring(comma + 1) : raw;
-      return base64Decode(b64);
-    } catch (e) {
-      debugPrint('Failed to decode audio base64: $e');
+      final bytes = await loader(blobId);
+      BlobCacheService().put(blobId, bytes);
+      return bytes;
+    } catch (_) {
       return null;
     }
   }
 
-  String? _resolveAudioMime() {
-    final raw = widget.attachment.data;
-    if (raw.startsWith('data:')) {
-      final semicolon = raw.indexOf(';');
-      if (semicolon > 5) {
-        return raw.substring(5, semicolon);
-      }
+  String _resolveAudioMime() {
+    if (widget.attachment.mimeType.isNotEmpty) {
+      return widget.attachment.mimeType;
     }
     final detected = detectMimeType(name: widget.attachment.name);
-    return detected.startsWith('audio/') ? detected : null;
+    return detected.startsWith('audio/') ? detected : 'audio/aac';
   }
 
   Future<void> _initSourceDuration() async {
-    final bytes = _getAudioBytes();
+    final bytes = await _getAudioBytes();
     if (bytes == null || bytes.isEmpty) return;
     try {
       final mime = _resolveAudioMime();
@@ -259,9 +269,27 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     final totalBytes = Uint8List.fromList(
       _recordedChunks.expand((chunk) => chunk).toList(),
     );
+
+    final storer = widget.storeBlob ?? NoteAudioCard.defaultBlobStorer;
+    String blobId = widget.attachment.blobId;
+    if (storer != null) {
+      try {
+        blobId = await storer(totalBytes, mimeType: 'audio/aac');
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Could not save audio: $e')));
+        }
+        return;
+      }
+    }
+    BlobCacheService().put(blobId, totalBytes);
+
     final durationMs = _recordElapsedSeconds * 1000;
     final updated = widget.attachment.copyWith(
-      data: 'data:audio/aac;base64,${base64Encode(totalBytes)}',
+      blobId: blobId,
+      mimeType: 'audio/aac',
       durationMs: durationMs > 0 ? durationMs : 1000,
       sizeBytes: totalBytes.length,
     );
@@ -284,7 +312,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       return;
     }
 
-    final bytes = _getAudioBytes();
+    final bytes = await _getAudioBytes();
     if (bytes == null || bytes.isEmpty) return;
 
     try {

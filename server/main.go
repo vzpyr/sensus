@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -57,6 +58,7 @@ type SyncResponse struct {
 type Server struct {
 	db        *sql.DB
 	authToken string
+	blobsPath string
 	mu        sync.RWMutex
 }
 
@@ -64,6 +66,7 @@ type Config struct {
 	Port      int
 	DBPath    string
 	AuthToken string
+	BlobsPath string
 }
 
 func loadConfig() Config {
@@ -91,6 +94,15 @@ func loadConfig() Config {
 		}
 	}
 
+	blobsPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_BLOBS_PATH"))
+	if blobsPath == "" {
+		blobsPath = filepath.Join(filepath.Dir(cleanedDBPath), "blobs")
+	}
+	cleanedBlobsPath := filepath.Clean(blobsPath)
+	if err := os.MkdirAll(cleanedBlobsPath, 0755); err != nil {
+		log.Fatalf("Could not create blobs directory: %v", err)
+	}
+
 	authToken := strings.TrimSpace(os.Getenv("SENSUS_SYNC_AUTH_TOKEN"))
 	if authToken == "" {
 		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_AUTH_TOKEN")
@@ -106,6 +118,7 @@ func loadConfig() Config {
 		Port:      port,
 		DBPath:    cleanedDBPath,
 		AuthToken: authToken,
+		BlobsPath: cleanedBlobsPath,
 	}
 }
 
@@ -125,11 +138,17 @@ func main() {
 	server := &Server{
 		db:        db,
 		authToken: cfg.AuthToken,
+		blobsPath: cfg.BlobsPath,
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", server.handleHealth)
 	mux.HandleFunc("POST /api/v1/vaults/{vault_id}/sync", server.authMiddleware(server.handleSync))
+	mux.HandleFunc("PUT /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handlePutBlob))
+	mux.HandleFunc("GET /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleGetBlob))
+	mux.HandleFunc("HEAD /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleHeadBlob))
+	mux.HandleFunc("DELETE /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleDeleteBlob))
+	mux.HandleFunc("GET /api/v1/vaults/{vault_id}/blobs", server.authMiddleware(server.handleListBlobs))
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	log.Printf("Sensus sync server listening on %s", addr)
@@ -142,8 +161,9 @@ func main() {
 func corsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, HEAD, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Range")
+		w.Header().Set("Access-Control-Expose-Headers", "Content-Range, Content-Length, Accept-Ranges")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -492,5 +512,190 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		Cursor: currentRev,
 		Notes:  remoteNotes,
 		Blocks: remoteBlocks,
+	})
+}
+
+func (s *Server) getBlobPath(vaultID, blobID string) (string, error) {
+	if vaultID == "" || strings.Contains(vaultID, "/") || strings.Contains(vaultID, "\\") || strings.Contains(vaultID, "..") {
+		return "", errors.New("invalid vault_id")
+	}
+	if blobID == "" || strings.Contains(blobID, "/") || strings.Contains(blobID, "\\") || strings.Contains(blobID, "..") {
+		return "", errors.New("invalid blob_id")
+	}
+	vaultDir := filepath.Join(s.blobsPath, vaultID)
+	return filepath.Join(vaultDir, blobID), nil
+}
+
+func (s *Server) handlePutBlob(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	blobID := r.PathValue("blob_id")
+
+	targetPath, err := s.getBlobPath(vaultID, blobID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	vaultDir := filepath.Dir(targetPath)
+	if err := os.MkdirAll(vaultDir, 0755); err != nil {
+		http.Error(w, "Could not create vault blobs directory", http.StatusInternalServerError)
+		return
+	}
+
+	tempPath := filepath.Join(vaultDir, fmt.Sprintf("tmp_%s_%d", blobID, time.Now().UnixNano()))
+	tempFile, err := os.OpenFile(tempPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		http.Error(w, "Could not create temporary blob file", http.StatusInternalServerError)
+		return
+	}
+
+	written, err := io.Copy(tempFile, r.Body)
+	if err != nil {
+		tempFile.Close()
+		os.Remove(tempPath)
+		http.Error(w, "Could not write blob data", http.StatusInternalServerError)
+		return
+	}
+
+	if err := tempFile.Sync(); err != nil {
+		tempFile.Close()
+		os.Remove(tempPath)
+		http.Error(w, "Could not sync temporary blob file", http.StatusInternalServerError)
+		return
+	}
+
+	if err := tempFile.Close(); err != nil {
+		os.Remove(tempPath)
+		http.Error(w, "Could not close temporary blob file", http.StatusInternalServerError)
+		return
+	}
+
+	if err := os.Rename(tempPath, targetPath); err != nil {
+		os.Remove(tempPath)
+		http.Error(w, "Could not persist blob file", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"blob_id": blobID,
+		"size":    written,
+	})
+}
+
+func (s *Server) handleGetBlob(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	blobID := r.PathValue("blob_id")
+
+	targetPath, err := s.getBlobPath(vaultID, blobID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	file, err := os.Open(targetPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			http.Error(w, "Blob not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "Could not open blob", http.StatusInternalServerError)
+		return
+	}
+	defer file.Close()
+
+	info, err := file.Stat()
+	if err != nil {
+		http.Error(w, "Could not stat blob", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Accept-Ranges", "bytes")
+	http.ServeContent(w, r, blobID, info.ModTime(), file)
+}
+
+func (s *Server) handleHeadBlob(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	blobID := r.PathValue("blob_id")
+
+	targetPath, err := s.getBlobPath(vaultID, blobID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	info, err := os.Stat(targetPath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			http.Error(w, "Blob not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "Could not stat blob", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Length", strconv.FormatInt(info.Size(), 10))
+	w.Header().Set("Accept-Ranges", "bytes")
+	w.WriteHeader(http.StatusOK)
+}
+
+func (s *Server) handleDeleteBlob(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	blobID := r.PathValue("blob_id")
+
+	targetPath, err := s.getBlobPath(vaultID, blobID)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := os.Remove(targetPath); err != nil && !os.IsNotExist(err) {
+		http.Error(w, "Could not delete blob", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+}
+
+type BlobItem struct {
+	ID   string `json:"id"`
+	Size int64  `json:"size"`
+}
+
+func (s *Server) handleListBlobs(w http.ResponseWriter, r *http.Request) {
+	vaultID := r.PathValue("vault_id")
+	if vaultID == "" || strings.Contains(vaultID, "/") || strings.Contains(vaultID, "\\") || strings.Contains(vaultID, "..") {
+		http.Error(w, "Invalid vault_id", http.StatusBadRequest)
+		return
+	}
+
+	vaultDir := filepath.Join(s.blobsPath, vaultID)
+	entries, err := os.ReadDir(vaultDir)
+	if err != nil && !os.IsNotExist(err) {
+		http.Error(w, "Could not read vault blobs directory", http.StatusInternalServerError)
+		return
+	}
+
+	blobs := make([]BlobItem, 0)
+	for _, entry := range entries {
+		if entry.IsDir() || strings.HasPrefix(entry.Name(), "tmp_") {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		blobs = append(blobs, BlobItem{
+			ID:   entry.Name(),
+			Size: info.Size(),
+		})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"blobs": blobs,
 	})
 }

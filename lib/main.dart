@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import 'database/app_database.dart';
 import 'screens/vault_lock_screen.dart';
+import 'services/blob_storage_platform.dart';
+import 'services/blob_storage_service.dart';
 import 'services/encryption_service.dart';
 import 'services/link_preview_service.dart';
 import 'theme/sensus_theme.dart';
@@ -23,17 +25,26 @@ void main() {
   unawaited(LinkPreviewService.init());
   final database = AppDatabase();
   final encryptionService = EncryptionService();
-  runApp(SensusApp(database: database, encryptionService: encryptionService));
+  final blobStorage = createBlobStorage();
+  runApp(
+    SensusApp(
+      database: database,
+      encryptionService: encryptionService,
+      blobStorage: blobStorage,
+    ),
+  );
 }
 
 class SensusApp extends StatefulWidget {
   final AppDatabase database;
   final EncryptionService encryptionService;
+  final BlobStorageService blobStorage;
 
   const SensusApp({
     super.key,
     required this.database,
     required this.encryptionService,
+    required this.blobStorage,
   });
 
   @override
@@ -85,6 +96,7 @@ class _SensusAppState extends State<SensusApp> {
       home: VaultLockScreen(
         database: widget.database,
         encryptionService: widget.encryptionService,
+        blobStorage: widget.blobStorage,
       ),
     );
   }

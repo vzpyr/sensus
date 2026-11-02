@@ -1,7 +1,6 @@
-import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-
 import 'package:image_picker/image_picker.dart';
 
 import '../models/note_color_presets.dart';
@@ -11,29 +10,33 @@ import '../theme/sensus_tokens.dart';
 
 class NoteBackgroundBottomSheet extends StatefulWidget {
   final int? selectedColorValue;
-  final String? imageUrl;
+  final String? imageBlobId;
   final ValueChanged<int?> onColorSelected;
   final ValueChanged<String> onImageSelected;
   final VoidCallback onImageRemoved;
+  final Future<String> Function(Uint8List bytes, {String? mimeType}) storeBlob;
   final ImagePicker? imagePicker;
 
   const NoteBackgroundBottomSheet({
     super.key,
     required this.selectedColorValue,
-    required this.imageUrl,
+    required this.imageBlobId,
     required this.onColorSelected,
     required this.onImageSelected,
     required this.onImageRemoved,
+    required this.storeBlob,
     this.imagePicker,
   });
 
   static Future<void> show({
     required BuildContext context,
     required int? currentColorValue,
-    required String? currentImageUrl,
+    required String? currentImageBlobId,
     required ValueChanged<int?> onColorSelected,
     required ValueChanged<String> onImageSelected,
     required VoidCallback onImageRemoved,
+    required Future<String> Function(Uint8List bytes, {String? mimeType})
+    storeBlob,
     ImagePicker? imagePicker,
   }) {
     return showModalBottomSheet<void>(
@@ -42,10 +45,11 @@ class NoteBackgroundBottomSheet extends StatefulWidget {
       isScrollControlled: true,
       builder: (sheetContext) => NoteBackgroundBottomSheet(
         selectedColorValue: currentColorValue,
-        imageUrl: currentImageUrl,
+        imageBlobId: currentImageBlobId,
         onColorSelected: onColorSelected,
         onImageSelected: onImageSelected,
         onImageRemoved: onImageRemoved,
+        storeBlob: storeBlob,
         imagePicker: imagePicker,
       ),
     );
@@ -58,13 +62,13 @@ class NoteBackgroundBottomSheet extends StatefulWidget {
 
 class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
   late int? _selectedColorValue;
-  late String? _imageUrl;
+  late String? _imageBlobId;
 
   @override
   void initState() {
     super.initState();
     _selectedColorValue = widget.selectedColorValue;
-    _imageUrl = widget.imageUrl;
+    _imageBlobId = widget.imageBlobId;
   }
 
   Future<void> _pickImageFromDevice(BuildContext context) async {
@@ -73,12 +77,12 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
       final file = await picker.pickImage(source: ImageSource.gallery);
       if (file == null) return;
       final bytes = await prepareImageBytes(await file.readAsBytes());
-      final dataUri =
-          'data:${imageMimeTypeFor(file)};base64,${base64Encode(bytes)}';
+      final mimeType = imageMimeTypeFor(file);
+      final blobId = await widget.storeBlob(bytes, mimeType: mimeType);
       setState(() {
-        _imageUrl = dataUri;
+        _imageBlobId = blobId;
       });
-      widget.onImageSelected(dataUri);
+      widget.onImageSelected(blobId);
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -98,43 +102,46 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
         ? theme.colorScheme.surfaceContainerHighest
         : NoteColorPresets.resolveColor(preset.id, theme.brightness)!;
 
-    return Tooltip(
-      message: preset.name,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SensusSpacing.xs),
       child: InkWell(
         onTap: () {
-          final newColor = preset.id == 0 ? null : preset.id;
           setState(() {
-            _selectedColorValue = newColor;
+            _selectedColorValue = preset.id == 0 ? null : preset.id;
           });
-          widget.onColorSelected(newColor);
+          widget.onColorSelected(_selectedColorValue);
         },
         customBorder: const CircleBorder(),
-        child: SizedBox.square(
-          dimension: SensusSpacing.xxl,
-          child: Container(
-            decoration: BoxDecoration(
-              color: resolvedColor,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.outlineVariant,
-              ),
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: resolvedColor,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: isSelected
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outlineVariant,
+              width: isSelected ? 2.5 : 1,
             ),
-            child: isSelected
-                ? Icon(
-                    Icons.check_rounded,
-                    color: preset.id == 0
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
-                  )
-                : (preset.id == 0
-                      ? Icon(
-                          Icons.format_color_reset_outlined,
-                          color: theme.colorScheme.outline,
-                        )
-                      : null),
           ),
+          child: isSelected
+              ? Icon(
+                  Icons.check,
+                  size: 20,
+                  color: preset.id == 0
+                      ? theme.colorScheme.onSurfaceVariant
+                      : (preset.id == 1 || preset.id == 5)
+                      ? Colors.black87
+                      : Colors.white,
+                )
+              : (preset.id == 0
+                    ? Icon(
+                        Icons.format_color_reset_outlined,
+                        size: 20,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      )
+                    : null),
         ),
       ),
     );
@@ -142,7 +149,7 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
 
   Widget _buildImagePlaceholder(BuildContext context) {
     final theme = Theme.of(context);
-    final hasImage = _imageUrl != null && _imageUrl!.trim().isNotEmpty;
+    final hasImage = _imageBlobId != null && _imageBlobId!.trim().isNotEmpty;
 
     if (hasImage) {
       return Card.outlined(
@@ -152,7 +159,7 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
             SizedBox(
               width: double.infinity,
               child: NoteImageAttachment(
-                imageUrl: _imageUrl!,
+                blobId: _imageBlobId!,
                 fit: BoxFit.fitWidth,
                 cacheWidth: formImageCacheWidth,
               ),
@@ -174,7 +181,7 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
                     tooltip: 'Remove image',
                     onPressed: () {
                       setState(() {
-                        _imageUrl = null;
+                        _imageBlobId = null;
                       });
                       widget.onImageRemoved();
                     },
@@ -187,94 +194,71 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
       );
     }
 
-    return Row(
-      children: [
-        Expanded(
-          child: Card.outlined(
-            color: theme.colorScheme.surfaceContainerHighest,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              key: const ValueKey('pick_image_device'),
-              onTap: () => _pickImageFromDevice(context),
-              child: Padding(
-                padding: const EdgeInsets.all(SensusSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.photo_library_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(height: SensusSpacing.sm),
-                    Text(
-                      'Choose image',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                  ],
+    return Card.outlined(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _pickImageFromDevice(context),
+        child: Container(
+          height: 120,
+          width: double.infinity,
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.add_photo_alternate_outlined,
+                size: 32,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(height: SensusSpacing.sm),
+              Text(
+                'Add background image',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.primary,
                 ),
               ),
-            ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final currentSelectedId = _selectedColorValue ?? 0;
 
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          SensusSpacing.xl,
-          SensusSpacing.sm,
-          SensusSpacing.xl,
-          SensusSpacing.xl,
+          SensusSpacing.lg,
+          0,
+          SensusSpacing.lg,
+          SensusSpacing.lg,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Color and background', style: theme.textTheme.titleMedium),
-            const SizedBox(height: SensusSpacing.lg),
-            Text(
-              'Color',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
-            ),
             const SizedBox(height: SensusSpacing.md),
             SizedBox(
-              height: SensusSpacing.xxl,
-              child: ListView.separated(
+              height: 48,
+              child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.zero,
-                itemCount: NoteColorPresets.presets.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(width: SensusSpacing.sm),
-                itemBuilder: (context, index) {
-                  final preset = NoteColorPresets.presets[index];
-                  return _buildColorSwatch(
-                    context: context,
-                    preset: preset,
-                    isSelected: preset.id == currentSelectedId,
-                  );
-                },
+                children: [
+                  for (final preset in NoteColorPresets.presets)
+                    _buildColorSwatch(
+                      context: context,
+                      preset: preset,
+                      isSelected: preset.id == 0
+                          ? _selectedColorValue == null
+                          : _selectedColorValue == preset.id,
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: SensusSpacing.xl),
-            Text(
-              'Image',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
-            ),
-            const SizedBox(height: SensusSpacing.md),
+            const SizedBox(height: SensusSpacing.lg),
             _buildImagePlaceholder(context),
           ],
         ),

@@ -2028,6 +2028,426 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
   }
 }
 
+class $LocalBlobsTable extends LocalBlobs
+    with TableInfo<$LocalBlobsTable, LocalBlob> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalBlobsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isUploadedMeta = const VerificationMeta(
+    'isUploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> isUploaded = GeneratedColumn<bool>(
+    'is_uploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_uploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isDownloadedMeta = const VerificationMeta(
+    'isDownloaded',
+  );
+  @override
+  late final GeneratedColumn<bool> isDownloaded = GeneratedColumn<bool>(
+    'is_downloaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_downloaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sizeBytes,
+    mimeType,
+    createdAt,
+    isUploaded,
+    isDownloaded,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_blobs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalBlob> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('is_uploaded')) {
+      context.handle(
+        _isUploadedMeta,
+        isUploaded.isAcceptableOrUnknown(data['is_uploaded']!, _isUploadedMeta),
+      );
+    }
+    if (data.containsKey('is_downloaded')) {
+      context.handle(
+        _isDownloadedMeta,
+        isDownloaded.isAcceptableOrUnknown(
+          data['is_downloaded']!,
+          _isDownloadedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalBlob map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalBlob(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      isUploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_uploaded'],
+      )!,
+      isDownloaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_downloaded'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalBlobsTable createAlias(String alias) {
+    return $LocalBlobsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalBlob extends DataClass implements Insertable<LocalBlob> {
+  final String id;
+  final int sizeBytes;
+  final String? mimeType;
+  final DateTime createdAt;
+  final bool isUploaded;
+  final bool isDownloaded;
+  const LocalBlob({
+    required this.id,
+    required this.sizeBytes,
+    this.mimeType,
+    required this.createdAt,
+    required this.isUploaded,
+    required this.isDownloaded,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    if (!nullToAbsent || mimeType != null) {
+      map['mime_type'] = Variable<String>(mimeType);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['is_uploaded'] = Variable<bool>(isUploaded);
+    map['is_downloaded'] = Variable<bool>(isDownloaded);
+    return map;
+  }
+
+  LocalBlobsCompanion toCompanion(bool nullToAbsent) {
+    return LocalBlobsCompanion(
+      id: Value(id),
+      sizeBytes: Value(sizeBytes),
+      mimeType: mimeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mimeType),
+      createdAt: Value(createdAt),
+      isUploaded: Value(isUploaded),
+      isDownloaded: Value(isDownloaded),
+    );
+  }
+
+  factory LocalBlob.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalBlob(
+      id: serializer.fromJson<String>(json['id']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      mimeType: serializer.fromJson<String?>(json['mimeType']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      isUploaded: serializer.fromJson<bool>(json['isUploaded']),
+      isDownloaded: serializer.fromJson<bool>(json['isDownloaded']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'mimeType': serializer.toJson<String?>(mimeType),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'isUploaded': serializer.toJson<bool>(isUploaded),
+      'isDownloaded': serializer.toJson<bool>(isDownloaded),
+    };
+  }
+
+  LocalBlob copyWith({
+    String? id,
+    int? sizeBytes,
+    Value<String?> mimeType = const Value.absent(),
+    DateTime? createdAt,
+    bool? isUploaded,
+    bool? isDownloaded,
+  }) => LocalBlob(
+    id: id ?? this.id,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    mimeType: mimeType.present ? mimeType.value : this.mimeType,
+    createdAt: createdAt ?? this.createdAt,
+    isUploaded: isUploaded ?? this.isUploaded,
+    isDownloaded: isDownloaded ?? this.isDownloaded,
+  );
+  LocalBlob copyWithCompanion(LocalBlobsCompanion data) {
+    return LocalBlob(
+      id: data.id.present ? data.id.value : this.id,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      isUploaded: data.isUploaded.present
+          ? data.isUploaded.value
+          : this.isUploaded,
+      isDownloaded: data.isDownloaded.present
+          ? data.isDownloaded.value
+          : this.isDownloaded,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalBlob(')
+          ..write('id: $id, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isDownloaded: $isDownloaded')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, sizeBytes, mimeType, createdAt, isUploaded, isDownloaded);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalBlob &&
+          other.id == this.id &&
+          other.sizeBytes == this.sizeBytes &&
+          other.mimeType == this.mimeType &&
+          other.createdAt == this.createdAt &&
+          other.isUploaded == this.isUploaded &&
+          other.isDownloaded == this.isDownloaded);
+}
+
+class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
+  final Value<String> id;
+  final Value<int> sizeBytes;
+  final Value<String?> mimeType;
+  final Value<DateTime> createdAt;
+  final Value<bool> isUploaded;
+  final Value<bool> isDownloaded;
+  final Value<int> rowid;
+  const LocalBlobsCompanion({
+    this.id = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.isUploaded = const Value.absent(),
+    this.isDownloaded = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalBlobsCompanion.insert({
+    required String id,
+    required int sizeBytes,
+    this.mimeType = const Value.absent(),
+    required DateTime createdAt,
+    this.isUploaded = const Value.absent(),
+    this.isDownloaded = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sizeBytes = Value(sizeBytes),
+       createdAt = Value(createdAt);
+  static Insertable<LocalBlob> custom({
+    Expression<String>? id,
+    Expression<int>? sizeBytes,
+    Expression<String>? mimeType,
+    Expression<DateTime>? createdAt,
+    Expression<bool>? isUploaded,
+    Expression<bool>? isDownloaded,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (createdAt != null) 'created_at': createdAt,
+      if (isUploaded != null) 'is_uploaded': isUploaded,
+      if (isDownloaded != null) 'is_downloaded': isDownloaded,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalBlobsCompanion copyWith({
+    Value<String>? id,
+    Value<int>? sizeBytes,
+    Value<String?>? mimeType,
+    Value<DateTime>? createdAt,
+    Value<bool>? isUploaded,
+    Value<bool>? isDownloaded,
+    Value<int>? rowid,
+  }) {
+    return LocalBlobsCompanion(
+      id: id ?? this.id,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      mimeType: mimeType ?? this.mimeType,
+      createdAt: createdAt ?? this.createdAt,
+      isUploaded: isUploaded ?? this.isUploaded,
+      isDownloaded: isDownloaded ?? this.isDownloaded,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (isUploaded.present) {
+      map['is_uploaded'] = Variable<bool>(isUploaded.value);
+    }
+    if (isDownloaded.present) {
+      map['is_downloaded'] = Variable<bool>(isDownloaded.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalBlobsCompanion(')
+          ..write('id: $id, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('isUploaded: $isUploaded, ')
+          ..write('isDownloaded: $isDownloaded, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2037,6 +2457,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $SyncSettingsTable syncSettings = $SyncSettingsTable(this);
+  late final $LocalBlobsTable localBlobs = $LocalBlobsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2046,6 +2467,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     encryptedNotes,
     encryptedBlocks,
     syncSettings,
+    localBlobs,
   ];
   @override
   DriftDatabaseOptions get options =>
@@ -3123,6 +3545,233 @@ typedef $$SyncSettingsTableProcessedTableManager =
       SyncSetting,
       PrefetchHooks Function()
     >;
+typedef $$LocalBlobsTableCreateCompanionBuilder = LocalBlobsCompanion Function({
+  required String id,
+  required int sizeBytes,
+  Value<String?> mimeType,
+  required DateTime createdAt,
+  Value<bool> isUploaded,
+  Value<bool> isDownloaded,
+  Value<int> rowid,
+});
+typedef $$LocalBlobsTableUpdateCompanionBuilder = LocalBlobsCompanion Function({
+  Value<String> id,
+  Value<int> sizeBytes,
+  Value<String?> mimeType,
+  Value<DateTime> createdAt,
+  Value<bool> isUploaded,
+  Value<bool> isDownloaded,
+  Value<int> rowid,
+});
+
+class $$LocalBlobsTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalBlobsTable> {
+  $$LocalBlobsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDownloaded => $composableBuilder(
+    column: $table.isDownloaded,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalBlobsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalBlobsTable> {
+  $$LocalBlobsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDownloaded => $composableBuilder(
+    column: $table.isDownloaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalBlobsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalBlobsTable> {
+  $$LocalBlobsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get isUploaded => $composableBuilder(
+    column: $table.isUploaded,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDownloaded => $composableBuilder(
+    column: $table.isDownloaded,
+    builder: (column) => column,
+  );
+}
+
+class $$LocalBlobsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalBlobsTable,
+          LocalBlob,
+          $$LocalBlobsTableFilterComposer,
+          $$LocalBlobsTableOrderingComposer,
+          $$LocalBlobsTableAnnotationComposer,
+          $$LocalBlobsTableCreateCompanionBuilder,
+          $$LocalBlobsTableUpdateCompanionBuilder,
+          (
+            LocalBlob,
+            BaseReferences<_$AppDatabase, $LocalBlobsTable, LocalBlob>,
+          ),
+          LocalBlob,
+          PrefetchHooks Function()
+        > {
+  $$LocalBlobsTableTableManager(_$AppDatabase db, $LocalBlobsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalBlobsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalBlobsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalBlobsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String?> mimeType = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isDownloaded = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalBlobsCompanion(
+                id: id,
+                sizeBytes: sizeBytes,
+                mimeType: mimeType,
+                createdAt: createdAt,
+                isUploaded: isUploaded,
+                isDownloaded: isDownloaded,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required int sizeBytes,
+                Value<String?> mimeType = const Value.absent(),
+                required DateTime createdAt,
+                Value<bool> isUploaded = const Value.absent(),
+                Value<bool> isDownloaded = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalBlobsCompanion.insert(
+                id: id,
+                sizeBytes: sizeBytes,
+                mimeType: mimeType,
+                createdAt: createdAt,
+                isUploaded: isUploaded,
+                isDownloaded: isDownloaded,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalBlobsTable, LocalBlob>(table),
+                  BaseReferences<_$AppDatabase, $LocalBlobsTable, LocalBlob>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalBlobsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalBlobsTable,
+      LocalBlob,
+      $$LocalBlobsTableFilterComposer,
+      $$LocalBlobsTableOrderingComposer,
+      $$LocalBlobsTableAnnotationComposer,
+      $$LocalBlobsTableCreateCompanionBuilder,
+      $$LocalBlobsTableUpdateCompanionBuilder,
+      (LocalBlob, BaseReferences<_$AppDatabase, $LocalBlobsTable, LocalBlob>),
+      LocalBlob,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3135,4 +3784,6 @@ class $AppDatabaseManager {
       $$EncryptedBlocksTableTableManager(_db, _db.encryptedBlocks);
   $$SyncSettingsTableTableManager get syncSettings =>
       $$SyncSettingsTableTableManager(_db, _db.syncSettings);
+  $$LocalBlobsTableTableManager get localBlobs =>
+      $$LocalBlobsTableTableManager(_db, _db.localBlobs);
 }
