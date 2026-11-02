@@ -113,6 +113,9 @@ class ChunkedBlobCipher {
 
     int writeOffset = ChunkedBlobHeader.headerSize;
     for (int i = 0; i < numChunks; i++) {
+      if (i > 0 && i % 2 == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
       final chunkStart = i * chunkSize;
       final chunkEnd = min(chunkStart + chunkSize, plaintext.length);
       final chunkPlaintext = plaintext.sublist(chunkStart, chunkEnd);
@@ -166,6 +169,9 @@ class ChunkedBlobCipher {
     int writeOffset = 0;
 
     for (int i = 0; i < numChunks; i++) {
+      if (i > 0 && i % 2 == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
       final chunkPlaintextLen = min(
         chunkSize,
         header.plaintextLength - (i * chunkSize),

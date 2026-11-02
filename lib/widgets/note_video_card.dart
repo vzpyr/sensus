@@ -1,7 +1,7 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
 
 import '../models/note_attachment.dart';
 import '../screens/full_screen_video_player_screen.dart';
@@ -33,120 +33,85 @@ class NoteVideoCard extends StatefulWidget {
 }
 
 class _NoteVideoCardState extends State<NoteVideoCard> {
-  VideoPlayerController? _controller;
+  Uint8List? _thumbnailBytes;
+  double _aspectRatio = 16 / 9;
   bool _isLoading = true;
-  bool _hasError = false;
 
   @override
   void initState() {
     super.initState();
-    _loadVideo();
+    _loadThumbnail();
   }
 
   @override
   void didUpdateWidget(covariant NoteVideoCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.attachment.blobId != widget.attachment.blobId) {
-      _controller?.dispose();
-      _controller = null;
-      _loadVideo();
+      _loadThumbnail();
     }
   }
 
-  Future<void> _loadVideo() async {
+  Future<void> _loadThumbnail() async {
     final blobId = widget.attachment.blobId;
     if (blobId.isEmpty) {
-      setState(() {
-        _isLoading = false;
-        _hasError = true;
-      });
+      setState(() => _isLoading = false);
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-      _hasError = false;
-    });
+    setState(() => _isLoading = true);
 
     try {
       Uint8List? bytes = BlobCacheService().get(blobId);
       if (bytes == null) {
         final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
-        if (loader == null) throw StateError('No blob loader available');
-        bytes = await loader(blobId);
-        BlobCacheService().put(blobId, bytes);
-      }
-
-      final controller = await createPlatformVideoController(
-        blobId: blobId,
-        bytes: bytes,
-        name: widget.attachment.name,
-        mimeType: widget.attachment.mimeType,
-      );
-
-      await controller.initialize();
-      if (!mounted) {
-        await controller.dispose();
-        return;
-      }
-
-      if (widget.attachment.durationMs == null ||
-          widget.attachment.durationMs == 0) {
-        final durMs = controller.value.duration.inMilliseconds;
-        if (durMs > 0) {
-          widget.onUpdated?.call(widget.attachment.copyWith(durationMs: durMs));
+        if (loader != null) {
+          bytes = await loader(blobId);
+          BlobCacheService().put(blobId, bytes);
         }
       }
 
-      setState(() {
-        _controller = controller;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-        _hasError = true;
-      });
+      if (bytes != null && bytes.isNotEmpty) {
+        final thumb = await extractPlatformVideoThumbnail(
+          blobId: blobId,
+          bytes: bytes,
+          name: widget.attachment.name,
+        );
+        if (thumb != null && mounted) {
+          ui.decodeImageFromList(thumb, (decoded) {
+            if (!mounted) return;
+            setState(() {
+              _thumbnailBytes = thumb;
+              if (decoded.width > 0 && decoded.height > 0) {
+                _aspectRatio = decoded.width / decoded.height;
+              }
+              _isLoading = false;
+            });
+          });
+          return;
+        }
+      }
+    } catch (_) {}
+
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
 
-  Future<void> _openFullScreen(BuildContext context) async {
-    final controller = _controller;
-    if (controller == null || !controller.value.isInitialized) return;
-
-    await Navigator.of(context).push(
+  void _openFullScreen(BuildContext context) {
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => FullScreenVideoPlayerScreen(
           attachment: widget.attachment,
-          controller: controller,
           loadBlobBytes: widget.loadBlobBytes,
         ),
       ),
     );
-
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final controller = _controller;
-    final isInitialized = controller != null && controller.value.isInitialized;
-    final aspectRatio = isInitialized && controller.value.aspectRatio > 0
-        ? controller.value.aspectRatio
-        : 16 / 9;
-    final duration = isInitialized
-        ? controller.value.duration
-        : Duration(milliseconds: widget.attachment.durationMs ?? 0);
+    final duration = Duration(milliseconds: widget.attachment.durationMs ?? 0);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
@@ -155,90 +120,112 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
         child: Card.outlined(
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: isInitialized ? () => _openFullScreen(context) : null,
+            onTap: () => _openFullScreen(context),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 240.0),
               child: AspectRatio(
-                aspectRatio: aspectRatio,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (_isLoading)
-                      ColoredBox(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        child: const Center(child: CircularProgressIndicator()),
-                      )
-                    else if (_hasError)
-                      ColoredBox(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        child: Center(
-                          child: Icon(
-                            Icons.videocam_off_outlined,
-                            color: theme.colorScheme.error,
-                          ),
-                        ),
-                      )
-                    else
-                      VideoPlayer(controller!),
-                    if (isInitialized)
-                      IconButton.filledTonal(
-                        icon: const Icon(Icons.play_arrow_rounded),
-                        tooltip: 'Play',
-                        onPressed: () => _openFullScreen(context),
-                      ),
-                    if (widget.showDeleteAction)
-                      Positioned(
-                        top: SensusSpacing.sm,
-                        right: SensusSpacing.sm,
-                        child: IconButton.filledTonal(
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          tooltip: 'Remove',
-                          onPressed: widget.onDeleted,
-                        ),
-                      ),
-                    if (widget.attachment.name.isNotEmpty)
-                      Positioned(
-                        bottom: SensusSpacing.sm,
-                        left: SensusSpacing.sm,
-                        child: Material(
-                          color: theme.colorScheme.inverseSurface,
-                          shape: const StadiumBorder(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SensusSpacing.sm,
-                              vertical: SensusSpacing.xs,
+                aspectRatio: _aspectRatio,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final maxLabelWidth = (constraints.maxWidth * 0.6).clamp(
+                      80.0,
+                      constraints.maxWidth - SensusSpacing.xxl,
+                    );
+
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        if (_isLoading)
+                          ColoredBox(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            child: const Center(
+                              child: CircularProgressIndicator(),
                             ),
-                            child: Text(
-                              widget.attachment.name,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onInverseSurface,
+                          )
+                        else if (_thumbnailBytes != null)
+                          SizedBox.expand(
+                            child: Image.memory(
+                              _thumbnailBytes!,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        else
+                          ColoredBox(
+                            color: theme.colorScheme.surfaceContainerHighest,
+                            child: Center(
+                              child: Icon(
+                                Icons.videocam_outlined,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ),
+                        IconButton.filledTonal(
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          tooltip: 'Play',
+                          onPressed: () => _openFullScreen(context),
                         ),
-                      ),
-                    if (duration > Duration.zero)
-                      Positioned(
-                        bottom: SensusSpacing.sm,
-                        right: SensusSpacing.sm,
-                        child: Material(
-                          color: theme.colorScheme.inverseSurface,
-                          shape: const StadiumBorder(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: SensusSpacing.sm,
-                              vertical: SensusSpacing.xs,
+                        if (widget.showDeleteAction)
+                          Positioned(
+                            top: SensusSpacing.sm,
+                            right: SensusSpacing.sm,
+                            child: IconButton.filledTonal(
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              tooltip: 'Remove',
+                              onPressed: widget.onDeleted,
                             ),
-                            child: Text(
-                              formatDuration(duration.inSeconds),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onInverseSurface,
+                          ),
+                        if (widget.attachment.name.isNotEmpty)
+                          Positioned(
+                            bottom: SensusSpacing.sm,
+                            left: SensusSpacing.sm,
+                            child: Material(
+                              color: theme.colorScheme.inverseSurface,
+                              shape: const StadiumBorder(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: SensusSpacing.sm,
+                                  vertical: SensusSpacing.xs,
+                                ),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: maxLabelWidth,
+                                  ),
+                                  child: Text(
+                                    widget.attachment.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onInverseSurface,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                        if (duration > Duration.zero)
+                          Positioned(
+                            bottom: SensusSpacing.sm,
+                            right: SensusSpacing.sm,
+                            child: Material(
+                              color: theme.colorScheme.inverseSurface,
+                              shape: const StadiumBorder(),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: SensusSpacing.sm,
+                                  vertical: SensusSpacing.xs,
+                                ),
+                                child: Text(
+                                  formatDuration(duration.inSeconds),
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: theme.colorScheme.onInverseSurface,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

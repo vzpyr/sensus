@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/note_attachment.dart';
@@ -122,6 +124,67 @@ class _FullScreenVideoPlayerScreenState
     controller.seekTo(target);
   }
 
+  Future<void> _openInSystemPlayer() async {
+    try {
+      final blobId = widget.attachment.blobId;
+      Uint8List? bytes = BlobCacheService().get(blobId);
+      if (bytes == null) {
+        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
+        if (loader != null) {
+          bytes = await loader(blobId);
+          BlobCacheService().put(blobId, bytes);
+        }
+      }
+      if (bytes != null) {
+        final path = await getPlatformVideoFilePath(
+          blobId: blobId,
+          bytes: bytes,
+          name: widget.attachment.name,
+        );
+        if (path != null) {
+          final uri = Uri.file(path);
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(uri);
+          } else {
+            await SharePlatform.instance.share(
+              ShareParams(
+                files: [XFile(path, mimeType: widget.attachment.mimeType)],
+              ),
+            );
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _shareFile() async {
+    try {
+      final blobId = widget.attachment.blobId;
+      Uint8List? bytes = BlobCacheService().get(blobId);
+      if (bytes == null) {
+        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
+        if (loader != null) {
+          bytes = await loader(blobId);
+          BlobCacheService().put(blobId, bytes);
+        }
+      }
+      if (bytes != null) {
+        final path = await getPlatformVideoFilePath(
+          blobId: blobId,
+          bytes: bytes,
+          name: widget.attachment.name,
+        );
+        if (path != null) {
+          await SharePlatform.instance.share(
+            ShareParams(
+              files: [XFile(path, mimeType: widget.attachment.mimeType)],
+            ),
+          );
+        }
+      }
+    } catch (_) {}
+  }
+
   @override
   void dispose() {
     final controller = _controller;
@@ -164,6 +227,13 @@ class _FullScreenVideoPlayerScreenState
           widget.attachment.name.isNotEmpty ? widget.attachment.name : 'Video',
           style: theme.textTheme.titleMedium,
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.download_rounded),
+            tooltip: 'Export file',
+            onPressed: _shareFile,
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -173,9 +243,25 @@ class _FullScreenVideoPlayerScreenState
                 child: _isLoading
                     ? const CircularProgressIndicator()
                     : _hasError
-                    ? Icon(
-                        Icons.videocam_off_outlined,
-                        color: theme.colorScheme.error,
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.videocam_off_outlined,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(height: SensusSpacing.md),
+                          Text(
+                            'Could not play video in app',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: SensusSpacing.md),
+                          FilledButton.icon(
+                            icon: const Icon(Icons.open_in_new_rounded),
+                            label: const Text('Open in player'),
+                            onPressed: _openInSystemPlayer,
+                          ),
+                        ],
                       )
                     : isInitialized
                     ? GestureDetector(

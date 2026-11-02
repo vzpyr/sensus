@@ -56,19 +56,16 @@ class NoteCard extends StatelessWidget {
             textBudget -= takeCount;
             final snippet = lines.take(takeCount).join('\n');
             previewWidgets.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: SensusSpacing.xs),
-                child: Text.rich(
-                  MarkdownFormatter.buildPreviewSpans(
-                    snippet,
-                    theme,
-                    theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+              Text.rich(
+                MarkdownFormatter.buildPreviewSpans(
+                  snippet,
+                  theme,
+                  theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                  maxLines: takeCount,
-                  overflow: TextOverflow.ellipsis,
                 ),
+                maxLines: takeCount,
+                overflow: TextOverflow.ellipsis,
               ),
             );
           }
@@ -90,59 +87,61 @@ class NoteCard extends StatelessWidget {
           if (block.checklist.isNotEmpty && checklistBudget > 0) {
             final items = block.checklist.take(checklistBudget).toList();
             checklistBudget -= items.length;
-            previewWidgets.add(
-              Padding(
-                padding: const EdgeInsets.only(bottom: SensusSpacing.xs),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+            final checklistWidgets = <Widget>[];
+            for (var i = 0; i < items.length; i++) {
+              if (i > 0) {
+                checklistWidgets.add(const SizedBox(height: SensusSpacing.xs));
+              }
+              final item = items[i];
+              checklistWidgets.add(
+                Row(
                   children: [
-                    ...items.map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: SensusSpacing.xs,
+                    Icon(
+                      item.isChecked
+                          ? Icons.check_box_rounded
+                          : Icons.check_box_outline_blank_rounded,
+                      color: item.isChecked
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outline,
+                    ),
+                    const SizedBox(width: SensusSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        item.text.isEmpty ? 'List item' : item.text,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          decoration: item.isChecked
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                          color: item.isChecked
+                              ? theme.colorScheme.outline
+                              : theme.colorScheme.onSurface,
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              item.isChecked
-                                  ? Icons.check_box_rounded
-                                  : Icons.check_box_outline_blank_rounded,
-                              color: item.isChecked
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.outline,
-                            ),
-                            const SizedBox(width: SensusSpacing.sm),
-                            Expanded(
-                              child: Text(
-                                item.text.isEmpty ? 'List item' : item.text,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  decoration: item.isChecked
-                                      ? TextDecoration.lineThrough
-                                      : TextDecoration.none,
-                                  color: item.isChecked
-                                      ? theme.colorScheme.outline
-                                      : theme.colorScheme.onSurface,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (block.checklist.length > items.length)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '+ ${block.checklist.length - items.length} more',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.outline,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
+              );
+            }
+            if (block.checklist.length > items.length) {
+              checklistWidgets.add(const SizedBox(height: SensusSpacing.xs));
+              checklistWidgets.add(
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '+ ${block.checklist.length - items.length} more',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ),
+              );
+            }
+            previewWidgets.add(
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: checklistWidgets,
               ),
             );
           }
@@ -153,12 +152,9 @@ class NoteCard extends StatelessWidget {
             if (visualItemBudget > 0) {
               visualItemBudget--;
               previewWidgets.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 240.0),
-                    child: DrawingPreviewWidget(drawing: block.drawing!),
-                  ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 240.0),
+                  child: DrawingPreviewWidget(drawing: block.drawing!),
                 ),
               );
             } else {
@@ -188,21 +184,18 @@ class NoteCard extends StatelessWidget {
             if (visualItemBudget > 0) {
               visualItemBudget--;
               previewWidgets.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                  child: Card(
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 240.0),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: NoteImageAttachment(
-                          blobId: att.blobId,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
-                          cacheWidth: imagePreviewCacheWidth,
-                        ),
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 240.0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: NoteImageAttachment(
+                        blobId: att.blobId,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        cacheWidth: imagePreviewCacheWidth,
                       ),
                     ),
                   ),
@@ -260,6 +253,90 @@ class NoteCard extends StatelessWidget {
         previewWidgets.isEmpty &&
         remainingBadges.isEmpty;
 
+    final sections = <Widget>[];
+
+    if (isSelectionMode || hasLabels) {
+      sections.add(
+        Row(
+          children: [
+            if (isSelectionMode)
+              Icon(
+                isSelected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outline,
+              )
+            else
+              const Spacer(),
+            if (hasLabels)
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Badge(
+                    backgroundColor: theme.colorScheme.secondaryContainer,
+                    textColor: theme.colorScheme.onSecondaryContainer,
+                    label: Text(
+                      note.labels.join(', '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (hasTitle) {
+      sections.add(
+        Text(
+          note.title,
+          style: theme.textTheme.titleMedium,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    }
+
+    sections.addAll(previewWidgets);
+
+    if (remainingBadges.isNotEmpty) {
+      const int maxBadges = 3;
+      final displayedBadges = remainingBadges.length > maxBadges
+          ? [
+              ...remainingBadges.take(maxBadges - 1),
+              Chip(
+                label: Text(
+                  '+ ${remainingBadges.length - (maxBadges - 1)} more',
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+            ]
+          : remainingBadges;
+      sections.add(
+        Wrap(
+          spacing: SensusSpacing.xs,
+          runSpacing: SensusSpacing.xs,
+          children: displayedBadges,
+        ),
+      );
+    }
+
+    if (isEmptyNote) {
+      sections.add(
+        Text(
+          'Empty note',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            fontStyle: FontStyle.italic,
+            color: theme.colorScheme.outline,
+          ),
+        ),
+      );
+    }
+
     return Card(
       margin: EdgeInsets.zero,
       color: cardColor,
@@ -296,95 +373,10 @@ class NoteCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (isSelectionMode || hasLabels)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: SensusSpacing.sm,
-                              ),
-                              child: Row(
-                                children: [
-                                  if (isSelectionMode)
-                                    Icon(
-                                      isSelected
-                                          ? Icons.check_circle_rounded
-                                          : Icons
-                                                .radio_button_unchecked_rounded,
-                                      color: isSelected
-                                          ? theme.colorScheme.primary
-                                          : theme.colorScheme.outline,
-                                    )
-                                  else
-                                    const Spacer(),
-                                  if (hasLabels)
-                                    Expanded(
-                                      child: Align(
-                                        alignment: Alignment.centerRight,
-                                        child: Badge(
-                                          backgroundColor: theme
-                                              .colorScheme
-                                              .secondaryContainer,
-                                          textColor: theme
-                                              .colorScheme
-                                              .onSecondaryContainer,
-                                          label: Text(
-                                            note.labels.join(', '),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          if (hasTitle)
-                            Padding(
-                              padding: EdgeInsets.only(
-                                bottom: previewWidgets.isNotEmpty
-                                    ? SensusSpacing.sm
-                                    : 0,
-                              ),
-                              child: Text(
-                                note.title,
-                                style: theme.textTheme.titleMedium,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ...previewWidgets,
-                          if (remainingBadges.isNotEmpty) ...[
-                            const SizedBox(height: SensusSpacing.xs),
-                            Builder(
-                              builder: (context) {
-                                const int maxBadges = 3;
-                                final displayedBadges =
-                                    remainingBadges.length > maxBadges
-                                    ? [
-                                        ...remainingBadges.take(maxBadges - 1),
-                                        Chip(
-                                          label: Text(
-                                            '+ ${remainingBadges.length - (maxBadges - 1)} more',
-                                            style: theme.textTheme.labelSmall,
-                                          ),
-                                        ),
-                                      ]
-                                    : remainingBadges;
-                                return Wrap(
-                                  spacing: SensusSpacing.xs,
-                                  runSpacing: SensusSpacing.xs,
-                                  children: displayedBadges,
-                                );
-                              },
-                            ),
+                          for (var i = 0; i < sections.length; i++) ...[
+                            if (i > 0) const SizedBox(height: SensusSpacing.sm),
+                            sections[i],
                           ],
-                          if (isEmptyNote)
-                            Text(
-                              'Empty note',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontStyle: FontStyle.italic,
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
                         ],
                       ),
                     ),

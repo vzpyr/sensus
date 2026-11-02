@@ -189,3 +189,6 @@ To prevent inconsistencies, use these exact canonical terms across all screens a
 | Video Play Action | `Play` | `Play video`, `Start` |
 | Video Pause Action | `Pause` | `Pause video`, `Stop` |
 | Video Back Action | `Back` | `Go back`, `Return` |
+| Video Playback Error | `Could not play video in app` | `Error playing video`, `Video playback failed` |
+| Video Open External | `Open in player` | `Open in external player`, `Play outside` |
+| Video Export Action | `Export file` | `Export video`, `Share video` |

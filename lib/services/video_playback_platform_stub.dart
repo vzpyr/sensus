@@ -10,3 +10,15 @@ Future<VideoPlayerController> createPlatformVideoController({
 }) {
   throw UnsupportedError('Video playback is not supported on this platform');
 }
+
+Future<Uint8List?> extractPlatformVideoThumbnail({
+  required String blobId,
+  required Uint8List bytes,
+  String? name,
+}) async => null;
+
+Future<String?> getPlatformVideoFilePath({
+  required String blobId,
+  required Uint8List bytes,
+  String? name,
+}) async => null;

@@ -89,49 +89,65 @@ class NoteAttachmentCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
         child: Card.outlined(
           clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: NoteImageAttachment(
-                  blobId: attachment.blobId,
-                  loadBlobBytes: loadBlobBytes,
-                  fit: BoxFit.fitWidth,
-                  cacheWidth: attachmentImageCacheWidth,
-                ),
-              ),
-              if (showDeleteAction)
-                Positioned(
-                  top: SensusSpacing.sm,
-                  right: SensusSpacing.sm,
-                  child: IconButton.filledTonal(
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    tooltip: 'Remove',
-                    onPressed: onDeleted,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxLabelWidth = (constraints.maxWidth * 0.7).clamp(
+                80.0,
+                constraints.maxWidth - SensusSpacing.xxl,
+              );
+
+              return Stack(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    child: NoteImageAttachment(
+                      blobId: attachment.blobId,
+                      loadBlobBytes: loadBlobBytes,
+                      fit: BoxFit.fitWidth,
+                      cacheWidth: attachmentImageCacheWidth,
+                    ),
                   ),
-                ),
-              if (attachment.name.isNotEmpty)
-                Positioned(
-                  bottom: SensusSpacing.sm,
-                  left: SensusSpacing.sm,
-                  child: Material(
-                    color: theme.colorScheme.inverseSurface,
-                    shape: const StadiumBorder(),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SensusSpacing.sm,
-                        vertical: SensusSpacing.xs,
+                  if (showDeleteAction)
+                    Positioned(
+                      top: SensusSpacing.sm,
+                      right: SensusSpacing.sm,
+                      child: IconButton.filledTonal(
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        tooltip: 'Remove',
+                        onPressed: onDeleted,
                       ),
-                      child: Text(
-                        attachment.name,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onInverseSurface,
+                    ),
+                  if (attachment.name.isNotEmpty)
+                    Positioned(
+                      bottom: SensusSpacing.sm,
+                      left: SensusSpacing.sm,
+                      child: Material(
+                        color: theme.colorScheme.inverseSurface,
+                        shape: const StadiumBorder(),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SensusSpacing.sm,
+                            vertical: SensusSpacing.xs,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: maxLabelWidth,
+                            ),
+                            child: Text(
+                              attachment.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onInverseSurface,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           ),
         ),
       );
