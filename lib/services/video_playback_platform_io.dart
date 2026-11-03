@@ -20,50 +20,6 @@ class VideoThumbnailCache {
   }
 }
 
-Uint8List sanitizeMp4FrameRates(Uint8List input) {
-  final bytes = Uint8List.fromList(input);
-  final byteData = ByteData.sublistView(bytes);
-
-  void scanBoxes(int start, int end) {
-    int offset = start;
-    while (offset + 8 <= end) {
-      int size = byteData.getUint32(offset);
-      final name = String.fromCharCodes(bytes.sublist(offset + 4, offset + 8));
-      int headerSize = 8;
-      if (size == 1) {
-        if (offset + 16 > end) break;
-        size = byteData.getUint64(offset + 8);
-        headerSize = 16;
-      } else if (size == 0) {
-        size = end - offset;
-      }
-      if (size < headerSize) break;
-      final boxEnd = (offset + size).clamp(offset + headerSize, end);
-
-      if (name == 'moov' ||
-          name == 'trak' ||
-          name == 'mdia' ||
-          name == 'minf' ||
-          name == 'stbl') {
-        scanBoxes(offset + headerSize, boxEnd);
-      } else if (name == 'edts') {
-        bytes[offset + 4] = 0x66;
-        bytes[offset + 5] = 0x72;
-        bytes[offset + 6] = 0x65;
-        bytes[offset + 7] = 0x65;
-      }
-
-      offset = boxEnd;
-    }
-  }
-
-  try {
-    scanBoxes(0, bytes.length);
-  } catch (_) {}
-
-  return bytes;
-}
-
 Future<File> _getThumbnailFile(String blobId) async {
   try {
     final supportDir = await getApplicationSupportDirectory();
@@ -92,8 +48,7 @@ Future<String> prepareVideoFilePath({
   }
   final file = File('${tempDir.path}/video_${blobId}_$sanitized');
   if (!await file.exists() || await file.length() != bytes.length) {
-    final cleanBytes = sanitizeMp4FrameRates(bytes);
-    await file.writeAsBytes(cleanBytes, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
   }
   return file.path;
 }
