@@ -64,7 +64,13 @@ Future<VideoPlayerController> createPlatformVideoController({
     bytes: bytes,
     name: name,
   );
-  return VideoPlayerController.file(File(path));
+  return VideoPlayerController.file(
+    File(path),
+    videoPlayerOptions: VideoPlayerOptions(
+      mixWithOthers: true,
+      allowBackgroundPlayback: false,
+    ),
+  );
 }
 
 Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async {
