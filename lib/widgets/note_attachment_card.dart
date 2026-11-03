@@ -91,9 +91,13 @@ class NoteAttachmentCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final maxBound = (constraints.maxWidth - SensusSpacing.xxl).clamp(
+                0.0,
+                double.infinity,
+              );
               final maxLabelWidth = (constraints.maxWidth * 0.7).clamp(
-                80.0,
-                constraints.maxWidth - SensusSpacing.xxl,
+                0.0,
+                maxBound,
               );
 
               return Stack(

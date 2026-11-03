@@ -46,19 +46,11 @@ Uint8List sanitizeMp4FrameRates(Uint8List input) {
           name == 'minf' ||
           name == 'stbl') {
         scanBoxes(offset + headerSize, boxEnd);
-      } else if (name == 'stts') {
-        final contentOffset = offset + headerSize;
-        if (contentOffset + 8 <= boxEnd) {
-          final entryCount = byteData.getUint32(contentOffset + 4);
-          int entryOffset = contentOffset + 8;
-          for (int i = 0; i < entryCount && entryOffset + 8 <= boxEnd; i++) {
-            final delta = byteData.getUint32(entryOffset + 4);
-            if (delta > 0 && delta < 750) {
-              byteData.setUint32(entryOffset + 4, 1500);
-            }
-            entryOffset += 8;
-          }
-        }
+      } else if (name == 'edts') {
+        bytes[offset + 4] = 0x66;
+        bytes[offset + 5] = 0x72;
+        bytes[offset + 6] = 0x65;
+        bytes[offset + 7] = 0x65;
       }
 
       offset = boxEnd;
@@ -70,6 +62,20 @@ Uint8List sanitizeMp4FrameRates(Uint8List input) {
   } catch (_) {}
 
   return bytes;
+}
+
+Future<File> _getThumbnailFile(String blobId) async {
+  try {
+    final supportDir = await getApplicationSupportDirectory();
+    final thumbDir = Directory('${supportDir.path}/thumbnails');
+    if (!await thumbDir.exists()) {
+      await thumbDir.create(recursive: true);
+    }
+    return File('${thumbDir.path}/thumb_$blobId.jpg');
+  } catch (_) {
+    final tempDir = await getTemporaryDirectory();
+    return File('${tempDir.path}/thumb_$blobId.jpg');
+  }
 }
 
 Future<String> prepareVideoFilePath({
@@ -106,6 +112,32 @@ Future<VideoPlayerController> createPlatformVideoController({
   return VideoPlayerController.file(File(path));
 }
 
+Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async {
+  final cached = VideoThumbnailCache.getThumbnail(blobId);
+  if (cached != null) return cached;
+
+  try {
+    final file = await _getThumbnailFile(blobId);
+    if (await file.exists()) {
+      final thumbBytes = await file.readAsBytes();
+      if (thumbBytes.isNotEmpty) {
+        double ratio = 16 / 9;
+        try {
+          final codec = await ui.instantiateImageCodec(thumbBytes);
+          final frame = await codec.getNextFrame();
+          final img = frame.image;
+          if (img.width > 0 && img.height > 0) {
+            ratio = img.width / img.height;
+          }
+        } catch (_) {}
+        VideoThumbnailCache.set(blobId, thumbBytes, ratio);
+        return thumbBytes;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
 Future<Uint8List?> extractPlatformVideoThumbnail({
   required String blobId,
   required Uint8List bytes,
@@ -114,43 +146,59 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
   final cached = VideoThumbnailCache.getThumbnail(blobId);
   if (cached != null) return cached;
 
-  try {
-    final tempDir = await getTemporaryDirectory();
-    final thumbFile = File('${tempDir.path}/thumb_$blobId.jpg');
-    if (await thumbFile.exists()) {
-      final thumbBytes = await thumbFile.readAsBytes();
-      final completer = Completer<void>();
-      ui.decodeImageFromList(thumbBytes, (img) {
-        if (img.width > 0 && img.height > 0) {
-          VideoThumbnailCache.set(blobId, thumbBytes, img.width / img.height);
-        }
-        completer.complete();
-      });
-      await completer.future;
-      return thumbBytes;
-    }
+  final loaded = await loadPlatformVideoThumbnail(blobId);
+  if (loaded != null) return loaded;
 
+  try {
     final path = await prepareVideoFilePath(
       blobId: blobId,
       bytes: bytes,
       name: name,
     );
     final plugin = FcNativeVideoThumbnail();
-    final thumb = await plugin.saveThumbnailToBytes(
-      srcFile: path,
-      width: 720,
-      height: 720,
-    );
-    if (thumb != null) {
-      await thumbFile.writeAsBytes(thumb, flush: true);
-      final completer = Completer<void>();
-      ui.decodeImageFromList(thumb, (img) {
-        if (img.width > 0 && img.height > 0) {
-          VideoThumbnailCache.set(blobId, thumb, img.width / img.height);
+    Uint8List? thumb;
+    try {
+      thumb = await plugin.saveThumbnailToBytes(
+        srcFile: path,
+        width: 720,
+        height: 720,
+      );
+    } catch (_) {}
+
+    if (thumb == null && Platform.isLinux) {
+      try {
+        final file = await _getThumbnailFile(blobId);
+        final result = await Process.run('ffmpeg', [
+          '-ss',
+          '00:00:00.100',
+          '-i',
+          path,
+          '-frames:v',
+          '1',
+          '-q:v',
+          '2',
+          file.path,
+          '-y',
+        ]);
+        if (result.exitCode == 0 && await file.exists()) {
+          thumb = await file.readAsBytes();
         }
-        completer.complete();
-      });
-      await completer.future;
+      } catch (_) {}
+    }
+
+    if (thumb != null && thumb.isNotEmpty) {
+      final file = await _getThumbnailFile(blobId);
+      await file.writeAsBytes(thumb, flush: true);
+      double ratio = 16 / 9;
+      try {
+        final codec = await ui.instantiateImageCodec(thumb);
+        final frame = await codec.getNextFrame();
+        final img = frame.image;
+        if (img.width > 0 && img.height > 0) {
+          ratio = img.width / img.height;
+        }
+      } catch (_) {}
+      VideoThumbnailCache.set(blobId, thumb, ratio);
       return thumb;
     }
   } catch (_) {}

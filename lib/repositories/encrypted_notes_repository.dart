@@ -428,6 +428,13 @@ class EncryptedNotesRepository extends ChangeNotifier
     return bytes;
   }
 
+  @override
+  Future<void> deleteBlob(String blobId) async {
+    BlobCacheService().remove(blobId);
+    await blobStorage.deleteBlob(blobId);
+    await database.deleteLocalBlob(blobId);
+  }
+
   Future<void> clearAll() async {
     _notes.clear();
     _savedBlockSnapshots.clear();

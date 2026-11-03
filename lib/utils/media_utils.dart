@@ -345,13 +345,16 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
   return 'application/octet-stream';
 }
 
-Future<NoteBlock> buildMediaBlock({
+Future<NoteBlock?> buildMediaBlock({
   required String name,
   required Uint8List bytes,
   required Future<String> Function(Uint8List bytes, {String? mimeType})
   storeBlob,
   String? mimeType,
+  bool Function()? isCancelled,
 }) async {
+  if (isCancelled?.call() == true) return null;
+
   final resolvedMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
@@ -362,6 +365,7 @@ Future<NoteBlock> buildMediaBlock({
       bytes: bytes,
       storeBlob: storeBlob,
       mimeType: resolvedMime,
+      isCancelled: isCancelled,
     );
   }
 
@@ -371,6 +375,7 @@ Future<NoteBlock> buildMediaBlock({
       bytes: bytes,
       storeBlob: storeBlob,
       mimeType: resolvedMime,
+      isCancelled: isCancelled,
     );
   }
 
@@ -380,6 +385,7 @@ Future<NoteBlock> buildMediaBlock({
       bytes: bytes,
       storeBlob: storeBlob,
       mimeType: resolvedMime,
+      isCancelled: isCancelled,
     );
   }
 
@@ -388,21 +394,25 @@ Future<NoteBlock> buildMediaBlock({
     bytes: bytes,
     storeBlob: storeBlob,
     mimeType: resolvedMime,
+    isCancelled: isCancelled,
   );
 }
 
-Future<NoteBlock> buildVideoBlock({
+Future<NoteBlock?> buildVideoBlock({
   required String name,
   required Uint8List bytes,
   required Future<String> Function(Uint8List bytes, {String? mimeType})
   storeBlob,
   String? mimeType,
   int? durationMs,
+  bool Function()? isCancelled,
 }) async {
+  if (isCancelled?.call() == true) return null;
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
   final blobId = await storeBlob(bytes, mimeType: effectiveMime);
+  if (isCancelled?.call() == true) return null;
   try {
     await extractPlatformVideoThumbnail(
       blobId: blobId,
@@ -410,6 +420,7 @@ Future<NoteBlock> buildVideoBlock({
       name: name,
     );
   } catch (_) {}
+  if (isCancelled?.call() == true) return null;
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -425,18 +436,21 @@ Future<NoteBlock> buildVideoBlock({
   );
 }
 
-Future<NoteBlock> buildAudioBlock({
+Future<NoteBlock?> buildAudioBlock({
   required String name,
   required Uint8List bytes,
   required Future<String> Function(Uint8List bytes, {String? mimeType})
   storeBlob,
   String? mimeType,
   int? durationMs,
+  bool Function()? isCancelled,
 }) async {
+  if (isCancelled?.call() == true) return null;
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
   final blobId = await storeBlob(bytes, mimeType: effectiveMime);
+  if (isCancelled?.call() == true) return null;
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -452,14 +466,17 @@ Future<NoteBlock> buildAudioBlock({
   );
 }
 
-Future<NoteBlock> buildImageBlock({
+Future<NoteBlock?> buildImageBlock({
   required String name,
   required Uint8List bytes,
   required Future<String> Function(Uint8List bytes, {String? mimeType})
   storeBlob,
   required String mimeType,
+  bool Function()? isCancelled,
 }) async {
+  if (isCancelled?.call() == true) return null;
   final prepared = await prepareImageBytes(bytes);
+  if (isCancelled?.call() == true) return null;
   final detected = detectMimeType(name: name, bytes: prepared);
   final effectiveMime = detected.startsWith('image/') ? detected : mimeType;
   var effectiveName = name;
@@ -478,6 +495,7 @@ Future<NoteBlock> buildImageBlock({
         : '$effectiveName.png';
   }
   final blobId = await storeBlob(prepared, mimeType: effectiveMime);
+  if (isCancelled?.call() == true) return null;
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,
@@ -492,17 +510,20 @@ Future<NoteBlock> buildImageBlock({
   );
 }
 
-Future<NoteBlock> buildFileBlock({
+Future<NoteBlock?> buildFileBlock({
   required String name,
   required Uint8List bytes,
   required Future<String> Function(Uint8List bytes, {String? mimeType})
   storeBlob,
   String? mimeType,
+  bool Function()? isCancelled,
 }) async {
+  if (isCancelled?.call() == true) return null;
   final effectiveMime = mimeType != null && mimeType.isNotEmpty
       ? mimeType
       : detectMimeType(name: name, bytes: bytes);
   final blobId = await storeBlob(bytes, mimeType: effectiveMime);
+  if (isCancelled?.call() == true) return null;
   return NoteBlock(
     id: _uuid.v4(),
     type: NoteBlockType.attachment,

@@ -84,6 +84,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool _isFinished = false;
   bool _isPopping = false;
   bool _isImportingMedia = false;
+  bool _isDisposed = false;
   EditorBarMode _barMode = EditorBarMode.collapsed;
 
   @override
@@ -218,14 +219,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }) async {
     var anchor = anchorId;
     for (final pasted in attachments) {
+      if (!mounted || _isDisposed) return;
       final block = await buildMediaBlock(
         name: pasted.name,
         bytes: pasted.bytes,
         mimeType: pasted.mimeType,
         storeBlob: widget.repository.storeBlob,
+        isCancelled: () => !mounted || _isDisposed,
       );
-      _insertBlock(block, anchorId: anchor);
-      anchor = block.id;
+      if (!mounted || _isDisposed) {
+        final blobId = block?.attachment?.blobId;
+        if (blobId != null && blobId.isNotEmpty) {
+          unawaited(widget.repository.deleteBlob(blobId));
+        }
+        return;
+      }
+      if (block != null) {
+        _insertBlock(block, anchorId: anchor);
+        anchor = block.id;
+      }
     }
   }
 
@@ -391,6 +403,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _isDisposed = true;
     if (widget.repository is ChangeNotifier) {
       (widget.repository as ChangeNotifier).removeListener(
         _onRepositoryUpdated,
@@ -1134,27 +1147,40 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _addMediaAttachment() async {
     try {
       final file = await FilePicker.pickFile();
-      if (file == null) return;
+      if (file == null || !mounted || _isDisposed) return;
       setState(() {
         _isImportingMedia = true;
       });
       try {
         final bytes = await file.readAsBytes();
+        if (!mounted || _isDisposed) return;
         final block = await buildMediaBlock(
           name: file.name,
           bytes: bytes,
           storeBlob: widget.repository.storeBlob,
+          isCancelled: () => !mounted || _isDisposed,
         );
-        _insertBlock(block);
+        if (!mounted || _isDisposed) {
+          final blobId = block?.attachment?.blobId;
+          if (blobId != null && blobId.isNotEmpty) {
+            unawaited(widget.repository.deleteBlob(blobId));
+          }
+          return;
+        }
+        if (block != null) {
+          _insertBlock(block);
+        }
       } finally {
-        if (mounted) {
+        if (mounted && !_isDisposed) {
           setState(() {
             _isImportingMedia = false;
           });
         }
       }
     } catch (error) {
-      _showAttachmentError('media', error);
+      if (mounted && !_isDisposed) {
+        _showAttachmentError('media', error);
+      }
     }
   }
 

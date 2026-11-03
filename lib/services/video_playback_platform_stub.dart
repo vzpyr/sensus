@@ -30,6 +30,9 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
   String? name,
 }) async => null;
 
+Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async =>
+    VideoThumbnailCache.getThumbnail(blobId);
+
 Future<String?> getPlatformVideoFilePath({
   required String blobId,
   required Uint8List bytes,

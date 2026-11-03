@@ -81,6 +81,17 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
       return;
     }
 
+    final fastThumb = await loadPlatformVideoThumbnail(blobId);
+    if (fastThumb != null && mounted) {
+      final cachedRatio = VideoThumbnailCache.getAspectRatio(blobId);
+      setState(() {
+        _thumbnailBytes = fastThumb;
+        if (cachedRatio != null) _aspectRatio = cachedRatio;
+        _isLoading = false;
+      });
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -109,16 +120,21 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
             });
             return;
           }
-          ui.decodeImageFromList(thumb, (decoded) {
-            if (!mounted) return;
-            setState(() {
-              _thumbnailBytes = thumb;
-              if (decoded.width > 0 && decoded.height > 0) {
-                _aspectRatio = decoded.width / decoded.height;
-                VideoThumbnailCache.set(blobId, thumb, _aspectRatio);
-              }
-              _isLoading = false;
-            });
+          double ratio = 16 / 9;
+          try {
+            final codec = await ui.instantiateImageCodec(thumb);
+            final frame = await codec.getNextFrame();
+            final img = frame.image;
+            if (img.width > 0 && img.height > 0) {
+              ratio = img.width / img.height;
+            }
+          } catch (_) {}
+          if (!mounted) return;
+          setState(() {
+            _thumbnailBytes = thumb;
+            _aspectRatio = ratio;
+            VideoThumbnailCache.set(blobId, thumb, _aspectRatio);
+            _isLoading = false;
           });
           return;
         }
@@ -150,19 +166,22 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Align(
         alignment: Alignment.centerLeft,
-        child: Card.outlined(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _openFullScreen(context),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 240.0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56.0, maxHeight: 240.0),
+          child: Card.outlined(
+            margin: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _openFullScreen(context),
               child: AspectRatio(
                 aspectRatio: _aspectRatio,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
+                    final maxBound = (constraints.maxWidth - SensusSpacing.xxl)
+                        .clamp(0.0, double.infinity);
                     final maxLabelWidth = (constraints.maxWidth * 0.6).clamp(
-                      80.0,
-                      constraints.maxWidth - SensusSpacing.xxl,
+                      0.0,
+                      maxBound,
                     );
 
                     return Stack(
