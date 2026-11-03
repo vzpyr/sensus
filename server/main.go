@@ -96,11 +96,14 @@ func loadConfig() Config {
 
 	blobsPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_BLOBS_PATH"))
 	if blobsPath == "" {
-		blobsPath = filepath.Join(filepath.Dir(cleanedDBPath), "blobs")
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_BLOBS_PATH")
 	}
 	cleanedBlobsPath := filepath.Clean(blobsPath)
+	if info, err := os.Stat(cleanedBlobsPath); err == nil && !info.IsDir() {
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_BLOBS_PATH: path is not a directory")
+	}
 	if err := os.MkdirAll(cleanedBlobsPath, 0755); err != nil {
-		log.Fatalf("Could not create blobs directory: %v", err)
+		log.Fatalf("Could not start server: invalid SENSUS_SYNC_BLOBS_PATH: %v", err)
 	}
 
 	authToken := strings.TrimSpace(os.Getenv("SENSUS_SYNC_AUTH_TOKEN"))
