@@ -444,30 +444,34 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         : now;
   }
 
-  Note? _buildCurrentNote() {
+  bool get _hasContent {
     _syncTextControllersToBlocks();
-
     final title = _titleController.text.trim();
-    final hasContent =
-        title.isNotEmpty ||
+    return title.isNotEmpty ||
         _blocks.any((b) {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
-          if (b.type == NoteBlockType.drawing) return b.drawing != null;
-          if (b.type == NoteBlockType.attachment) return b.attachment != null;
+          if (b.type == NoteBlockType.drawing) {
+            return b.drawing != null && b.drawing!.strokes.isNotEmpty;
+          }
+          if (b.type == NoteBlockType.attachment) {
+            return b.attachment != null && b.attachment!.blobId.isNotEmpty;
+          }
           return false;
         }) ||
         (_imageBlobId != null && _imageBlobId!.isNotEmpty);
+  }
 
-    if (!hasContent) {
+  Note? _buildCurrentNote() {
+    if (!_hasContent) {
       return null;
     }
 
     _updatedAt = _getMonotonicUpdatedAt();
     return Note(
       id: _noteId,
-      title: title,
+      title: _titleController.text.trim(),
       blocks: List<NoteBlock>.from(_blocks),
       createdAt: _createdAt,
       updatedAt: _updatedAt,
@@ -482,9 +486,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Future<void> _flushCurrentState() async {
     if (_isFinished || !_isDirty) return;
     _autoSaveTimer?.cancel();
-    _isDirty = false;
     final note = _buildCurrentNote();
     if (note != null) {
+      _isDirty = false;
       await widget.repository.saveNote(note);
     }
   }
@@ -592,9 +596,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final existsInRepo = widget.repository.getAllNotes().any(
       (n) => n.id == _noteId,
     );
-    if (!_isDirty && existsInRepo) {
-      return null;
-    }
 
     final note = _buildCurrentNote();
     if (note == null) {
@@ -602,6 +603,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         widget.repository.deleteNote(_noteId);
       }
       return null;
+    }
+
+    if (!_isDirty && existsInRepo) {
+      return widget.repository
+              .getAllNotes()
+              .where((n) => n.id == _noteId)
+              .firstOrNull ??
+          note;
     }
 
     widget.repository.saveNote(note);
@@ -655,25 +664,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _cloneNote() {
-    _syncTextControllersToBlocks();
+    if (!_hasContent) return;
+    _saveCurrentNote();
+
     final title = _titleController.text.trim();
-    if (title.isEmpty && _blocks.isEmpty) return;
-
-    _updatedAt = _getMonotonicUpdatedAt();
-    final note = Note(
-      id: _noteId,
-      title: title,
-      blocks: List<NoteBlock>.from(_blocks),
-      createdAt: _createdAt,
-      updatedAt: _updatedAt,
-      folder: _folder,
-      isPinned: _isPinned,
-      labels: List<String>.from(_labels),
-      colorValue: _colorValue,
-      imageBlobId: _imageBlobId,
-    );
-    widget.repository.saveNote(note);
-
     final now = DateTime.now().toUtc();
     final clonedNote = Note(
       id: const Uuid().v4(),
@@ -700,27 +694,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isPopping) return;
     _isPopping = true;
     _isFinished = true;
+    _autoSaveTimer?.cancel();
     FocusScope.of(context).unfocus();
-    _syncTextControllersToBlocks();
+
+    final existsInRepo = widget.repository.getAllNotes().any(
+      (n) => n.id == _noteId,
+    );
 
     final isArchived = _folder == NoteFolder.archive;
     _folder = isArchived ? NoteFolder.notes : NoteFolder.archive;
 
-    final title = _titleController.text.trim();
-    final hasContent =
-        title.isNotEmpty ||
-        _blocks.any((b) => b.text.trim().isNotEmpty) ||
-        (_imageBlobId != null && _imageBlobId!.isNotEmpty);
-
-    if (!hasContent) {
-      if (widget.initialNote != null) {
+    if (!_hasContent) {
+      if (existsInRepo) {
         widget.repository.deleteNote(_noteId);
       }
     } else {
       _updatedAt = _getMonotonicUpdatedAt();
       final note = Note(
         id: _noteId,
-        title: title,
+        title: _titleController.text.trim(),
         blocks: List<NoteBlock>.from(_blocks),
         createdAt: _createdAt,
         updatedAt: _updatedAt,
@@ -748,12 +740,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (_isPopping) return;
     _isPopping = true;
     _isFinished = true;
+    _autoSaveTimer?.cancel();
     FocusScope.of(context).unfocus();
-    _syncTextControllersToBlocks();
+
+    final existsInRepo = widget.repository.getAllNotes().any(
+      (n) => n.id == _noteId,
+    );
 
     final isTrash = _folder == NoteFolder.trash;
     if (isTrash) {
-      widget.repository.deleteNote(_noteId);
+      if (existsInRepo) {
+        widget.repository.deleteNote(_noteId);
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(
@@ -761,21 +759,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ).showSnackBar(const SnackBar(content: Text('Note deleted forever')));
       }
     } else {
-      final title = _titleController.text.trim();
-      final hasContent =
-          title.isNotEmpty ||
-          _blocks.any((b) => b.text.trim().isNotEmpty) ||
-          (_imageBlobId != null && _imageBlobId!.isNotEmpty);
-
-      if (!hasContent) {
-        if (widget.initialNote != null) {
+      if (!_hasContent) {
+        if (existsInRepo) {
           widget.repository.deleteNote(_noteId);
         }
       } else {
         _updatedAt = _getMonotonicUpdatedAt();
         final note = Note(
           id: _noteId,
-          title: title,
+          title: _titleController.text.trim(),
           blocks: List<NoteBlock>.from(_blocks),
           createdAt: _createdAt,
           updatedAt: _updatedAt,
@@ -816,29 +808,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   void _saveCurrentNote() {
     _autoSaveTimer?.cancel();
-    _isDirty = false;
     final note = _buildCurrentNote();
     if (note != null) {
+      _isDirty = false;
       widget.repository.saveNote(note);
     }
   }
 
   Future<void> _exportNote() async {
-    _syncTextControllersToBlocks();
-    final title = _titleController.text.trim();
-
-    final hasContent =
-        title.isNotEmpty ||
-        _blocks.any((b) {
-          if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
-          if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
-          if (b.type == NoteBlockType.table) return b.table != null;
-          if (b.type == NoteBlockType.drawing) return b.drawing != null;
-          if (b.type == NoteBlockType.attachment) return b.attachment != null;
-          return false;
-        });
-
-    if (!hasContent) {
+    if (!_hasContent) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Cannot export empty note')),
@@ -849,6 +827,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     _saveCurrentNote();
 
+    final title = _titleController.text.trim();
     try {
       final payload = await NoteExporter.exportNote(
         title: title,

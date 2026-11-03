@@ -247,12 +247,6 @@ class NoteCard extends StatelessWidget {
       }
     }
 
-    final isEmptyNote =
-        !hasTitle &&
-        !hasDirectBanner &&
-        previewWidgets.isEmpty &&
-        remainingBadges.isEmpty;
-
     final sections = <Widget>[];
 
     if (isSelectionMode || hasLabels) {
@@ -321,18 +315,6 @@ class NoteCard extends StatelessWidget {
           spacing: SensusSpacing.xs,
           runSpacing: SensusSpacing.xs,
           children: displayedBadges,
-        ),
-      );
-    }
-
-    if (isEmptyNote) {
-      sections.add(
-        Text(
-          'Empty note',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontStyle: FontStyle.italic,
-            color: theme.colorScheme.outline,
-          ),
         ),
       );
     }
