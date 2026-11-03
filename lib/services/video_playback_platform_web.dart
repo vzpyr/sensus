@@ -21,6 +21,18 @@ class VideoThumbnailCache {
   }
 }
 
+Future<String?> findExistingVideoFilePath({
+  required String blobId,
+  String? name,
+  int? expectedSize,
+}) async => null;
+
+Future<VideoPlayerController> createPlatformVideoControllerFromPath(
+  String path,
+) async {
+  return VideoPlayerController.networkUrl(Uri.parse(path));
+}
+
 Future<VideoPlayerController> createPlatformVideoController({
   required String blobId,
   required Uint8List bytes,

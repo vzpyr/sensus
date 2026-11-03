@@ -36,11 +36,13 @@ class _FullScreenVideoPlayerScreenState
   bool _isLoading = false;
   bool _hasError = false;
   bool _controlsVisible = true;
+  bool _controlsFullyHidden = false;
   bool _isDragging = false;
   double? _dragValue;
   Timer? _hideTimer;
   int? _savedPositionMs;
   bool _wasPlayingBeforePause = false;
+  final ValueNotifier<bool> _isPlayingNotifier = ValueNotifier<bool>(false);
 
   @override
   void initState() {
@@ -50,8 +52,10 @@ class _FullScreenVideoPlayerScreenState
       _controller = widget.controller;
       _ownsController = false;
       _controller!.addListener(_onControllerUpdate);
+      _isPlayingNotifier.value = _controller!.value.isPlaying;
       if (!_controller!.value.isPlaying) {
         _controller!.play();
+        _isPlayingNotifier.value = true;
       }
       _startHideTimer();
     } else {
@@ -100,20 +104,32 @@ class _FullScreenVideoPlayerScreenState
       }
 
       final blobId = widget.attachment.blobId;
-      Uint8List? bytes = BlobCacheService().get(blobId);
-      if (bytes == null) {
-        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
-        if (loader == null) throw StateError('No blob loader available');
-        bytes = await loader(blobId);
-        BlobCacheService().put(blobId, bytes);
-      }
-
-      final controller = await createPlatformVideoController(
+      String? videoPath = await findExistingVideoFilePath(
         blobId: blobId,
-        bytes: bytes,
         name: widget.attachment.name,
-        mimeType: widget.attachment.mimeType,
+        expectedSize: widget.attachment.sizeBytes,
       );
+
+      VideoPlayerController controller;
+      if (videoPath != null) {
+        controller = await createPlatformVideoControllerFromPath(videoPath);
+      } else {
+        Uint8List? bytes = BlobCacheService().get(blobId);
+        if (bytes == null) {
+          final loader =
+              widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
+          if (loader == null) throw StateError('No blob loader available');
+          bytes = await loader(blobId);
+          BlobCacheService().put(blobId, bytes);
+        }
+
+        controller = await createPlatformVideoController(
+          blobId: blobId,
+          bytes: bytes,
+          name: widget.attachment.name,
+          mimeType: widget.attachment.mimeType,
+        );
+      }
 
       await controller.initialize();
       if (!mounted) {
@@ -126,9 +142,11 @@ class _FullScreenVideoPlayerScreenState
       }
 
       controller.addListener(_onControllerUpdate);
+      _isPlayingNotifier.value = controller.value.isPlaying;
 
       if (autoPlay) {
         await controller.play();
+        _isPlayingNotifier.value = true;
         _startHideTimer();
       }
 
@@ -150,6 +168,10 @@ class _FullScreenVideoPlayerScreenState
     final controller = _controller;
     if (controller == null) return;
 
+    if (controller.value.isPlaying != _isPlayingNotifier.value) {
+      _isPlayingNotifier.value = controller.value.isPlaying;
+    }
+
     if (controller.value.hasError && !_hasError) {
       setState(() {
         _hasError = true;
@@ -162,6 +184,7 @@ class _FullScreenVideoPlayerScreenState
         !_controlsVisible) {
       setState(() {
         _controlsVisible = true;
+        _controlsFullyHidden = false;
       });
       _hideTimer?.cancel();
     }
@@ -184,6 +207,9 @@ class _FullScreenVideoPlayerScreenState
   void _toggleControls() {
     setState(() {
       _controlsVisible = !_controlsVisible;
+      if (_controlsVisible) {
+        _controlsFullyHidden = false;
+      }
     });
     if (_controlsVisible && _controller?.value.isPlaying == true) {
       _startHideTimer();
@@ -197,15 +223,20 @@ class _FullScreenVideoPlayerScreenState
     if (controller == null || !controller.value.isInitialized) return;
     if (controller.value.isPlaying) {
       controller.pause();
+      _isPlayingNotifier.value = false;
       _hideTimer?.cancel();
       if (!_controlsVisible) {
-        setState(() => _controlsVisible = true);
+        setState(() {
+          _controlsVisible = true;
+          _controlsFullyHidden = false;
+        });
       }
     } else {
       if (controller.value.position >= controller.value.duration) {
         controller.seekTo(Duration.zero);
       }
       controller.play();
+      _isPlayingNotifier.value = true;
       _startHideTimer();
     }
   }
@@ -220,6 +251,7 @@ class _FullScreenVideoPlayerScreenState
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _hideTimer?.cancel();
+    _isPlayingNotifier.dispose();
     final controller = _controller;
     if (controller != null) {
       controller.removeListener(_onControllerUpdate);
@@ -264,34 +296,42 @@ class _FullScreenVideoPlayerScreenState
                 ),
               ),
             ),
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: AnimatedOpacity(
-                opacity: _controlsVisible ? 1.0 : 0.0,
-                duration: Durations.short4,
-                curve: Easing.standard,
-                child: IgnorePointer(
-                  ignoring: !_controlsVisible,
-                  child: AppBar(
-                    backgroundColor: Colors.transparent,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    title: Text(
-                      widget.attachment.name.isNotEmpty
-                          ? widget.attachment.name
-                          : 'Video',
-                      style: theme.textTheme.titleMedium,
+            if (!_controlsFullyHidden)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _controlsVisible ? 1.0 : 0.0,
+                  duration: Durations.short4,
+                  curve: Easing.standard,
+                  onEnd: () {
+                    if (!_controlsVisible && mounted) {
+                      setState(() {
+                        _controlsFullyHidden = true;
+                      });
+                    }
+                  },
+                  child: IgnorePointer(
+                    ignoring: !_controlsVisible,
+                    child: AppBar(
+                      backgroundColor: Colors.transparent,
+                      leading: IconButton(
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        tooltip: 'Back',
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      title: Text(
+                        widget.attachment.name.isNotEmpty
+                            ? widget.attachment.name
+                            : 'Video',
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            if (isInitialized && controller != null)
+            if (isInitialized && controller != null && !_controlsFullyHidden)
               Positioned.fill(
                 child: AnimatedOpacity(
                   opacity: _controlsVisible ? 1.0 : 0.0,
@@ -300,10 +340,9 @@ class _FullScreenVideoPlayerScreenState
                   child: IgnorePointer(
                     ignoring: !_controlsVisible,
                     child: Center(
-                      child: ValueListenableBuilder<VideoPlayerValue>(
-                        valueListenable: controller,
-                        builder: (context, value, child) {
-                          final isPlaying = value.isPlaying;
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _isPlayingNotifier,
+                        builder: (context, isPlaying, child) {
                           return IconButton.filled(
                             icon: Icon(
                               isPlaying
@@ -319,7 +358,7 @@ class _FullScreenVideoPlayerScreenState
                   ),
                 ),
               ),
-            if (isInitialized && controller != null)
+            if (isInitialized && controller != null && !_controlsFullyHidden)
               Positioned(
                 bottom: 0,
                 left: 0,

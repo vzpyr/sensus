@@ -34,6 +34,43 @@ Future<File> _getThumbnailFile(String blobId) async {
   }
 }
 
+Future<String?> findExistingVideoFilePath({
+  required String blobId,
+  String? name,
+  int? expectedSize,
+}) async {
+  final tempDir = await getTemporaryDirectory();
+  String sanitized = (name != null && name.isNotEmpty)
+      ? name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
+      : 'video.mp4';
+  if (!sanitized.contains('.')) {
+    sanitized = '$sanitized.mp4';
+  }
+  final file = File('${tempDir.path}/video_${blobId}_$sanitized');
+  if (await file.exists()) {
+    final len = await file.length();
+    if (len > 0 &&
+        (expectedSize == null || expectedSize <= 0 || len == expectedSize)) {
+      return file.path;
+    }
+  }
+  try {
+    final entities = await tempDir.list().toList();
+    for (final entity in entities) {
+      if (entity is File && entity.path.contains('video_${blobId}_')) {
+        final len = await entity.length();
+        if (len > 0 &&
+            (expectedSize == null ||
+                expectedSize <= 0 ||
+                len == expectedSize)) {
+          return entity.path;
+        }
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
 Future<String> prepareVideoFilePath({
   required String blobId,
   required Uint8List bytes,
@@ -53,6 +90,21 @@ Future<String> prepareVideoFilePath({
   return file.path;
 }
 
+Future<VideoPlayerController> createPlatformVideoControllerFromPath(
+  String path,
+) async {
+  return VideoPlayerController.file(
+    File(path),
+    viewType: Platform.isAndroid
+        ? VideoViewType.platformView
+        : VideoViewType.textureView,
+    videoPlayerOptions: VideoPlayerOptions(
+      mixWithOthers: false,
+      allowBackgroundPlayback: false,
+    ),
+  );
+}
+
 Future<VideoPlayerController> createPlatformVideoController({
   required String blobId,
   required Uint8List bytes,
@@ -64,13 +116,7 @@ Future<VideoPlayerController> createPlatformVideoController({
     bytes: bytes,
     name: name,
   );
-  return VideoPlayerController.file(
-    File(path),
-    videoPlayerOptions: VideoPlayerOptions(
-      mixWithOthers: true,
-      allowBackgroundPlayback: false,
-    ),
-  );
+  return createPlatformVideoControllerFromPath(path);
 }
 
 Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async {
