@@ -43,11 +43,23 @@ class _FullScreenVideoPlayerScreenState
   int? _savedPositionMs;
   bool _wasPlayingBeforePause = false;
   final ValueNotifier<bool> _isPlayingNotifier = ValueNotifier<bool>(false);
+  Uint8List? _thumbnailBytes;
+  bool _isPopping = false;
+  Animation<double>? _routeAnimation;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final blobId = widget.attachment.blobId;
+    _thumbnailBytes = VideoThumbnailCache.getThumbnail(blobId);
+    if (_thumbnailBytes == null) {
+      loadPlatformVideoThumbnail(blobId).then((thumb) {
+        if (mounted && thumb != null) {
+          setState(() => _thumbnailBytes = thumb);
+        }
+      });
+    }
     if (widget.controller != null) {
       _controller = widget.controller;
       _ownsController = false;
@@ -61,6 +73,34 @@ class _FullScreenVideoPlayerScreenState
     } else {
       _ownsController = true;
       _initializeInternalController(autoPlay: true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (_routeAnimation != animation) {
+      _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
+      _routeAnimation = animation;
+      _routeAnimation?.addStatusListener(_onRouteAnimationStatus);
+    }
+  }
+
+  void _onRouteAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.reverse) {
+      if (!_isPopping && mounted) {
+        _controller?.pause();
+        setState(() {
+          _isPopping = true;
+        });
+      }
+    } else if (status == AnimationStatus.completed) {
+      if (_isPopping && mounted) {
+        setState(() {
+          _isPopping = false;
+        });
+      }
     }
   }
 
@@ -249,6 +289,7 @@ class _FullScreenVideoPlayerScreenState
 
   @override
   void dispose() {
+    _routeAnimation?.removeStatusListener(_onRouteAnimationStatus);
     WidgetsBinding.instance.removeObserver(this);
     _hideTimer?.cancel();
     _isPlayingNotifier.dispose();
@@ -268,185 +309,213 @@ class _FullScreenVideoPlayerScreenState
     final controller = _controller;
     final isInitialized = controller?.value.isInitialized ?? false;
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.surfaceContainerLowest,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                onTap: _toggleControls,
-                behavior: HitTestBehavior.opaque,
-                child: Center(
-                  child: _isLoading
-                      ? const CircularProgressIndicator()
-                      : _hasError
-                      ? Icon(
-                          Icons.videocam_off_outlined,
-                          color: theme.colorScheme.error,
-                        )
-                      : (isInitialized && controller != null)
-                      ? AspectRatio(
-                          aspectRatio: controller.value.aspectRatio > 0
-                              ? controller.value.aspectRatio
-                              : 16 / 9,
-                          child: VideoPlayer(controller),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-            ),
-            if (!_controlsFullyHidden)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: AnimatedOpacity(
-                  opacity: _controlsVisible ? 1.0 : 0.0,
-                  duration: Durations.short4,
-                  curve: Easing.standard,
-                  onEnd: () {
-                    if (!_controlsVisible && mounted) {
-                      setState(() {
-                        _controlsFullyHidden = true;
-                      });
-                    }
-                  },
-                  child: IgnorePointer(
-                    ignoring: !_controlsVisible,
-                    child: AppBar(
-                      backgroundColor: Colors.transparent,
-                      leading: IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded),
-                        tooltip: 'Back',
-                        onPressed: () => Navigator.of(context).pop(),
-                      ),
-                      title: Text(
-                        widget.attachment.name.isNotEmpty
-                            ? widget.attachment.name
-                            : 'Video',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (isInitialized && controller != null && !_controlsFullyHidden)
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          _controller?.pause();
+          if (!_isPopping && mounted) {
+            setState(() {
+              _isPopping = true;
+            });
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: theme.colorScheme.surfaceContainerLowest,
+        body: SafeArea(
+          child: Stack(
+            children: [
               Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: _controlsVisible ? 1.0 : 0.0,
-                  duration: Durations.short4,
-                  curve: Easing.standard,
-                  child: IgnorePointer(
-                    ignoring: !_controlsVisible,
-                    child: Center(
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: _isPlayingNotifier,
-                        builder: (context, isPlaying, child) {
-                          return IconButton.filled(
-                            icon: Icon(
-                              isPlaying
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
+                child: GestureDetector(
+                  onTap: _toggleControls,
+                  behavior: HitTestBehavior.opaque,
+                  child: Center(
+                    child: _isLoading
+                        ? const CircularProgressIndicator()
+                        : _hasError
+                        ? Icon(
+                            Icons.videocam_off_outlined,
+                            color: theme.colorScheme.error,
+                          )
+                        : (isInitialized && controller != null && !_isPopping)
+                        ? AspectRatio(
+                            aspectRatio: controller.value.aspectRatio > 0
+                                ? controller.value.aspectRatio
+                                : 16 / 9,
+                            child: VideoPlayer(controller),
+                          )
+                        : (_thumbnailBytes != null)
+                        ? AspectRatio(
+                            aspectRatio:
+                                (controller != null &&
+                                    controller.value.aspectRatio > 0)
+                                ? controller.value.aspectRatio
+                                : (VideoThumbnailCache.getAspectRatio(
+                                        widget.attachment.blobId,
+                                      ) ??
+                                      16 / 9),
+                            child: Image.memory(
+                              _thumbnailBytes!,
+                              fit: BoxFit.cover,
                             ),
-                            tooltip: isPlaying ? 'Pause' : 'Play',
-                            onPressed: _togglePlay,
-                          );
-                        },
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+              if (!_controlsFullyHidden)
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1.0 : 0.0,
+                    duration: Durations.short4,
+                    curve: Easing.standard,
+                    onEnd: () {
+                      if (!_controlsVisible && mounted) {
+                        setState(() {
+                          _controlsFullyHidden = true;
+                        });
+                      }
+                    },
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: AppBar(
+                        backgroundColor: Colors.transparent,
+                        leading: IconButton(
+                          icon: const Icon(Icons.arrow_back_rounded),
+                          tooltip: 'Back',
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                        title: Text(
+                          widget.attachment.name.isNotEmpty
+                              ? widget.attachment.name
+                              : 'Video',
+                          style: theme.textTheme.titleMedium,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            if (isInitialized && controller != null && !_controlsFullyHidden)
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: AnimatedOpacity(
-                  opacity: _controlsVisible ? 1.0 : 0.0,
-                  duration: Durations.short4,
-                  curve: Easing.standard,
-                  child: IgnorePointer(
-                    ignoring: !_controlsVisible,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SensusSpacing.lg,
-                        vertical: SensusSpacing.md,
+              if (isInitialized && controller != null && !_controlsFullyHidden)
+                Positioned.fill(
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1.0 : 0.0,
+                    duration: Durations.short4,
+                    curve: Easing.standard,
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: Center(
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _isPlayingNotifier,
+                          builder: (context, isPlaying, child) {
+                            return IconButton.filled(
+                              icon: Icon(
+                                isPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                              ),
+                              tooltip: isPlaying ? 'Pause' : 'Play',
+                              onPressed: _togglePlay,
+                            );
+                          },
+                        ),
                       ),
-                      child: ValueListenableBuilder<VideoPlayerValue>(
-                        valueListenable: controller,
-                        builder: (context, value, child) {
-                          final duration = value.duration;
-                          final position = value.position;
-                          final maxMs = duration.inMilliseconds.toDouble();
-                          final curMs = _isDragging && _dragValue != null
-                              ? _dragValue!.clamp(0.0, maxMs).toDouble()
-                              : position.inMilliseconds
-                                    .clamp(0, duration.inMilliseconds)
-                                    .toDouble();
-                          final displaySeconds =
-                              _isDragging && _dragValue != null
-                              ? (_dragValue! / 1000).round()
-                              : position.inSeconds;
+                    ),
+                  ),
+                ),
+              if (isInitialized && controller != null && !_controlsFullyHidden)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: AnimatedOpacity(
+                    opacity: _controlsVisible ? 1.0 : 0.0,
+                    duration: Durations.short4,
+                    curve: Easing.standard,
+                    child: IgnorePointer(
+                      ignoring: !_controlsVisible,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SensusSpacing.lg,
+                          vertical: SensusSpacing.md,
+                        ),
+                        child: ValueListenableBuilder<VideoPlayerValue>(
+                          valueListenable: controller,
+                          builder: (context, value, child) {
+                            final duration = value.duration;
+                            final position = value.position;
+                            final maxMs = duration.inMilliseconds.toDouble();
+                            final curMs = _isDragging && _dragValue != null
+                                ? _dragValue!.clamp(0.0, maxMs).toDouble()
+                                : position.inMilliseconds
+                                      .clamp(0, duration.inMilliseconds)
+                                      .toDouble();
+                            final displaySeconds =
+                                _isDragging && _dragValue != null
+                                ? (_dragValue! / 1000).round()
+                                : position.inSeconds;
 
-                          return Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Slider(
-                                value: maxMs > 0 ? curMs : 0.0,
-                                max: maxMs > 0 ? maxMs : 1.0,
-                                onChangeStart: (_) {
-                                  setState(() {
-                                    _isDragging = true;
-                                  });
-                                  _hideTimer?.cancel();
-                                },
-                                onChanged: maxMs > 0
-                                    ? (val) {
-                                        setState(() {
-                                          _dragValue = val;
-                                        });
-                                      }
-                                    : null,
-                                onChangeEnd: maxMs > 0
-                                    ? (val) {
-                                        _seekTo(
-                                          Duration(milliseconds: val.round()),
-                                        );
-                                        setState(() {
-                                          _isDragging = false;
-                                          _dragValue = null;
-                                        });
-                                        if (value.isPlaying) {
-                                          _startHideTimer();
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Slider(
+                                  value: maxMs > 0 ? curMs : 0.0,
+                                  max: maxMs > 0 ? maxMs : 1.0,
+                                  onChangeStart: (_) {
+                                    setState(() {
+                                      _isDragging = true;
+                                    });
+                                    _hideTimer?.cancel();
+                                  },
+                                  onChanged: maxMs > 0
+                                      ? (val) {
+                                          setState(() {
+                                            _dragValue = val;
+                                          });
                                         }
-                                      }
-                                    : null,
-                              ),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    formatDuration(displaySeconds),
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                  Text(
-                                    formatDuration(duration.inSeconds),
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          );
-                        },
+                                      : null,
+                                  onChangeEnd: maxMs > 0
+                                      ? (val) {
+                                          _seekTo(
+                                            Duration(milliseconds: val.round()),
+                                          );
+                                          setState(() {
+                                            _isDragging = false;
+                                            _dragValue = null;
+                                          });
+                                          if (value.isPlaying) {
+                                            _startHideTimer();
+                                          }
+                                        }
+                                      : null,
+                                ),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      formatDuration(displaySeconds),
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                    Text(
+                                      formatDuration(duration.inSeconds),
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
