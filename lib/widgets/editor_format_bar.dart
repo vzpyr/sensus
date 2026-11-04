@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter/services.dart';
 
+import '../controllers/note_search_controller.dart';
 import '../controllers/rich_markdown_editing_controller.dart';
 import '../models/format_state.dart';
 import '../theme/sensus_tokens.dart';
@@ -15,6 +16,8 @@ class EditorFormatBar extends StatefulWidget {
   final VoidCallback? onBackgroundPressed;
   final VoidCallback? onAddPressed;
   final Color? backgroundColor;
+  final NoteSearchController? searchController;
+  final ValueChanged<String>? onSearchQueryChanged;
 
   const EditorFormatBar({
     super.key,
@@ -25,6 +28,8 @@ class EditorFormatBar extends StatefulWidget {
     this.onBackgroundPressed,
     this.onAddPressed,
     this.backgroundColor,
+    this.searchController,
+    this.onSearchQueryChanged,
   });
 
   @override
@@ -44,7 +49,8 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   void initState() {
     super.initState();
     _searchFieldController = TextEditingController(
-      text: widget.controller.searchQuery,
+      text:
+          widget.searchController?.searchQuery ?? widget.controller.searchQuery,
     );
     _searchFocusNode = FocusNode();
   }
@@ -58,7 +64,10 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
     } else if (widget.mode != EditorBarMode.search &&
         oldWidget.mode == EditorBarMode.search) {
       _searchFieldController.clear();
-      widget.controller.clearSearch();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        widget.searchController?.clearSearch();
+        widget.controller.clearSearch();
+      });
     }
   }
 
@@ -281,37 +290,72 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   }
 
   Widget _buildSearchBar(ThemeData theme) {
+    final searchCtrl = widget.searchController;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final barWidth = (screenWidth - SensusSpacing.lg * 2).clamp(0.0, 600.0);
     return SizedBox(
       key: const ValueKey('search_bar'),
+      width: barWidth,
       child: ListenableBuilder(
-        listenable: widget.controller,
+        listenable: searchCtrl ?? widget.controller,
         builder: (context, _) {
-          final matches = widget.controller.searchMatches;
-          final currentIdx = widget.controller.currentMatchIndex;
-          final hasMatches = matches.isNotEmpty;
-          final matchText = widget.controller.searchQuery.trim().isEmpty
+          final hasMatches = searchCtrl != null
+              ? searchCtrl.hasMatches
+              : widget.controller.searchMatches.isNotEmpty;
+          final currentIdx = searchCtrl != null
+              ? searchCtrl.currentMatchIndex
+              : widget.controller.currentMatchIndex;
+          final matchCount = searchCtrl != null
+              ? searchCtrl.matchCount
+              : widget.controller.searchMatches.length;
+          final query = searchCtrl != null
+              ? searchCtrl.searchQuery
+              : widget.controller.searchQuery;
+          final matchText = query.trim().isEmpty
               ? ''
-              : '${hasMatches ? currentIdx + 1 : 0}/${matches.length}';
+              : '${hasMatches ? currentIdx + 1 : 0}/$matchCount';
+
+          void handleNext() {
+            if (searchCtrl != null) {
+              searchCtrl.nextMatch();
+            } else {
+              widget.controller.nextMatch();
+            }
+          }
+
+          void handlePrevious() {
+            if (searchCtrl != null) {
+              searchCtrl.previousMatch();
+            } else {
+              widget.controller.previousMatch();
+            }
+          }
+
+          void handleClear() {
+            if (searchCtrl != null) {
+              searchCtrl.clearSearch();
+            }
+            widget.controller.clearSearch();
+          }
 
           return Padding(
             padding: const EdgeInsets.only(left: SensusSpacing.md),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   Icons.search_rounded,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: SensusSpacing.sm),
-                Flexible(
+                Expanded(
                   child: Focus(
                     onKeyEvent: (node, event) {
                       if (event is KeyDownEvent &&
                           event.logicalKey == LogicalKeyboardKey.enter) {
                         if (HardwareKeyboard.instance.isShiftPressed) {
-                          widget.controller.previousMatch();
+                          handlePrevious();
                         } else {
-                          widget.controller.nextMatch();
+                          handleNext();
                         }
                         return KeyEventResult.handled;
                       }
@@ -326,10 +370,13 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                         hintText: 'Find in note',
                       ),
                       onChanged: (val) {
-                        widget.controller.setSearchQuery(val);
+                        widget.onSearchQueryChanged?.call(val);
+                        if (searchCtrl == null) {
+                          widget.controller.setSearchQuery(val);
+                        }
                       },
                       onSubmitted: (_) {
-                        widget.controller.nextMatch();
+                        handleNext();
                         _searchFocusNode.requestFocus();
                       },
                     ),
@@ -338,14 +385,12 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                 IconButton(
                   icon: const Icon(Icons.keyboard_arrow_up_rounded),
                   tooltip: 'Previous match',
-                  onPressed: hasMatches
-                      ? widget.controller.previousMatch
-                      : null,
+                  onPressed: hasMatches ? handlePrevious : null,
                 ),
                 IconButton(
                   icon: const Icon(Icons.keyboard_arrow_down_rounded),
                   tooltip: 'Next match',
-                  onPressed: hasMatches ? widget.controller.nextMatch : null,
+                  onPressed: hasMatches ? handleNext : null,
                 ),
                 if (matchText.isNotEmpty) ...[
                   Padding(
@@ -364,7 +409,7 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
                   icon: const Icon(Icons.close_rounded),
                   tooltip: 'Close search',
                   onPressed: () {
-                    widget.controller.clearSearch();
+                    handleClear();
                     widget.onModeChanged(EditorBarMode.collapsed);
                   },
                 ),

@@ -125,7 +125,6 @@ class DrawingPreviewWidget extends StatelessWidget {
     const double aspectRatio = 9 / 16;
 
     return Card(
-      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: AspectRatio(
         aspectRatio: aspectRatio,

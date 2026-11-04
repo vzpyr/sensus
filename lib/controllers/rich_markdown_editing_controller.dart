@@ -89,6 +89,32 @@ class RichMarkdownEditingController extends TextEditingController {
     notifyListeners();
   }
 
+  void syncSearch({required String query, TextRange? activeRange}) {
+    _searchQuery = query;
+    _searchMatches.clear();
+    _currentMatchIndex = -1;
+
+    final trimmed = query.trim();
+    if (trimmed.isNotEmpty && text.isNotEmpty) {
+      final lowerText = text.toLowerCase();
+      final lowerQuery = trimmed.toLowerCase();
+      int startIndex = 0;
+      while (startIndex < lowerText.length) {
+        final found = lowerText.indexOf(lowerQuery, startIndex);
+        if (found == -1) break;
+        final range = TextRange(start: found, end: found + lowerQuery.length);
+        _searchMatches.add(range);
+        if (activeRange != null &&
+            range.start == activeRange.start &&
+            range.end == activeRange.end) {
+          _currentMatchIndex = _searchMatches.length - 1;
+        }
+        startIndex = found + lowerQuery.length;
+      }
+    }
+    notifyListeners();
+  }
+
   void clearSearch() {
     _searchQuery = '';
     _searchMatches.clear();
@@ -171,7 +197,6 @@ class RichMarkdownEditingController extends TextEditingController {
         insertedEnd,
       );
 
-      // Auto-continue or auto-remove markdown bullet points on newline
       if (insertedText == '\n' && deletedStart == deletedEnd) {
         final lineStart = oldText.lastIndexOf(
           '\n',
@@ -184,7 +209,6 @@ class RichMarkdownEditingController extends TextEditingController {
         );
 
         if (currentLineBeforeCursor == '- ') {
-          // Empty bullet line: remove the bullet prefix and leave empty line
           final before = oldText.substring(0, actualLineStart);
           final after = oldText.substring(deletedEnd);
           final updatedText = '$before$after';
@@ -194,7 +218,6 @@ class RichMarkdownEditingController extends TextEditingController {
             selection: TextSelection.collapsed(offset: newOffset),
           );
         } else if (currentLineBeforeCursor.startsWith('- ')) {
-          // Bullet line with content: auto-continue bullet on next line
           final before = oldText.substring(0, deletedStart);
           final after = oldText.substring(deletedEnd);
           final updatedText = '$before\n- $after';

@@ -52,11 +52,11 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
 
   final Map<DrawingToolType, double> _toolSizes = {
     DrawingToolType.fountainPen: 4.0,
-    DrawingToolType.staticPen: 3.0,
-    DrawingToolType.marker: 14.0,
+    DrawingToolType.staticPen: 4.0,
+    DrawingToolType.marker: 16.0,
   };
 
-  double get _currentStrokeWidth => _toolSizes[_activeTool] ?? 3.0;
+  double get _currentStrokeWidth => _toolSizes[_activeTool] ?? 4.0;
 
   final List<Offset> _activePoints = [];
 
@@ -519,7 +519,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
             ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
-            tooltip: 'Done',
+            tooltip: 'Save',
             onPressed: _saveAndClose,
           ),
         ],
@@ -532,17 +532,12 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
               alignment: Alignment.center,
               child: AspectRatio(
                 aspectRatio: 9 / 16,
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
+                child: ColoredBox(
                   color: NoteDrawingColors.canvasBackground,
-                  elevation: 0,
-                  shape: const RoundedRectangleBorder(),
                   child: FittedBox(
                     fit: BoxFit.contain,
-                    child: SizedBox(
-                      width: 360.0,
-                      height: 640.0,
+                    child: SizedBox.fromSize(
+                      size: _canvasSize,
                       child: Listener(
                         behavior: HitTestBehavior.opaque,
                         onPointerDown: (e) =>
@@ -561,6 +556,8 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                             lassoPolygon: _lassoPolygon,
                             selectionBounds: selectionBounds,
                             selectionRotationAngle: _selectionRotationAngle,
+                            primaryColor: theme.colorScheme.primary,
+                            surfaceColor: theme.colorScheme.surface,
                           ),
                           size: const Size(360.0, 640.0),
                         ),
@@ -604,8 +601,8 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                           });
                         },
                         child: Container(
-                          width: 28,
-                          height: 28,
+                          width: SensusSpacing.xxl,
+                          height: SensusSpacing.xxl,
                           margin: const EdgeInsets.all(SensusSpacing.xs),
                           decoration: BoxDecoration(
                             color: color,
@@ -614,9 +611,6 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                               color: _selectedColorValue == color.toARGB32()
                                   ? theme.colorScheme.primary
                                   : theme.colorScheme.outlineVariant,
-                              width: _selectedColorValue == color.toARGB32()
-                                  ? 2.5
-                                  : 1,
                             ),
                           ),
                         ),
@@ -629,7 +623,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.gesture_rounded),
-                  tooltip: 'Dynamic pen',
+                  tooltip: 'Fountain pen',
                   isSelected: _activeTool == DrawingToolType.fountainPen,
                   onPressed: () {
                     setState(() {
@@ -639,7 +633,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.edit_rounded),
-                  tooltip: 'Static pen',
+                  tooltip: 'Ballpoint pen',
                   isSelected: _activeTool == DrawingToolType.staticPen,
                   onPressed: () {
                     setState(() {
@@ -670,7 +664,7 @@ class _DrawingEditorScreenState extends State<DrawingEditorScreen> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.highlight_alt_rounded),
-                  tooltip: 'Lasso selector',
+                  tooltip: 'Lasso',
                   isSelected: _activeTool == DrawingToolType.lasso,
                   onPressed: () {
                     setState(() {
@@ -720,6 +714,8 @@ class _InteractiveCanvasPainter extends CustomPainter {
   final List<Offset> lassoPolygon;
   final Rect? selectionBounds;
   final double selectionRotationAngle;
+  final Color primaryColor;
+  final Color surfaceColor;
 
   _InteractiveCanvasPainter({
     required this.strokes,
@@ -730,6 +726,8 @@ class _InteractiveCanvasPainter extends CustomPainter {
     required this.lassoPolygon,
     required this.selectionBounds,
     required this.selectionRotationAngle,
+    required this.primaryColor,
+    required this.surfaceColor,
   });
 
   @override
@@ -759,7 +757,7 @@ class _InteractiveCanvasPainter extends CustomPainter {
 
     if (lassoPolygon.length > 1) {
       final lassoPaint = Paint()
-        ..color = Colors.blueAccent
+        ..color = primaryColor
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke;
       final path = Path()..moveTo(lassoPolygon.first.dx, lassoPolygon.first.dy);
@@ -784,7 +782,7 @@ class _InteractiveCanvasPainter extends CustomPainter {
 
   void _drawDashedSelectionBox(Canvas canvas, Rect b) {
     final dashPaint = Paint()
-      ..color = Colors.blueAccent
+      ..color = primaryColor
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
 
@@ -793,9 +791,9 @@ class _InteractiveCanvasPainter extends CustomPainter {
     _drawDashedLine(canvas, b.bottomRight, b.bottomLeft, dashPaint);
     _drawDashedLine(canvas, b.bottomLeft, b.topLeft, dashPaint);
 
-    final handleFill = Paint()..color = Colors.white;
+    final handleFill = Paint()..color = surfaceColor;
     final handleBorder = Paint()
-      ..color = Colors.blueAccent
+      ..color = primaryColor
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 

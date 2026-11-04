@@ -1,10 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Shared shell for floating pill-shaped toolbars.
-///
-/// Centralizes the native Material 3 pill decoration so every floating
-/// toolbar stays visually identical. Animation and layout remain the
-/// responsibility of each toolbar.
 class FloatingPill extends StatelessWidget {
   final Widget child;
   final Color? color;

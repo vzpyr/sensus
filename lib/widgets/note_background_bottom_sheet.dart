@@ -113,8 +113,8 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
         },
         customBorder: const CircleBorder(),
         child: Container(
-          width: 44,
-          height: 44,
+          width: SensusSpacing.xxl,
+          height: SensusSpacing.xxl,
           decoration: BoxDecoration(
             color: resolvedColor,
             shape: BoxShape.circle,
@@ -122,23 +122,18 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
               color: isSelected
                   ? theme.colorScheme.primary
                   : theme.colorScheme.outlineVariant,
-              width: isSelected ? 2.5 : 1,
             ),
           ),
           child: isSelected
               ? Icon(
                   Icons.check,
-                  size: 20,
                   color: preset.id == 0
                       ? theme.colorScheme.onSurfaceVariant
-                      : (preset.id == 1 || preset.id == 5)
-                      ? Colors.black87
-                      : Colors.white,
+                      : theme.colorScheme.onSurface,
                 )
               : (preset.id == 0
                     ? Icon(
                         Icons.format_color_reset_outlined,
-                        size: 20,
                         color: theme.colorScheme.onSurfaceVariant,
                       )
                     : null),
@@ -198,16 +193,13 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _pickImageFromDevice(context),
-        child: Container(
-          height: 120,
-          width: double.infinity,
-          color: theme.colorScheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const EdgeInsets.all(SensusSpacing.xxl),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 Icons.add_photo_alternate_outlined,
-                size: 32,
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: SensusSpacing.sm),
@@ -231,9 +223,9 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
-          SensusSpacing.lg,
+          SensusSpacing.xl,
           0,
-          SensusSpacing.lg,
+          SensusSpacing.xl,
           SensusSpacing.lg,
         ),
         child: Column(
@@ -242,10 +234,9 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
           children: [
             Text('Color and background', style: theme.textTheme.titleMedium),
             const SizedBox(height: SensusSpacing.md),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
                   for (final preset in NoteColorPresets.presets)
                     _buildColorSwatch(

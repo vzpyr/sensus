@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../controllers/note_search_controller.dart';
+
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_drawing.dart';
@@ -32,6 +34,7 @@ class NoteBlockTile extends StatelessWidget {
   final Color? backgroundColor;
   final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
+  final NoteSearchController? searchController;
 
   const NoteBlockTile({
     super.key,
@@ -50,6 +53,7 @@ class NoteBlockTile extends StatelessWidget {
     this.backgroundColor,
     this.storeBlob,
     this.loadBlobBytes,
+    this.searchController,
   });
 
   Widget _buildContent(BuildContext context) {
@@ -94,6 +98,19 @@ class NoteBlockTile extends StatelessWidget {
               const SizedBox(height: SensusSpacing.sm),
               LinkPreviewCard(
                 preview: block.linkPreview!,
+                searchQuery: searchController?.searchQuery,
+                activeTitleMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_title',
+                ),
+                activeUrlMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_url',
+                ),
+                activeDescMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_desc',
+                ),
                 onDismiss: () {
                   onBlockChanged(
                     block.copyWith(
@@ -111,6 +128,8 @@ class NoteBlockTile extends StatelessWidget {
       case NoteBlockType.checklist:
         return NoteChecklistView(
           items: block.checklist,
+          searchController: searchController,
+          blockId: block.id,
           onChanged: (updated) {
             if (updated.isEmpty) {
               onBlockDeleted(index);
@@ -133,6 +152,8 @@ class NoteBlockTile extends StatelessWidget {
                   ['', ''],
                 ],
               ),
+          searchController: searchController,
+          blockId: block.id,
           onChanged: (updated) =>
               onBlockChanged(block.copyWith(table: updated)),
           onDeleted: () => onBlockDeleted(index),
@@ -151,6 +172,12 @@ class NoteBlockTile extends StatelessWidget {
       case NoteBlockType.attachment:
         final attachment = block.attachment;
         if (attachment == null) return const SizedBox.shrink();
+        final isTargetActive =
+            searchController?.isTargetActive(block.id, attachment.id) ?? false;
+        final activeRange = searchController?.activeMatchFor(
+          block.id,
+          attachment.id,
+        );
         if (attachment.type == AttachmentType.audio || attachment.isAudio) {
           return NoteAudioCard(
             attachment: attachment,
@@ -160,6 +187,9 @@ class NoteBlockTile extends StatelessWidget {
             showDeleteAction: false,
             storeBlob: storeBlob,
             loadBlobBytes: loadBlobBytes,
+            searchQuery: searchController?.searchQuery,
+            activeMatchRange: activeRange,
+            isTargetActive: isTargetActive,
           );
         }
         return NoteAttachmentCard(
@@ -171,6 +201,9 @@ class NoteBlockTile extends StatelessWidget {
           backgroundColor: backgroundColor,
           storeBlob: storeBlob,
           loadBlobBytes: loadBlobBytes,
+          searchQuery: searchController?.searchQuery,
+          activeMatchRange: activeRange,
+          isTargetActive: isTargetActive,
         );
     }
   }

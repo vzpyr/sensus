@@ -1,19 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../controllers/note_search_controller.dart';
 import '../models/note_checklist_item.dart';
 import '../theme/sensus_tokens.dart';
+import '../utils/search_highlight_helper.dart';
 
 class NoteChecklistView extends StatefulWidget {
   final List<NoteChecklistItem> items;
   final ValueChanged<List<NoteChecklistItem>> onChanged;
   final VoidCallback? onDeleted;
+  final NoteSearchController? searchController;
+  final String? blockId;
 
   const NoteChecklistView({
     super.key,
     required this.items,
     required this.onChanged,
     this.onDeleted,
+    this.searchController,
+    this.blockId,
   });
 
   @override
@@ -21,7 +27,7 @@ class NoteChecklistView extends StatefulWidget {
 }
 
 class _NoteChecklistViewState extends State<NoteChecklistView> {
-  final Map<String, TextEditingController> _controllers = {};
+  final Map<String, SearchHighlightEditingController> _controllers = {};
 
   @override
   void initState() {
@@ -40,7 +46,9 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
     for (final item in widget.items) {
       validIds.add(item.id);
       if (!_controllers.containsKey(item.id)) {
-        _controllers[item.id] = TextEditingController(text: item.text);
+        _controllers[item.id] = SearchHighlightEditingController(
+          text: item.text,
+        );
       } else if (_controllers[item.id]!.text != item.text) {
         final controller = _controllers[item.id]!;
         if (!controller.value.isComposingRangeValid) {
@@ -114,6 +122,21 @@ class _NoteChecklistViewState extends State<NoteChecklistView> {
           final index = entry.key;
           final item = entry.value;
           final controller = _controllers[item.id];
+          if (controller != null) {
+            controller.updateSearchHighlight(
+              query: widget.searchController?.searchQuery ?? '',
+              activeRange: widget.searchController?.activeMatchFor(
+                widget.blockId ?? '',
+                item.id,
+              ),
+              isTargetActive:
+                  widget.searchController?.isTargetActive(
+                    widget.blockId ?? '',
+                    item.id,
+                  ) ??
+                  false,
+            );
+          }
 
           return Padding(
             key: ValueKey(item.id),

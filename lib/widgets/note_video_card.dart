@@ -9,6 +9,7 @@ import '../services/blob_cache_service.dart';
 import '../services/video_playback_platform.dart';
 import '../theme/sensus_tokens.dart';
 import '../utils/media_utils.dart';
+import '../utils/search_highlight_helper.dart';
 
 class NoteVideoCard extends StatefulWidget {
   static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
@@ -18,6 +19,9 @@ class NoteVideoCard extends StatefulWidget {
   final VoidCallback onDeleted;
   final bool showDeleteAction;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
+  final String? searchQuery;
+  final TextRange? activeMatchRange;
+  final bool isTargetActive;
 
   const NoteVideoCard({
     super.key,
@@ -26,6 +30,9 @@ class NoteVideoCard extends StatefulWidget {
     required this.onDeleted,
     this.showDeleteAction = true,
     this.loadBlobBytes,
+    this.searchQuery,
+    this.activeMatchRange,
+    this.isTargetActive = false,
   });
 
   @override
@@ -169,7 +176,6 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56.0, maxHeight: 240.0),
           child: Card.outlined(
-            margin: EdgeInsets.zero,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () => _openFullScreen(context),
@@ -222,7 +228,7 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
                             right: SensusSpacing.sm,
                             child: IconButton.filledTonal(
                               icon: const Icon(Icons.delete_outline_rounded),
-                              tooltip: 'Remove',
+                              tooltip: 'Delete video',
                               onPressed: widget.onDeleted,
                             ),
                           ),
@@ -242,8 +248,11 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
                                   constraints: BoxConstraints(
                                     maxWidth: maxLabelWidth,
                                   ),
-                                  child: Text(
-                                    widget.attachment.name,
+                                  child: SearchHighlightedText(
+                                    text: widget.attachment.name,
+                                    searchQuery: widget.searchQuery ?? '',
+                                    activeRange: widget.activeMatchRange,
+                                    isTargetActive: widget.isTargetActive,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.labelSmall?.copyWith(

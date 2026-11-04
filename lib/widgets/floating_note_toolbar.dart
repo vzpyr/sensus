@@ -69,7 +69,7 @@ class FloatingNoteToolbar extends StatelessWidget {
     }
 
     final String pinTooltip = isAllPinned
-        ? 'Pin none'
+        ? 'Unpin all'
         : (isSomePinned ? 'Pin remaining' : 'Pin all');
     final IconData pinIcon = isAllPinned
         ? Icons.push_pin_rounded
@@ -155,7 +155,7 @@ class FloatingNoteToolbar extends StatelessWidget {
           ),
           IconButton(
             icon: const Icon(Icons.close_rounded),
-            tooltip: 'Close',
+            tooltip: 'Clear selection',
             onPressed: onClearSelection,
           ),
         ],

@@ -318,7 +318,7 @@ class _HomeScreenState extends State<HomeScreen>
         SensusSpacing.lg,
         SensusSpacing.sm,
         SensusSpacing.lg,
-        MediaQuery.paddingOf(context).bottom + 88.0,
+        MediaQuery.paddingOf(context).bottom + SensusSpacing.xxl,
       ),
     );
   }
@@ -705,7 +705,7 @@ class _HomeScreenState extends State<HomeScreen>
                         curve: Easing.standard,
                         opacity: _isFabExpanded ? 1 : 0,
                         child: ModalBarrier(
-                          color: Colors.black54,
+                          color: theme.colorScheme.scrim,
                           dismissible: true,
                           onDismiss: () {
                             _fabKey.currentState?.close();

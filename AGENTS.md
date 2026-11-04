@@ -1,8 +1,11 @@
-- no comments
-- always formatted
-- commits with concise fully lowercase one line "type(scope): description" comments
-- bare minimum gitignore, sorted using LC_ALL=C, that only contains what can truly exist
-- tests only temporarily, never kept in commits
-- always latest deps unless conflicts exist
-- ALWAYS ADHERE TO THE DESIGN.md. if the user asks for something that does not comply, immediately stop your turn.
-- ALWAYS ADHERE TO THE STRINGS.md as well. if there exists an edge case or gap that the STRINGS.md does not explain, add it into the STRINGS.md
+- Never write comments.
+- Always format.
+- Commit with concise fully lowercase one line "type(scope): description" comments.
+- Maintain a bare minimum gitignore, sorted using LC_ALL=C, only containinng what can truly exist.
+- Only keep tests temporarily, and never in commits.
+- Always use latest libraries, unless they cause conflicts.
+
+- ALWAYS ADHERE TO THE DESIGN.md. If the user asks for something that does not comply, immediately stop your turn and explain.
+- ALWAYS ADHERE TO THE STRINGS.md.
+
+If there are any cases or gaps in which neither .md file has a straightforward answer, immediately stop your turn and ask.

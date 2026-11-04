@@ -185,7 +185,6 @@ class NoteCard extends StatelessWidget {
               visualItemBudget--;
               previewWidgets.add(
                 Card(
-                  margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 240.0),
@@ -320,53 +319,49 @@ class NoteCard extends StatelessWidget {
     }
 
     return Card(
-      margin: EdgeInsets.zero,
       color: cardColor,
       clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          child: Stack(
-            children: [
-              SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (hasDirectBanner)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 240.0),
-                        child: SizedBox(
-                          width: double.infinity,
-                          child: NoteImageAttachment(
-                            blobId: note.imageBlobId!,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
-                            cacheWidth: imagePreviewCacheWidth,
-                          ),
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (hasDirectBanner)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 240.0),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: NoteImageAttachment(
+                          blobId: note.imageBlobId!,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          cacheWidth: imagePreviewCacheWidth,
                         ),
                       ),
-                    Padding(
-                      padding: const EdgeInsets.all(SensusSpacing.lg),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          for (var i = 0; i < sections.length; i++) ...[
-                            if (i > 0) const SizedBox(height: SensusSpacing.sm),
-                            sections[i],
-                          ],
-                        ],
-                      ),
                     ),
-                  ],
-                ),
+                  Padding(
+                    padding: const EdgeInsets.all(SensusSpacing.lg),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < sections.length; i++) ...[
+                          if (i > 0) const SizedBox(height: SensusSpacing.sm),
+                          sections[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

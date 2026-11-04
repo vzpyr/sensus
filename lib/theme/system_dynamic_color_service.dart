@@ -32,13 +32,11 @@ class SystemDynamicColorService {
     return null;
   }
 
-  // ignore: deprecated_member_use
   static ColorScheme createSchemeFromCorePalette(
-    // ignore: deprecated_member_use
-    CorePalette palettes,
+    dynamic palettes,
     Brightness brightness,
   ) {
-    final primaryHct = Hct.fromInt(palettes.primary.get(40));
+    final primaryHct = Hct.fromInt(palettes.primary.get(40) as int);
     final scheme = DynamicScheme(
       sourceColorHct: primaryHct,
       variant: Variant.tonalSpot,
@@ -87,6 +85,7 @@ class SystemDynamicColorService {
       inversePrimary: Color(scheme.inversePrimary),
       surfaceDim: Color(scheme.surfaceDim),
       surfaceBright: Color(scheme.surfaceBright),
+      surfaceTint: Color(scheme.primary),
       primaryFixed: Color(scheme.primaryFixed),
       primaryFixedDim: Color(scheme.primaryFixedDim),
       onPrimaryFixed: Color(scheme.onPrimaryFixed),

@@ -11,7 +11,6 @@ enum NoteSortOption {
 
   const NoteSortOption({required this.label});
 
-  /// Natural default direction for this option.
   SortDirection get defaultDirection => this == NoteSortOption.alphabetical
       ? SortDirection.ascending
       : SortDirection.descending;

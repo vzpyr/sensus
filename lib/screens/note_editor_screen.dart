@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:flutter/services.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:uuid/uuid.dart';
 
+import '../controllers/note_search_controller.dart';
 import '../controllers/rich_markdown_editing_controller.dart';
 import '../models/format_state.dart';
 import '../models/note.dart';
@@ -25,6 +27,7 @@ import '../utils/attachment_builder.dart';
 import '../utils/clipboard_paste_platform.dart';
 import '../utils/image_utils.dart';
 import '../utils/note_exporter.dart';
+import '../utils/search_highlight_helper.dart';
 import '../widgets/editor_content_width.dart';
 import '../widgets/editor_format_bar.dart';
 import '../widgets/note_add_bottom_sheet.dart';
@@ -61,7 +64,11 @@ class NoteEditorScreen extends StatefulWidget {
 }
 
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
-  late final TextEditingController _titleController;
+  late final SearchHighlightEditingController _titleController;
+  late final NoteSearchController _searchController;
+  late final ScrollController _scrollController;
+  final GlobalKey _titleKey = GlobalKey();
+  final Map<String, GlobalKey> _blockKeys = {};
   final Map<String, RichMarkdownEditingController> _textControllers = {};
   final Map<String, FocusNode> _textFocusNodes = {};
   RichMarkdownEditingController? _fallbackController;
@@ -116,9 +123,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     _activeBlockId = _blocks.first.id;
 
-    _titleController = TextEditingController(
+    _titleController = SearchHighlightEditingController(
       text: widget.initialNote?.title ?? '',
     );
+    _scrollController = ScrollController();
+    _searchController = NoteSearchController();
+    _searchController.addListener(_onSearchStateChanged);
+    _searchController.onActiveMatchChanged = _scrollToActiveMatch;
 
     if (widget.repository is ChangeNotifier) {
       (widget.repository as ChangeNotifier).addListener(_onRepositoryUpdated);
@@ -150,6 +161,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     var controller = _textControllers[block.id];
     if (controller == null) {
       controller = RichMarkdownEditingController(markdown: block.text);
+      if (_searchController.searchQuery.trim().isNotEmpty) {
+        controller.syncSearch(
+          query: _searchController.searchQuery,
+          activeRange: _searchController.activeMatchFor(block.id),
+        );
+      }
       _textControllers[block.id] = controller;
     }
     return controller;
@@ -419,6 +436,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _linkPreviewTimers.clear();
     removeClipboardPasteListener(_nativePasteHandler);
     _commitNote();
+    _scrollController.dispose();
+    _searchController.removeListener(_onSearchStateChanged);
+    _searchController.dispose();
     _titleController.dispose();
     _fallbackController?.dispose();
     _fallbackFocusNode?.dispose();
@@ -493,9 +513,91 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  GlobalKey _getBlockKey(String blockId) {
+    return _blockKeys.putIfAbsent(blockId, () => GlobalKey());
+  }
+
+  void _onSearchStateChanged() {
+    if (!mounted) return;
+    _syncSearchToControllers();
+    setState(() {});
+  }
+
+  void _handleSearchQueryChanged(String query) {
+    _searchController.setSearchQuery(
+      query,
+      title: _titleController.text,
+      blocks: _blocks,
+    );
+  }
+
+  void _syncSearchToControllers() {
+    _titleController.updateSearchHighlight(
+      query: _searchController.searchQuery,
+      activeRange: _searchController.activeMatchFor('title'),
+      isTargetActive: _searchController.isTargetActive('title'),
+    );
+    for (final block in _blocks) {
+      if (block.type == NoteBlockType.text) {
+        final ctrl = _textControllers[block.id];
+        if (ctrl != null) {
+          ctrl.syncSearch(
+            query: _searchController.searchQuery,
+            activeRange: _searchController.activeMatchFor(block.id),
+          );
+        }
+      }
+    }
+  }
+
+  void _scrollToActiveMatch(NoteSearchMatch match) {
+    if (!mounted) return;
+
+    if (match.targetType == NoteSearchTargetType.title) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          0.0,
+          duration: Durations.medium2,
+          curve: Easing.standard,
+        );
+      }
+      return;
+    }
+
+    final targetContext = _blockKeys[match.blockId]?.currentContext;
+    if (targetContext != null) {
+      Scrollable.ensureVisible(
+        targetContext,
+        alignment: 0.25,
+        duration: Durations.medium2,
+        curve: Easing.standard,
+      );
+    } else if (_scrollController.hasClients) {
+      final blockIndex = _blocks.indexWhere((b) => b.id == match.blockId);
+      if (blockIndex >= 0 && _blocks.isNotEmpty) {
+        final maxScroll = _scrollController.position.maxScrollExtent;
+        final targetOffset = ((blockIndex + 0.5) / _blocks.length * maxScroll)
+            .clamp(0.0, maxScroll);
+        _scrollController.animateTo(
+          targetOffset,
+          duration: Durations.medium2,
+          curve: Easing.standard,
+        );
+      }
+    }
+  }
+
   void _scheduleAutoSave() {
     if (_isFinished) return;
     _isDirty = true;
+    if (_searchController.searchQuery.trim().isNotEmpty) {
+      _syncTextControllersToBlocks();
+      _searchController.updateDocument(
+        title: _titleController.text,
+        blocks: _blocks,
+      );
+      _syncSearchToControllers();
+    }
     _autoSaveTimer?.cancel();
     _autoSaveTimer = Timer(const Duration(milliseconds: 500), () {
       if (mounted && !_isFinished) {
@@ -1239,7 +1341,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final isText = block.type == NoteBlockType.text;
     return NoteBlockTile(
       block: block,
-      tileKey: ValueKey(block.id),
+      tileKey: _getBlockKey(block.id),
       index: index,
       blockCount: _blocks.length,
       viewportHeight: viewportHeight,
@@ -1253,6 +1355,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ? _contentInsertionConfiguration(block)
           : null,
       backgroundColor: resolvedColor,
+      searchController: _searchController,
       onBlockChanged: (updated) {
         final prev = _blocks[index];
         if (LinkPreviewService.previewsEnabled.value &&
@@ -1325,7 +1428,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
             IconButton(
               icon: const Icon(Icons.label_outline_rounded),
-              tooltip: 'Labels',
+              tooltip: 'Edit labels',
               onPressed: _showLabelsModal,
             ),
             IconButton(
@@ -1351,6 +1454,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       builder: (context, constraints) {
                         final viewportHeight = constraints.maxHeight;
                         return ReorderableListView.builder(
+                          scrollController: _scrollController,
+                          scrollCacheExtent: const ScrollCacheExtent.pixels(
+                            2000.0,
+                          ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: SensusSpacing.xl,
                             vertical: SensusSpacing.sm,
@@ -1378,6 +1485,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   ),
                                 ),
                               TextField(
+                                key: _titleKey,
                                 controller: _titleController,
                                 onChanged: (_) => _scheduleAutoSave(),
                                 maxLines: 1,
@@ -1441,7 +1549,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           proxyDecorator: (child, index, animation) {
                             return Material(
                               color: resolvedColor ?? theme.colorScheme.surface,
-                              elevation: 4,
                               child: child,
                             );
                           },
@@ -1483,16 +1590,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 right: SensusSpacing.lg,
                 bottom: SensusSpacing.lg,
                 child: Align(
-                  alignment: Alignment.bottomRight,
+                  alignment: _barMode == EditorBarMode.search
+                      ? Alignment.bottomCenter
+                      : Alignment.bottomRight,
                   child: EditorFormatBar(
                     controller: _activeTextController,
                     contentFocusNode: _activeTextFocusNode,
                     mode: _barMode,
+                    searchController: _searchController,
+                    onSearchQueryChanged: _handleSearchQueryChanged,
                     backgroundColor: resolvedColor,
                     onModeChanged: (mode) {
                       setState(() {
                         _barMode = mode;
                       });
+                      if (mode != EditorBarMode.search) {
+                        _searchController.clearSearch();
+                        _syncSearchToControllers();
+                      }
                     },
                     onBackgroundPressed: _showBackgroundModal,
                     onAddPressed: _openAddModal,

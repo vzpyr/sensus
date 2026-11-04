@@ -382,18 +382,31 @@ class _FullScreenVideoPlayerScreenState
                     },
                     child: IgnorePointer(
                       ignoring: !_controlsVisible,
-                      child: AppBar(
-                        backgroundColor: Colors.transparent,
-                        leading: IconButton(
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          tooltip: 'Back',
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        title: Text(
-                          widget.attachment.name.isNotEmpty
-                              ? widget.attachment.name
-                              : 'Video',
-                          style: theme.textTheme.titleMedium,
+                      child: SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SensusSpacing.sm,
+                            vertical: SensusSpacing.xs,
+                          ),
+                          child: Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.arrow_back_rounded),
+                                tooltip: 'Back',
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                              const SizedBox(width: SensusSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  widget.attachment.name.isNotEmpty
+                                      ? widget.attachment.name
+                                      : 'Video',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

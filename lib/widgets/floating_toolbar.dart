@@ -3,10 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/sensus_tokens.dart';
 import 'floating_pill.dart';
 
-/// Unified shell for all floating pill toolbars.
-///
-/// Guarantees identical decoration and show/hide animation across every
-/// floating toolbar so they never drift apart.
 class FloatingToolbar extends StatelessWidget {
   final bool isVisible;
   final Widget child;

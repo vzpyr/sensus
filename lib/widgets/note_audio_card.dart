@@ -9,6 +9,7 @@ import '../models/note_attachment.dart';
 import '../services/blob_cache_service.dart';
 import '../utils/media_utils.dart';
 import '../theme/sensus_tokens.dart';
+import '../utils/search_highlight_helper.dart';
 
 class NoteAudioCard extends StatefulWidget {
   static Future<String> Function(Uint8List bytes, {String? mimeType})?
@@ -21,6 +22,9 @@ class NoteAudioCard extends StatefulWidget {
   final bool showDeleteAction;
   final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
+  final String? searchQuery;
+  final TextRange? activeMatchRange;
+  final bool isTargetActive;
 
   const NoteAudioCard({
     super.key,
@@ -30,6 +34,9 @@ class NoteAudioCard extends StatefulWidget {
     this.showDeleteAction = true,
     this.storeBlob,
     this.loadBlobBytes,
+    this.searchQuery,
+    this.activeMatchRange,
+    this.isTargetActive = false,
   });
 
   @override
@@ -41,7 +48,7 @@ typedef NoteAudioRecorderCard = NoteAudioCard;
 class _NoteAudioCardState extends State<NoteAudioCard> {
   late final AudioRecorder _recorder;
   late final AudioPlayer _player;
-  late final TextEditingController _nameController;
+  late final SearchHighlightEditingController _nameController;
   late final FocusNode _nameFocusNode;
 
   bool _isRecording = false;
@@ -62,7 +69,9 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     super.initState();
     _recorder = AudioRecorder();
     _player = AudioPlayer();
-    _nameController = TextEditingController(text: widget.attachment.name);
+    _nameController = SearchHighlightEditingController(
+      text: widget.attachment.name,
+    );
     _nameFocusNode = FocusNode();
     _nameFocusNode.addListener(() {
       if (!_nameFocusNode.hasFocus) {
@@ -275,11 +284,11 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     if (storer != null) {
       try {
         blobId = await storer(totalBytes, mimeType: 'audio/aac');
-      } catch (e) {
+      } catch (error) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Could not save audio: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save audio: $error')),
+          );
         }
         return;
       }
@@ -348,6 +357,11 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    _nameController.updateSearchHighlight(
+      query: widget.searchQuery ?? '',
+      activeRange: widget.activeMatchRange,
+      isTargetActive: widget.isTargetActive,
+    );
 
     if (_isRecording) {
       return Padding(

@@ -10,6 +10,7 @@ import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
 import 'note_video_card.dart';
 import '../theme/sensus_tokens.dart';
+import '../utils/search_highlight_helper.dart';
 
 class NoteAttachmentCard extends StatelessWidget {
   final NoteAttachment attachment;
@@ -19,6 +20,9 @@ class NoteAttachmentCard extends StatelessWidget {
   final Color? backgroundColor;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
   final Future<String> Function(Uint8List bytes, {String? mimeType})? storeBlob;
+  final String? searchQuery;
+  final TextRange? activeMatchRange;
+  final bool isTargetActive;
 
   const NoteAttachmentCard({
     super.key,
@@ -29,6 +33,9 @@ class NoteAttachmentCard extends StatelessWidget {
     this.backgroundColor,
     this.loadBlobBytes,
     this.storeBlob,
+    this.searchQuery,
+    this.activeMatchRange,
+    this.isTargetActive = false,
   });
 
   Future<void> _shareFile(BuildContext context) async {
@@ -81,6 +88,9 @@ class NoteAttachmentCard extends StatelessWidget {
         onDeleted: onDeleted,
         showDeleteAction: showDeleteAction,
         loadBlobBytes: loadBlobBytes,
+        searchQuery: searchQuery,
+        activeMatchRange: activeMatchRange,
+        isTargetActive: isTargetActive,
       );
     }
 
@@ -117,7 +127,7 @@ class NoteAttachmentCard extends StatelessWidget {
                       right: SensusSpacing.sm,
                       child: IconButton.filledTonal(
                         icon: const Icon(Icons.delete_outline_rounded),
-                        tooltip: 'Remove',
+                        tooltip: 'Delete image',
                         onPressed: onDeleted,
                       ),
                     ),
@@ -137,8 +147,11 @@ class NoteAttachmentCard extends StatelessWidget {
                             constraints: BoxConstraints(
                               maxWidth: maxLabelWidth,
                             ),
-                            child: Text(
-                              attachment.name,
+                            child: SearchHighlightedText(
+                              text: attachment.name,
+                              searchQuery: searchQuery ?? '',
+                              activeRange: activeMatchRange,
+                              isTargetActive: isTargetActive,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelSmall?.copyWith(
@@ -168,8 +181,13 @@ class NoteAttachmentCard extends StatelessWidget {
             backgroundColor: theme.colorScheme.primaryContainer,
             child: Icon(fileIcon, color: theme.colorScheme.onPrimaryContainer),
           ),
-          title: Text(
-            attachment.name.isNotEmpty ? attachment.name : 'Attached file',
+          title: SearchHighlightedText(
+            text: attachment.name.isNotEmpty
+                ? attachment.name
+                : 'Attached file',
+            searchQuery: searchQuery ?? '',
+            activeRange: activeMatchRange,
+            isTargetActive: isTargetActive,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -187,7 +205,7 @@ class NoteAttachmentCard extends StatelessWidget {
               if (showDeleteAction)
                 IconButton(
                   icon: const Icon(Icons.delete_outline_rounded),
-                  tooltip: 'Remove',
+                  tooltip: 'Delete file',
                   onPressed: onDeleted,
                 ),
             ],

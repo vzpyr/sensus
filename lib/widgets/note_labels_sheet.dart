@@ -79,12 +79,7 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Labels',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text('Labels', style: theme.textTheme.titleMedium),
             const SizedBox(height: SensusSpacing.lg),
             Row(
               children: [
@@ -92,7 +87,7 @@ class _NoteLabelsSheetState extends State<NoteLabelsSheet> {
                   child: TextField(
                     controller: _textController,
                     textInputAction: TextInputAction.done,
-                    decoration: const InputDecoration(hintText: 'Enter label'),
+                    decoration: const InputDecoration(hintText: 'Add label'),
                     onSubmitted: (_) => _add(),
                   ),
                 ),

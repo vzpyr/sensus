@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../theme/sensus_tokens.dart';
 
 enum NoteAddOption {
+  audio(label: 'Audio', icon: Icons.mic_none_outlined),
   checklist(label: 'Checklist', icon: Icons.check_box_outlined),
   drawing(label: 'Drawing', icon: Icons.brush_outlined),
   media(label: 'Media', icon: Icons.perm_media_outlined),
-  audio(label: 'Recording', icon: Icons.mic_none_outlined),
   table(label: 'Table', icon: Icons.table_chart_outlined);
 
   final String label;

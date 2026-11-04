@@ -4,17 +4,26 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/link_preview.dart';
 import '../services/link_preview_service.dart';
 import '../theme/sensus_tokens.dart';
+import '../utils/search_highlight_helper.dart';
 
 class LinkPreviewCard extends StatelessWidget {
   final LinkPreview preview;
   final VoidCallback? onDismiss;
   final VoidCallback? onTap;
+  final String? searchQuery;
+  final TextRange? activeTitleMatch;
+  final TextRange? activeUrlMatch;
+  final TextRange? activeDescMatch;
 
   const LinkPreviewCard({
     super.key,
     required this.preview,
     this.onDismiss,
     this.onTap,
+    this.searchQuery,
+    this.activeTitleMatch,
+    this.activeUrlMatch,
+    this.activeDescMatch,
   });
 
   Future<void> _handleTap() async {
@@ -68,15 +77,15 @@ class LinkPreviewCard extends StatelessWidget {
                           children: [
                             ClipOval(
                               child: SizedBox(
-                                width: 16,
-                                height: 16,
+                                width: SensusSpacing.lg,
+                                height: SensusSpacing.lg,
                                 child:
                                     preview.faviconUrl != null &&
                                         preview.faviconUrl!.isNotEmpty
                                     ? Image.network(
                                         preview.faviconUrl!,
-                                        width: 16,
-                                        height: 16,
+                                        width: SensusSpacing.lg,
+                                        height: SensusSpacing.lg,
                                         fit: BoxFit.cover,
                                         errorBuilder: (_, __, ___) => FittedBox(
                                           child: Icon(
@@ -95,8 +104,10 @@ class LinkPreviewCard extends StatelessWidget {
                             ),
                             const SizedBox(width: SensusSpacing.xs),
                             Expanded(
-                              child: Text(
-                                host,
+                              child: SearchHighlightedText(
+                                text: host,
+                                searchQuery: searchQuery ?? '',
+                                activeRange: activeUrlMatch,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: theme.colorScheme.primary,
                                 ),
@@ -107,8 +118,10 @@ class LinkPreviewCard extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: SensusSpacing.xs),
-                        Text(
-                          preview.title,
+                        SearchHighlightedText(
+                          text: preview.title,
+                          searchQuery: searchQuery ?? '',
+                          activeRange: activeTitleMatch,
                           style: theme.textTheme.titleSmall,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -116,8 +129,10 @@ class LinkPreviewCard extends StatelessWidget {
                         if (preview.description != null &&
                             preview.description!.isNotEmpty) ...[
                           const SizedBox(height: SensusSpacing.xs),
-                          Text(
-                            preview.description!,
+                          SearchHighlightedText(
+                            text: preview.description!,
+                            searchQuery: searchQuery ?? '',
+                            activeRange: activeDescMatch,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),

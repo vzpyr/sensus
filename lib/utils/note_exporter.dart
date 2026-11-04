@@ -125,7 +125,7 @@ class NoteExporter {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
 
-    final bgPaint = Paint()..color = Colors.white;
+    final bgPaint = Paint()..color = const Color(0xFFFFFFFF);
     canvas.drawRect(Rect.fromLTWH(0, 0, width, height), bgPaint);
 
     canvas.translate(24.0 - minX, 24.0 - minY);
@@ -310,7 +310,6 @@ class NoteExporter {
       }
     }
 
-    // 2. Compose Markdown
     final buffer = StringBuffer();
     final trimmedTitle = title.trim();
     if (trimmedTitle.isNotEmpty) {
@@ -414,7 +413,6 @@ class NoteExporter {
       ...drawingEntries.values,
     ];
 
-    // 3. Package output
     if (allFileEntries.isEmpty) {
       final fileName = '$baseSlug.md';
       final mdBytes = Uint8List.fromList(utf8.encode(markdown));

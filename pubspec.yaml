@@ -17,30 +17,30 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  dynamic_color: ^2.1.0
-  flutter_staggered_grid_view: ^0.7.0
-  material_color_utilities: ^0.13.0
-  uuid: ^4.6.0
+  archive: ^4.6.0
+  audioplayers: ^6.8.1
   cryptography: ^2.9.0
-  path_provider: ^2.1.5
   drift: ^2.35.3
   drift_flutter: ^0.3.1
-  package_info_plus: ^10.2.2
-  share_plus: ^13.3.1
-  image_picker: ^1.2.4
-  file_picker: ^13.3.2
-  record: ^7.1.2
-  audioplayers: ^6.8.1
-  pasteboard: ^0.6.0
-  uri_content: ^4.0.1
-  archive: ^4.6.0
-  http: ^1.6.0
-  local_auth: ^3.0.2
-  flutter_secure_storage: ^11.2.0
-  url_launcher: ^6.3.3
-  image: ^4.12.0
-  video_player: ^2.14.1
+  dynamic_color: ^2.1.0
   fc_native_video_thumbnail: ^4.0.0
+  file_picker: ^13.3.2
+  flutter_secure_storage: ^11.2.0
+  flutter_staggered_grid_view: ^0.7.0
+  http: ^1.6.0
+  image: ^4.12.0
+  image_picker: ^1.2.4
+  local_auth: ^3.0.2
+  material_color_utilities: ^0.13.0
+  package_info_plus: ^10.2.2
+  pasteboard: ^0.6.0
+  path_provider: ^2.1.5
+  record: ^7.1.2
+  share_plus: ^13.3.1
+  uri_content: ^4.0.1
+  url_launcher: ^6.3.3
+  uuid: ^4.6.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
