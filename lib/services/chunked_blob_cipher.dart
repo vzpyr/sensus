@@ -29,7 +29,10 @@ class ChunkedBlobHeader {
     bytes[6] = 0;
     bytes[7] = 0;
     data.setUint32(8, chunkSize, Endian.big);
-    data.setUint64(12, plaintextLength, Endian.big);
+    final high = (plaintextLength >> 32) & 0xFFFFFFFF;
+    final low = plaintextLength & 0xFFFFFFFF;
+    data.setUint32(12, high, Endian.big);
+    data.setUint32(16, low, Endian.big);
     bytes.setRange(20, 32, baseNonce);
 
     return bytes;
@@ -54,7 +57,9 @@ class ChunkedBlobHeader {
 
     final data = ByteData.sublistView(bytes);
     final chunkSize = data.getUint32(8, Endian.big);
-    final plaintextLength = data.getUint64(12, Endian.big);
+    final high = data.getUint32(12, Endian.big);
+    final low = data.getUint32(16, Endian.big);
+    final plaintextLength = (high << 32) | low;
     final baseNonce = Uint8List.fromList(bytes.sublist(20, 32));
 
     return ChunkedBlobHeader(
