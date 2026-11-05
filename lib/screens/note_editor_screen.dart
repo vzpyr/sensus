@@ -159,7 +159,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         }
       });
     }
-    _history = NoteEditorHistory(repository: widget.repository);
+    _history = NoteEditorHistory(
+      repository: widget.repository,
+      onCapture: _pushHistorySnapshot,
+    );
     _pushHistorySnapshot();
   }
 
@@ -660,6 +663,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
 
     _syncSearchToControllers();
+    _isDirty = true;
     setState(() {});
   }
 
@@ -1690,39 +1694,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 left: SensusSpacing.lg,
                 right: SensusSpacing.lg,
                 bottom: SensusSpacing.lg,
-                child: Align(
-                  alignment: _barMode == EditorBarMode.search
-                      ? Alignment.bottomCenter
-                      : Alignment.bottomRight,
-                  child: EditorFormatBar(
-                    controller: _activeTextController,
-                    contentFocusNode: _activeTextFocusNode,
-                    mode: _barMode,
-                    searchController: _searchController,
-                    onSearchQueryChanged: _handleSearchQueryChanged,
-                    backgroundColor: resolvedColor,
-                    onModeChanged: (mode) {
-                      setState(() {
-                        _barMode = mode;
-                      });
-                      if (mode != EditorBarMode.search) {
-                        _searchController.clearSearch();
-                        _syncSearchToControllers();
-                      }
-                    },
-                    onBackgroundPressed: _showBackgroundModal,
-                    onAddPressed: _openAddModal,
-                  ),
-                ),
-              ),
-              Positioned(
-                left: SensusSpacing.lg,
-                bottom: SensusSpacing.lg,
-                child: EditorUndoRedoBar(
-                  history: _history,
-                  contentFocusNode: _activeTextFocusNode,
-                  onUndo: _undo,
-                  onRedo: _redo,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    EditorUndoRedoBar(
+                      history: _history,
+                      contentFocusNode: _activeTextFocusNode,
+                      onUndo: _undo,
+                      onRedo: _redo,
+                    ),
+                    const SizedBox(height: SensusSpacing.sm),
+                    EditorFormatBar(
+                      controller: _activeTextController,
+                      contentFocusNode: _activeTextFocusNode,
+                      mode: _barMode,
+                      searchController: _searchController,
+                      onSearchQueryChanged: _handleSearchQueryChanged,
+                      backgroundColor: resolvedColor,
+                      onModeChanged: (mode) {
+                        setState(() {
+                          _barMode = mode;
+                        });
+                        if (mode != EditorBarMode.search) {
+                          _searchController.clearSearch();
+                          _syncSearchToControllers();
+                        }
+                      },
+                      onBackgroundPressed: _showBackgroundModal,
+                      onAddPressed: _openAddModal,
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -100,6 +100,10 @@ class DualOriginPageRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    if (animation.isCompleted && secondaryAnimation.isDismissed) {
+      return child;
+    }
+
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {

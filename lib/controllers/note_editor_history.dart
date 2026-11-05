@@ -10,11 +10,15 @@ import '../repositories/notes_repository.dart';
 typedef StateCapture = void Function();
 
 class NoteEditorHistory extends ChangeNotifier {
-  NoteEditorHistory({required this.repository, int maxSize = 100})
-      : _maxSize = maxSize;
+  NoteEditorHistory({
+    required this.repository,
+    int maxSize = 100,
+    this.onCapture,
+  }) : _maxSize = maxSize;
 
   final NotesRepository repository;
   final int _maxSize;
+  final void Function()? onCapture;
 
   final List<NoteEditorSnapshot> _undoStack = [];
   final List<NoteEditorSnapshot> _redoStack = [];
@@ -55,7 +59,7 @@ class NoteEditorHistory extends ChangeNotifier {
   }
 
   void _pushSnapshot() {
-    // This will be called by the screen with current state
+    onCapture?.call();
   }
 
   void pushSnapshot(NoteEditorSnapshot snapshot) {

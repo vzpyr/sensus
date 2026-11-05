@@ -292,7 +292,10 @@ class _EditorFormatBarState extends State<EditorFormatBar> {
   Widget _buildSearchBar(ThemeData theme) {
     final searchCtrl = widget.searchController;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final barWidth = (screenWidth - SensusSpacing.lg * 2).clamp(0.0, 600.0);
+    final barWidth = (screenWidth - SensusSpacing.lg * 2).clamp(
+      0.0,
+      SensusBreakpoints.compactMaxWidth,
+    );
     return SizedBox(
       key: const ValueKey('search_bar'),
       width: barWidth,
