@@ -435,6 +435,35 @@ class EncryptedNotesRepository extends ChangeNotifier
     await database.deleteLocalBlob(blobId);
   }
 
+  @override
+  Future<List<String>> listAllBlobIds() async {
+    return blobStorage.getAllBlobIds();
+  }
+
+  @override
+  Future<void> cleanupOrphanBlobs() async {
+    final allReferenced = <String>{};
+    for (final note in getAllNotes()) {
+      if (note.imageBlobId != null && note.imageBlobId!.isNotEmpty) {
+        allReferenced.add(note.imageBlobId!);
+      }
+      for (final block in note.blocks) {
+        if (block.type == NoteBlockType.attachment && block.attachment != null) {
+          if (block.attachment!.blobId.isNotEmpty) {
+            allReferenced.add(block.attachment!.blobId);
+          }
+        }
+      }
+    }
+
+    final allBlobs = await listAllBlobIds();
+    for (final blobId in allBlobs) {
+      if (!allReferenced.contains(blobId)) {
+        await deleteBlob(blobId);
+      }
+    }
+  }
+
   Future<void> clearAll() async {
     _notes.clear();
     _savedBlockSnapshots.clear();

@@ -19,4 +19,6 @@ abstract class NotesRepository implements Listenable {
   });
   Future<Uint8List> readBlobBytes(String blobId);
   Future<void> deleteBlob(String blobId);
+  Future<List<String>> listAllBlobIds();
+  Future<void> cleanupOrphanBlobs();
 }

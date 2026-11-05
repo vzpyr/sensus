@@ -162,6 +162,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
+      unawaited(repository.cleanupOrphanBlobs());
 
       _passphraseController.clear();
 
@@ -243,6 +244,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
+      unawaited(repository.cleanupOrphanBlobs());
 
       _passphraseController.clear();
       _confirmController.clear();
@@ -327,6 +329,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
+      unawaited(repository.cleanupOrphanBlobs());
 
       _passphraseController.clear();
 

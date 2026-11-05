@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/format_state.dart';
+import '../models/note_editor_snapshot.dart';
 import '../utils/rich_markdown_codec.dart';
 
 bool isWhitespaceChar(int codeUnit) =>
@@ -21,6 +22,10 @@ class RichMarkdownEditingController extends TextEditingController {
   final List<TextRange> _searchMatches = [];
   int _currentMatchIndex = -1;
 
+  final List<TextEditingValue> _undoStack = [];
+  final List<TextEditingValue> _redoStack = [];
+  static const int _maxHistorySize = 100;
+
   RichMarkdownEditingController({String? markdown}) {
     if (markdown != null && markdown.isNotEmpty) {
       final doc = RichMarkdownCodec.decode(markdown);
@@ -35,6 +40,7 @@ class RichMarkdownEditingController extends TextEditingController {
     _syncLineHeadings();
     _updateFormatState();
     addListener(_updateFormatState);
+    _pushHistory(value);
   }
 
   NoteFormatState get formatState => _formatState;
@@ -299,6 +305,10 @@ class RichMarkdownEditingController extends TextEditingController {
       }
     }
 
+    if (!_isSettingInternal && processedValue.text != text) {
+      _pushHistory(value);
+      _redoStack.clear();
+    }
     super.value = processedValue;
   }
 
@@ -306,6 +316,13 @@ class RichMarkdownEditingController extends TextEditingController {
     if (text.isEmpty || offset <= 0) return 0;
     final clamped = offset.clamp(0, text.length);
     return text.substring(0, clamped).split('\n').length - 1;
+  }
+
+  void _pushHistory(TextEditingValue state) {
+    if (_undoStack.length >= _maxHistorySize) {
+      _undoStack.removeAt(0);
+    }
+    _undoStack.add(state);
   }
 
   void _updateFormatState() {
@@ -513,6 +530,66 @@ class RichMarkdownEditingController extends TextEditingController {
     }
     _updateFormatState();
     value = value.copyWith(selection: selection);
+  }
+
+  bool get canUndo => _undoStack.length > 1;
+
+  bool get canRedo => _redoStack.isNotEmpty;
+
+  void undo() {
+    if (!canUndo) return;
+    _redoStack.add(_undoStack.removeLast());
+    final previous = _undoStack.last;
+    _isSettingInternal = true;
+    super.value = previous;
+    _isSettingInternal = false;
+  }
+
+  void redo() {
+    if (!canRedo) return;
+    final next = _redoStack.removeLast();
+    _undoStack.add(next);
+    _isSettingInternal = true;
+    super.value = next;
+    _isSettingInternal = false;
+  }
+
+  TextControllerSnapshot takeSnapshot() {
+    return TextControllerSnapshot(
+      blockId: '',
+      text: text,
+      selection: selection,
+      charFormats: List<Set<InlineFormat>>.from(_charFormats.map((s) => Set<InlineFormat>.from(s))),
+      lineHeadings: List<HeadingLevel>.from(_lineHeadings),
+      activeTypingFormats: Set<InlineFormat>.from(_activeTypingFormats),
+      hasExplicitTypingFormat: _hasExplicitTypingFormat,
+      searchQuery: _searchQuery,
+      searchMatches: List<TextRange>.from(_searchMatches),
+      currentMatchIndex: _currentMatchIndex,
+    );
+  }
+
+  void restoreSnapshot(TextControllerSnapshot snapshot) {
+    _isSettingInternal = true;
+    _charFormats.clear();
+    _charFormats.addAll(snapshot.charFormats);
+    _lineHeadings.clear();
+    _lineHeadings.addAll(snapshot.lineHeadings);
+    _activeTypingFormats.clear();
+    _activeTypingFormats.addAll(snapshot.activeTypingFormats);
+    _hasExplicitTypingFormat = snapshot.hasExplicitTypingFormat;
+    _searchQuery = snapshot.searchQuery;
+    _searchMatches.clear();
+    _searchMatches.addAll(snapshot.searchMatches);
+    _currentMatchIndex = snapshot.currentMatchIndex;
+    super.value = TextEditingValue(
+      text: snapshot.text,
+      selection: snapshot.selection,
+      composing: TextRange.empty,
+    );
+    _isSettingInternal = false;
+    _updateFormatState();
+    notifyListeners();
   }
 
   @override

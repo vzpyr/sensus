@@ -9,10 +9,12 @@ import 'package:flutter/services.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:uuid/uuid.dart';
 
+import '../controllers/note_editor_history.dart';
 import '../controllers/note_search_controller.dart';
 import '../controllers/rich_markdown_editing_controller.dart';
 import '../models/format_state.dart';
 import '../models/note.dart';
+import '../models/note_editor_snapshot.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_checklist_item.dart';
@@ -30,6 +32,7 @@ import '../utils/note_exporter.dart';
 import '../utils/search_highlight_helper.dart';
 import '../widgets/editor_content_width.dart';
 import '../widgets/editor_format_bar.dart';
+import '../widgets/editor_undo_redo_bar.dart';
 import '../widgets/note_add_bottom_sheet.dart';
 import '../widgets/note_background_bottom_sheet.dart';
 import '../widgets/note_block_tile.dart';
@@ -93,6 +96,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool _isImportingMedia = false;
   bool _isDisposed = false;
   EditorBarMode _barMode = EditorBarMode.collapsed;
+  late final NoteEditorHistory _history;
 
   @override
   void initState() {
@@ -155,6 +159,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         }
       });
     }
+    _history = NoteEditorHistory(repository: widget.repository);
+    _pushHistorySnapshot();
   }
 
   RichMarkdownEditingController _getTextController(NoteBlock block) {
@@ -448,6 +454,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     for (final node in _textFocusNodes.values) {
       node.dispose();
     }
+    _history.dispose();
     super.dispose();
   }
 
@@ -604,6 +611,70 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         unawaited(_flushCurrentState());
       }
     });
+  }
+
+  Map<String, TextEditingValue> _collectTextSelections() {
+    final selections = <String, TextEditingValue>{};
+    for (final block in _blocks) {
+      if (block.type == NoteBlockType.text) {
+        final ctrl = _textControllers[block.id];
+        if (ctrl != null) {
+          selections[block.id] = ctrl.value;
+        }
+      }
+    }
+    return selections;
+  }
+
+  void _pushHistorySnapshot() {
+    if (_isFinished || _history.isRestoring) return;
+    final snapshot = NoteEditorSnapshot.fromCurrentState(
+      title: _titleController.text,
+      blocks: _blocks,
+      activeBlockId: _activeBlockId,
+      folder: _folder,
+      isPinned: _isPinned,
+      labels: _labels,
+      colorValue: _colorValue,
+      imageBlobId: _imageBlobId,
+      textSelections: _collectTextSelections(),
+    );
+    _history.pushSnapshot(snapshot);
+  }
+
+  void _restoreFromSnapshot(NoteEditorSnapshot snapshot) {
+    _titleController.text = snapshot.title;
+    _blocks = List<NoteBlock>.from(snapshot.blocks.map((b) => b.copyWith()));
+    _activeBlockId = snapshot.activeBlockId;
+    _folder = snapshot.folder;
+    _isPinned = snapshot.isPinned;
+    _labels = List<String>.from(snapshot.labels);
+    _colorValue = snapshot.colorValue;
+    _imageBlobId = snapshot.imageBlobId;
+
+    for (final entry in snapshot.textSelections.entries) {
+      final ctrl = _textControllers[entry.key];
+      if (ctrl != null) {
+        ctrl.value = entry.value;
+      }
+    }
+
+    _syncSearchToControllers();
+    setState(() {});
+  }
+
+  void _undo() {
+    final snapshot = _history.undo();
+    if (snapshot != null) {
+      _restoreFromSnapshot(snapshot);
+    }
+  }
+
+  void _redo() {
+    final snapshot = _history.redo();
+    if (snapshot != null) {
+      _restoreFromSnapshot(snapshot);
+    }
   }
 
   void _onRepositoryUpdated() {
@@ -804,7 +875,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
 
     final isArchived = _folder == NoteFolder.archive;
-    _folder = isArchived ? NoteFolder.notes : NoteFolder.archive;
+    _history.capture(() {
+      _folder = isArchived ? NoteFolder.notes : NoteFolder.archive;
+    });
 
     if (!_hasContent) {
       if (existsInRepo) {
@@ -850,6 +923,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
 
     final isTrash = _folder == NoteFolder.trash;
+    if (!isTrash) {
+      _history.capture(() {
+        _folder = NoteFolder.trash;
+      });
+    }
+
     if (isTrash) {
       if (existsInRepo) {
         widget.repository.deleteNote(_noteId);
@@ -873,7 +952,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           blocks: List<NoteBlock>.from(_blocks),
           createdAt: _createdAt,
           updatedAt: _updatedAt,
-          folder: NoteFolder.trash,
+          folder: _folder,
           isPinned: _isPinned,
           labels: List<String>.from(_labels),
           colorValue: _colorValue,
@@ -894,18 +973,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _togglePin() {
-    setState(() {
-      _isPinned = !_isPinned;
+    _history.capture(() {
+      setState(() {
+        _isPinned = !_isPinned;
+      });
+
+      _saveCurrentNote();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(_isPinned ? 'Note pinned' : 'Note unpinned')),
+        );
+      }
     });
-
-    _saveCurrentNote();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_isPinned ? 'Note pinned' : 'Note unpinned')),
-      );
-    }
   }
 
   void _saveCurrentNote() {
@@ -992,10 +1073,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       labels: _labels,
       suggestions: suggestions,
       onChanged: (labels) {
-        setState(() {
-          _labels = labels;
+        _history.capture(() {
+          setState(() {
+            _labels = labels;
+          });
+          _saveCurrentNote();
         });
-        _saveCurrentNote();
       },
     );
   }
@@ -1008,62 +1091,64 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   void _insertBlock(NoteBlock newBlock, {String? anchorId}) {
-    _syncTextControllersToBlocks();
-    int targetIndex = _blocks.indexWhere(
-      (b) => b.id == (anchorId ?? _activeBlockId),
-    );
-    if (targetIndex < 0) {
-      targetIndex = _blocks.isEmpty ? 0 : _blocks.length - 1;
-    }
-
-    setState(() {
-      if (_blocks.isNotEmpty &&
-          targetIndex < _blocks.length &&
-          _blocks[targetIndex].type == NoteBlockType.text) {
-        final currentBlock = _blocks[targetIndex];
-        final ctrl = _textControllers[currentBlock.id];
-        final text = ctrl?.text ?? currentBlock.text;
-
-        if (text.trim().isEmpty) {
-          _textControllers.remove(currentBlock.id)?.dispose();
-          _textFocusNodes.remove(currentBlock.id)?.dispose();
-          _blocks[targetIndex] = newBlock;
-        } else {
-          final sel = ctrl?.selection;
-          final cursorPos = (sel != null && sel.isValid && sel.isCollapsed)
-              ? sel.baseOffset
-              : text.length;
-          final clamped = cursorPos.clamp(0, text.length);
-          final before = text.substring(0, clamped);
-          final after = text.substring(clamped);
-
-          if (before.isEmpty) {
-            _blocks[targetIndex] = currentBlock.copyWith(text: after);
-            ctrl?.text = after;
-            _blocks.insert(targetIndex, newBlock);
-          } else if (after.isEmpty) {
-            _blocks[targetIndex] = currentBlock.copyWith(text: before);
-            ctrl?.text = before;
-            _blocks.insert(targetIndex + 1, newBlock);
-          } else {
-            _blocks[targetIndex] = currentBlock.copyWith(text: before);
-            ctrl?.text = before;
-            final afterBlock = NoteBlock(
-              id: const Uuid().v4(),
-              type: NoteBlockType.text,
-              text: after,
-            );
-            _blocks.insert(targetIndex + 1, newBlock);
-            _blocks.insert(targetIndex + 2, afterBlock);
-          }
-        }
-      } else {
-        final insertAt = targetIndex >= 0 ? targetIndex + 1 : _blocks.length;
-        _blocks.insert(insertAt, newBlock);
+    _history.capture(() {
+      _syncTextControllersToBlocks();
+      int targetIndex = _blocks.indexWhere(
+        (b) => b.id == (anchorId ?? _activeBlockId),
+      );
+      if (targetIndex < 0) {
+        targetIndex = _blocks.isEmpty ? 0 : _blocks.length - 1;
       }
-      _activeBlockId = newBlock.id;
+
+      setState(() {
+        if (_blocks.isNotEmpty &&
+            targetIndex < _blocks.length &&
+            _blocks[targetIndex].type == NoteBlockType.text) {
+          final currentBlock = _blocks[targetIndex];
+          final ctrl = _textControllers[currentBlock.id];
+          final text = ctrl?.text ?? currentBlock.text;
+
+          if (text.trim().isEmpty) {
+            _textControllers.remove(currentBlock.id)?.dispose();
+            _textFocusNodes.remove(currentBlock.id)?.dispose();
+            _blocks[targetIndex] = newBlock;
+          } else {
+            final sel = ctrl?.selection;
+            final cursorPos = (sel != null && sel.isValid && sel.isCollapsed)
+                ? sel.baseOffset
+                : text.length;
+            final clamped = cursorPos.clamp(0, text.length);
+            final before = text.substring(0, clamped);
+            final after = text.substring(clamped);
+
+            if (before.isEmpty) {
+              _blocks[targetIndex] = currentBlock.copyWith(text: after);
+              ctrl?.text = after;
+              _blocks.insert(targetIndex, newBlock);
+            } else if (after.isEmpty) {
+              _blocks[targetIndex] = currentBlock.copyWith(text: before);
+              ctrl?.text = before;
+              _blocks.insert(targetIndex + 1, newBlock);
+            } else {
+              _blocks[targetIndex] = currentBlock.copyWith(text: before);
+              ctrl?.text = before;
+              final afterBlock = NoteBlock(
+                id: const Uuid().v4(),
+                type: NoteBlockType.text,
+                text: after,
+              );
+              _blocks.insert(targetIndex + 1, newBlock);
+              _blocks.insert(targetIndex + 2, afterBlock);
+            }
+          }
+        } else {
+          final insertAt = targetIndex >= 0 ? targetIndex + 1 : _blocks.length;
+          _blocks.insert(insertAt, newBlock);
+        }
+        _activeBlockId = newBlock.id;
+      });
+      _scheduleAutoSave();
     });
-    _scheduleAutoSave();
   }
 
   NoteBlock _newTextBlock() =>
@@ -1071,84 +1156,88 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   void _removeBlockAt(int index) {
     if (index < 0 || index >= _blocks.length) return;
-    setState(() {
-      final removed = _blocks.removeAt(index);
-      _textControllers.remove(removed.id)?.dispose();
-      _textFocusNodes.remove(removed.id)?.dispose();
+    _history.capture(() {
+      setState(() {
+        final removed = _blocks.removeAt(index);
+        _textControllers.remove(removed.id)?.dispose();
+        _textFocusNodes.remove(removed.id)?.dispose();
 
-      if (_blocks.isEmpty) {
-        final textBlock = _newTextBlock();
-        _blocks.add(textBlock);
-        _activeBlockId = textBlock.id;
-      } else {
-        for (int i = _blocks.length - 1; i > 0; i--) {
-          if (_blocks[i].type == NoteBlockType.text &&
-              _blocks[i - 1].type == NoteBlockType.text &&
-              (_blocks[i - 1].linkPreview == null ||
-                  _blocks[i - 1].linkPreview!.isDismissed)) {
-            final prev = _blocks[i - 1];
-            final curr = _blocks[i];
-            final mergedText = prev.text.isEmpty
-                ? curr.text
-                : (curr.text.isEmpty
-                      ? prev.text
-                      : '${prev.text}\n${curr.text}');
-            _blocks[i - 1] = prev.copyWith(text: mergedText);
-            final oldCurr = _blocks.removeAt(i);
-            _textControllers.remove(oldCurr.id)?.dispose();
-            _textFocusNodes.remove(oldCurr.id)?.dispose();
-            final prevCtrl = _textControllers[prev.id];
-            if (prevCtrl != null) {
-              prevCtrl.text = mergedText;
+        if (_blocks.isEmpty) {
+          final textBlock = _newTextBlock();
+          _blocks.add(textBlock);
+          _activeBlockId = textBlock.id;
+        } else {
+          for (int i = _blocks.length - 1; i > 0; i--) {
+            if (_blocks[i].type == NoteBlockType.text &&
+                _blocks[i - 1].type == NoteBlockType.text &&
+                (_blocks[i - 1].linkPreview == null ||
+                    _blocks[i - 1].linkPreview!.isDismissed)) {
+              final prev = _blocks[i - 1];
+              final curr = _blocks[i];
+              final mergedText = prev.text.isEmpty
+                  ? curr.text
+                  : (curr.text.isEmpty
+                        ? prev.text
+                        : '${prev.text}\n${curr.text}');
+              _blocks[i - 1] = prev.copyWith(text: mergedText);
+              final oldCurr = _blocks.removeAt(i);
+              _textControllers.remove(oldCurr.id)?.dispose();
+              _textFocusNodes.remove(oldCurr.id)?.dispose();
+              final prevCtrl = _textControllers[prev.id];
+              if (prevCtrl != null) {
+                prevCtrl.text = mergedText;
+              }
             }
           }
+          final targetIndex = (index - 1).clamp(0, _blocks.length - 1);
+          final targetBlock = _blocks[targetIndex];
+          _activeBlockId = targetBlock.id;
+          if (targetBlock.type == NoteBlockType.text) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                final targetCtrl = _getTextController(targetBlock);
+                targetCtrl.selection = TextSelection.collapsed(
+                  offset: targetCtrl.text.length,
+                );
+                _getTextFocusNode(targetBlock).requestFocus();
+              }
+            });
+          }
         }
-        final targetIndex = (index - 1).clamp(0, _blocks.length - 1);
-        final targetBlock = _blocks[targetIndex];
-        _activeBlockId = targetBlock.id;
-        if (targetBlock.type == NoteBlockType.text) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              final targetCtrl = _getTextController(targetBlock);
-              targetCtrl.selection = TextSelection.collapsed(
-                offset: targetCtrl.text.length,
-              );
-              _getTextFocusNode(targetBlock).requestFocus();
-            }
-          });
-        }
-      }
+      });
+      _scheduleAutoSave();
     });
-    _scheduleAutoSave();
   }
 
   void _mergeAdjacentTextBlocks() {
-    _syncTextControllersToBlocks();
-    bool changed = false;
-    for (int i = _blocks.length - 1; i > 0; i--) {
-      if (_blocks[i].type == NoteBlockType.text &&
-          _blocks[i - 1].type == NoteBlockType.text &&
-          (_blocks[i - 1].linkPreview == null ||
-              _blocks[i - 1].linkPreview!.isDismissed)) {
-        final prev = _blocks[i - 1];
-        final curr = _blocks[i];
-        final mergedText = prev.text.isEmpty
-            ? curr.text
-            : (curr.text.isEmpty ? prev.text : '${prev.text}\n${curr.text}');
-        _blocks[i - 1] = prev.copyWith(text: mergedText);
-        final removed = _blocks.removeAt(i);
-        _textControllers.remove(removed.id)?.dispose();
-        _textFocusNodes.remove(removed.id)?.dispose();
-        final prevCtrl = _textControllers[prev.id];
-        if (prevCtrl != null) {
-          prevCtrl.text = mergedText;
+    _history.capture(() {
+      _syncTextControllersToBlocks();
+      bool changed = false;
+      for (int i = _blocks.length - 1; i > 0; i--) {
+        if (_blocks[i].type == NoteBlockType.text &&
+            _blocks[i - 1].type == NoteBlockType.text &&
+            (_blocks[i - 1].linkPreview == null ||
+                _blocks[i - 1].linkPreview!.isDismissed)) {
+          final prev = _blocks[i - 1];
+          final curr = _blocks[i];
+          final mergedText = prev.text.isEmpty
+              ? curr.text
+              : (curr.text.isEmpty ? prev.text : '${prev.text}\n${curr.text}');
+          _blocks[i - 1] = prev.copyWith(text: mergedText);
+          final removed = _blocks.removeAt(i);
+          _textControllers.remove(removed.id)?.dispose();
+          _textFocusNodes.remove(removed.id)?.dispose();
+          final prevCtrl = _textControllers[prev.id];
+          if (prevCtrl != null) {
+            prevCtrl.text = mergedText;
+          }
+          changed = true;
         }
-        changed = true;
       }
-    }
-    if (changed) {
-      setState(() {});
-    }
+      if (changed) {
+        setState(() {});
+      }
+    });
   }
 
   void _handleAddOption(NoteAddOption option) {
@@ -1280,56 +1369,64 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       currentImageBlobId: _imageBlobId,
       storeBlob: widget.repository.storeBlob,
       onColorSelected: (color) {
-        setState(() {
-          _colorValue = color;
-          _isDirty = true;
+        _history.capture(() {
+          setState(() {
+            _colorValue = color;
+            _isDirty = true;
+          });
+          _scheduleAutoSave();
         });
-        _scheduleAutoSave();
       },
       onImageSelected: (blobId) {
-        setState(() {
-          _imageBlobId = blobId;
-          _isDirty = true;
+        _history.capture(() {
+          setState(() {
+            _imageBlobId = blobId;
+            _isDirty = true;
+          });
+          _scheduleAutoSave();
         });
-        _scheduleAutoSave();
       },
       onImageRemoved: () {
-        setState(() {
-          _imageBlobId = null;
-          _isDirty = true;
+        _history.capture(() {
+          setState(() {
+            _imageBlobId = null;
+            _isDirty = true;
+          });
+          _scheduleAutoSave();
         });
-        _scheduleAutoSave();
       },
     );
   }
 
   void _insertTextBlockAfter(int index) {
-    if (index < _blocks.length - 1 &&
-        _blocks[index + 1].type == NoteBlockType.text) {
-      final nextBlock = _blocks[index + 1];
-      _activeBlockId = nextBlock.id;
+    _history.capture(() {
+      if (index < _blocks.length - 1 &&
+          _blocks[index + 1].type == NoteBlockType.text) {
+        final nextBlock = _blocks[index + 1];
+        _activeBlockId = nextBlock.id;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            final targetCtrl = _getTextController(nextBlock);
+            targetCtrl.selection = const TextSelection.collapsed(offset: 0);
+            _getTextFocusNode(nextBlock).requestFocus();
+            SystemChannels.textInput.invokeMethod<void>('TextInput.show');
+          }
+        });
+        return;
+      }
+      final newBlock = _newTextBlock();
+      setState(() {
+        _blocks.insert(index + 1, newBlock);
+        _activeBlockId = newBlock.id;
+      });
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          final targetCtrl = _getTextController(nextBlock);
-          targetCtrl.selection = const TextSelection.collapsed(offset: 0);
-          _getTextFocusNode(nextBlock).requestFocus();
+          _getTextFocusNode(newBlock).requestFocus();
           SystemChannels.textInput.invokeMethod<void>('TextInput.show');
         }
       });
-      return;
-    }
-    final newBlock = _newTextBlock();
-    setState(() {
-      _blocks.insert(index + 1, newBlock);
-      _activeBlockId = newBlock.id;
+      _scheduleAutoSave();
     });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        _getTextFocusNode(newBlock).requestFocus();
-        SystemChannels.textInput.invokeMethod<void>('TextInput.show');
-      }
-    });
-    _scheduleAutoSave();
   }
 
   Widget _buildBlockTile(
@@ -1370,17 +1467,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             text: cleanText,
             selection: TextSelection.collapsed(offset: cleanText.length),
           );
-          setState(() {
-            _blocks[index] = prev.copyWith(text: cleanText);
+          _history.capture(() {
+            setState(() {
+              _blocks[index] = prev.copyWith(text: cleanText);
+            });
           });
           _insertTextBlockAfter(index);
           return;
         }
 
-        setState(() {
-          _blocks[index] = updated;
+        _history.capture(() {
+          setState(() {
+            _blocks[index] = updated;
+          });
+          _scheduleAutoSave();
         });
-        _scheduleAutoSave();
         if (updated.type == NoteBlockType.text && updated.text != prev.text) {
           _checkLinkPreview(updated.id, updated.text);
         }
@@ -1612,6 +1713,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     onBackgroundPressed: _showBackgroundModal,
                     onAddPressed: _openAddModal,
                   ),
+                ),
+              ),
+              Positioned(
+                left: SensusSpacing.lg,
+                bottom: SensusSpacing.lg,
+                child: EditorUndoRedoBar(
+                  history: _history,
+                  contentFocusNode: _activeTextFocusNode,
+                  onUndo: _undo,
+                  onRedo: _redo,
                 ),
               ),
             ],
