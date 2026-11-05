@@ -1,8 +1,8 @@
 import 'dart:isolate';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
 
 class ChunkedBlobHeader {
   static const List<int> magicBytes = [0x53, 0x4E, 0x53, 0x42];
@@ -95,7 +95,7 @@ class ChunkedBlobCipher {
     required SecretKey key,
     int chunkSize = defaultChunkSize,
   }) async {
-    if (plaintext.length < 64 * 1024) {
+    if (kIsWeb || plaintext.length < 64 * 1024) {
       return _encryptInternal(plaintext, key, chunkSize);
     }
     final keyBytes = Uint8List.fromList(await key.extractBytes());
@@ -162,7 +162,7 @@ class ChunkedBlobCipher {
     required Uint8List ciphertext,
     required SecretKey key,
   }) async {
-    if (ciphertext.length < 64 * 1024) {
+    if (kIsWeb || ciphertext.length < 64 * 1024) {
       return _decryptInternal(ciphertext, key);
     }
     final keyBytes = Uint8List.fromList(await key.extractBytes());
