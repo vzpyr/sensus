@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
+import 'media_type_detection.dart';
+
 const int imagePreviewCacheWidth = 600;
 const int attachmentImageCacheWidth = 800;
 const int formImageCacheWidth = 400;
@@ -71,9 +73,5 @@ Future<Uint8List> prepareImageBytes(Uint8List source) async {
 String imageMimeTypeFor(XFile file) {
   final declared = file.mimeType;
   if (declared != null && declared.startsWith('image/')) return declared;
-  final name = file.name.toLowerCase();
-  if (name.endsWith('.png')) return 'image/png';
-  if (name.endsWith('.gif')) return 'image/gif';
-  if (name.endsWith('.webp')) return 'image/webp';
-  return 'image/jpeg';
+  return detectMimeType(name: file.name);
 }

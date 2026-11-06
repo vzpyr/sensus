@@ -6,7 +6,7 @@ import '../utils/clipboard_paste_contract.dart';
 import '../utils/clipboard_paste_platform.dart';
 import '../utils/file_name_sanitizer.dart';
 import '../utils/image_utils.dart';
-import '../utils/media_utils.dart';
+import '../utils/media_type_detection.dart';
 
 const _supportedKeyboardMimeTypes = <String>[
   'image/png',
@@ -151,7 +151,7 @@ class ClipboardPasteService {
     if (detected != null) return detected;
     final declared = file.mimeType;
     if (declared != null && declared.isNotEmpty) return declared;
-    return 'application/octet-stream';
+    return unknownMimeType;
   }
 
   static String _resolveName(
@@ -186,29 +186,6 @@ String normalizeUrl(String text) {
     return 'https://$trimmed';
   }
   return trimmed;
-}
-
-String? detectImageMime(Uint8List bytes) {
-  bool startsWith(List<int> prefix) {
-    if (bytes.length < prefix.length) return false;
-    for (var i = 0; i < prefix.length; i++) {
-      if (bytes[i] != prefix[i]) return false;
-    }
-    return true;
-  }
-
-  if (startsWith(const [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])) {
-    return 'image/png';
-  }
-  if (startsWith(const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
-  if (startsWith(const [0x47, 0x49, 0x46, 0x38])) return 'image/gif';
-  if (bytes.length >= 12 &&
-      startsWith(const [0x52, 0x49, 0x46, 0x46]) &&
-      String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
-    return 'image/webp';
-  }
-  if (startsWith(const [0x42, 0x4D])) return 'image/bmp';
-  return null;
 }
 
 String _extensionForMime(String mimeType) {

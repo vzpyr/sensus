@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:pasteboard/pasteboard.dart';
 
+import '../utils/media_type_detection.dart';
 export 'clipboard_paste_contract.dart';
 import 'clipboard_file_reader.dart';
 import 'clipboard_paste_contract.dart';
@@ -49,7 +50,7 @@ Future<ClipboardPastedFile?> _readImage() async {
   try {
     final bytes = await Pasteboard.image;
     if (bytes == null || bytes.isEmpty) return null;
-    return ClipboardPastedFile(bytes: bytes, mimeType: _detectMime(bytes));
+    return ClipboardPastedFile(bytes: bytes, mimeType: detectImageMime(bytes));
   } catch (error) {
     debugPrint('Clipboard image unavailable: $error');
     return null;
@@ -71,22 +72,6 @@ String? _nameFromPath(String path) {
   if (segments.isEmpty) return null;
   final name = Uri.decodeComponent(segments.last);
   return name.isEmpty ? null : name;
-}
-
-String _detectMime(Uint8List bytes) {
-  bool startsWith(List<int> prefix) {
-    if (bytes.length < prefix.length) return false;
-    for (var i = 0; i < prefix.length; i++) {
-      if (bytes[i] != prefix[i]) return false;
-    }
-    return true;
-  }
-
-  if (startsWith(const [0x89, 0x50, 0x4E, 0x47])) return 'image/png';
-  if (startsWith(const [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
-  if (startsWith(const [0x47, 0x49, 0x46])) return 'image/gif';
-  if (startsWith(const [0x52, 0x49, 0x46, 0x46])) return 'image/webp';
-  return 'image/png';
 }
 
 class _NativePastePayload implements ClipboardPastePayload {

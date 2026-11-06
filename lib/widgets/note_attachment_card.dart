@@ -5,7 +5,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 
 import '../models/note_attachment.dart';
 import '../utils/file_name_sanitizer.dart';
-import '../utils/image_utils.dart';
+import '../utils/image_utils.dart' show attachmentImageCacheWidth;
 import '../utils/media_utils.dart';
 import 'note_audio_card.dart';
 import 'note_image_attachment.dart';
@@ -49,7 +49,11 @@ class NoteAttachmentCard extends StatelessWidget {
         bytes,
         name: sanitizeFileNameWithExtension(
           attachment.name,
-          extensionForMime(attachment.mimeType),
+          extensionFallbackForMime(
+            attachment.mimeType,
+            isAudio: attachment.isAudio,
+            isImage: attachment.isImage,
+          ),
         ),
         mimeType: attachment.mimeType,
       );
@@ -174,7 +178,10 @@ class NoteAttachmentCard extends StatelessWidget {
       );
     }
 
-    final fileIcon = fileIconForName(attachment.name);
+    final fileIcon = fileIconForMime(
+      attachment.mimeType,
+      name: attachment.name,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SensusSpacing.xs),
       child: Card.outlined(

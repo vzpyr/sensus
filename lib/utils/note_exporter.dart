@@ -12,7 +12,8 @@ import '../models/note_block.dart';
 import '../models/note_drawing.dart';
 import 'export_filename_formatter.dart';
 import 'file_name_sanitizer.dart';
-import 'media_utils.dart';
+import 'media_type_detection.dart';
+import 'media_utils.dart' show formatFileSize;
 
 class ExportedNotePayload {
   final String fileName;
@@ -49,32 +50,17 @@ class _AttachmentExportEntry {
 }
 
 class NoteExporter {
-  static String _extensionForMime(
-    String mimeType, {
-    required bool isAudio,
-    required bool isImage,
-  }) {
-    final ext = extensionForMime(mimeType);
-    if (ext.isNotEmpty) return ext;
-    if (isAudio) return 'm4a';
-    if (isImage) return 'png';
-    return 'bin';
-  }
-
   static String _ensureFileNameWithExtension({
     required String rawName,
     required String mimeType,
     required bool isAudio,
     required bool isImage,
   }) {
-    final hasExtension = extensionOf(rawName) != null;
-    final sanitized = hasExtension
-        ? sanitizeFileName(rawName)
-        : sanitizeFileNameWithExtension(
-            rawName,
-            _extensionForMime(mimeType, isAudio: isAudio, isImage: isImage),
-          );
-    return sanitized;
+    if (extensionOf(rawName) != null) return sanitizeFileName(rawName);
+    return sanitizeFileNameWithExtension(
+      rawName,
+      extensionFallbackForMime(mimeType, isAudio: isAudio, isImage: isImage),
+    );
   }
 
   static Future<Uint8List?> _renderDrawingToPng(NoteDrawing drawing) async {

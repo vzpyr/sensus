@@ -15,7 +15,7 @@ export 'media_utils.dart'
         detectMimeType,
         formatFileSize,
         formatDuration,
-        fileIconForName;
+        fileIconForMime;
 
 const _uuid = Uuid();
 
