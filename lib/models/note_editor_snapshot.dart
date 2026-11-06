@@ -15,6 +15,7 @@ class NoteEditorSnapshot {
   final List<String> labels;
   final int? colorValue;
   final String? imageBlobId;
+  final DateTime? trashedAt;
   final Map<String, TextEditingValue> textSelections;
   final DateTime timestamp;
 
@@ -28,6 +29,7 @@ class NoteEditorSnapshot {
     required this.labels,
     this.colorValue,
     this.imageBlobId,
+    this.trashedAt,
     required this.textSelections,
     required this.timestamp,
   });
@@ -60,6 +62,7 @@ class NoteEditorSnapshot {
     List<String>? labels,
     int? colorValue,
     String? imageBlobId,
+    DateTime? trashedAt,
     Map<String, TextEditingValue>? textSelections,
     DateTime? timestamp,
   }) {
@@ -73,6 +76,7 @@ class NoteEditorSnapshot {
       labels: labels ?? this.labels,
       colorValue: colorValue ?? this.colorValue,
       imageBlobId: imageBlobId ?? this.imageBlobId,
+      trashedAt: trashedAt ?? this.trashedAt,
       textSelections: textSelections ?? this.textSelections,
       timestamp: timestamp ?? this.timestamp,
     );
@@ -87,6 +91,7 @@ class NoteEditorSnapshot {
     required List<String> labels,
     required int? colorValue,
     required String? imageBlobId,
+    required DateTime? trashedAt,
     required Map<String, TextEditingValue> textSelections,
   }) {
     return NoteEditorSnapshot(
@@ -99,6 +104,7 @@ class NoteEditorSnapshot {
       labels: List<String>.from(labels),
       colorValue: colorValue,
       imageBlobId: imageBlobId,
+      trashedAt: trashedAt,
       textSelections: Map<String, TextEditingValue>.from(textSelections),
       timestamp: DateTime.now(),
     );

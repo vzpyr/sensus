@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -9,6 +10,7 @@ import '../models/note.dart';
 import '../models/note_sort_option.dart';
 import '../repositories/notes_repository.dart';
 import '../services/link_preview_service.dart';
+import '../services/trash_auto_delete_service.dart';
 import '../utils/markdown_importer.dart';
 import '../utils/note_exporter.dart';
 import '../widgets/app_drawer.dart';
@@ -49,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen>
   late final AnimationController _searchAnimationController;
   late final Animation<double> _searchFadeAnimation;
   late final AppLifecycleListener _lifecycleListener;
+  Timer? _trashRefreshTimer;
 
   final Set<String> _selectedNoteIds = {};
   final Set<String> _selectedLabels = {};
@@ -65,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     _lifecycleListener = AppLifecycleListener(
       onResume: () {
+        unawaited(TrashAutoDeleteService.run(widget.repository));
         if (widget.repository is EncryptedNotesRepository) {
           (widget.repository as EncryptedNotesRepository).syncService
               ?.syncNow();
@@ -83,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _trashRefreshTimer?.cancel();
     _lifecycleListener.dispose();
     _searchAnimationController.dispose();
     _searchController.dispose();
@@ -129,6 +134,23 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _currentFolder = folder;
     });
+    _syncTrashRefreshTimer();
+    if (folder == NoteFolder.trash) {
+      unawaited(_runTrashAutoDelete());
+    }
+  }
+
+  void _syncTrashRefreshTimer() {
+    _trashRefreshTimer?.cancel();
+    _trashRefreshTimer = null;
+    if (_currentFolder != NoteFolder.trash) return;
+    _trashRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      unawaited(_runTrashAutoDelete());
+    });
+  }
+
+  Future<void> _runTrashAutoDelete() async {
+    await TrashAutoDeleteService.run(widget.repository);
   }
 
   void _toggleLabelFilter(String label) {
@@ -262,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen>
       final previousFolder = _currentFolder;
       widget.repository.updateNotesFolder(targetIds, NoteFolder.trash);
       _exitSelectionMode();
+      unawaited(_runTrashAutoDelete());
       messenger.showSnackBar(
         SnackBar(
           persist: false,
@@ -553,12 +576,16 @@ class _HomeScreenState extends State<HomeScreen>
                 },
                 onSettings: () {
                   Navigator.of(context).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          SettingsScreen(repository: widget.repository),
-                    ),
-                  );
+                  Navigator.of(context)
+                      .push(
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              SettingsScreen(repository: widget.repository),
+                        ),
+                      )
+                      .then((_) {
+                        unawaited(_runTrashAutoDelete());
+                      });
                 },
                 onLock: () {
                   Navigator.of(context).pop();

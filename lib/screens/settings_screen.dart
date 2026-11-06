@@ -5,6 +5,7 @@ import '../repositories/notes_repository.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/link_preview_service.dart';
 import '../services/sync_service.dart';
+import '../services/trash_auto_delete_service.dart';
 import '../theme/sensus_tokens.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -35,6 +36,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _linkPreviewsEnabled = false;
   bool _syncEnabled = false;
   bool _obscureToken = true;
+  bool _trashAutoDeleteEnabled = false;
+  TrashRetention _trashRetention = TrashAutoDeleteSettings.defaultRetention;
 
   SyncService? get _syncService {
     final repo = widget.repository;
@@ -71,6 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final biometricEnabled = await widget.biometricAuthService
         .isBiometricUnlockEnabled();
     final previewsEnabled = await widget.linkPreviewService.isEnabled();
+    await TrashAutoDeleteSettings.init();
 
     final repo = widget.repository;
     if (repo is EncryptedNotesRepository) {
@@ -88,6 +92,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _canAuthenticate = canAuth;
       _isBiometricEnabled = biometricEnabled;
       _linkPreviewsEnabled = previewsEnabled;
+      _trashAutoDeleteEnabled = TrashAutoDeleteSettings.enabled.value;
+      _trashRetention = TrashAutoDeleteSettings.retention.value;
       _isLoading = false;
     });
   }
@@ -138,6 +144,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _linkPreviewsEnabled = value;
     });
     await widget.linkPreviewService.setEnabled(value);
+  }
+
+  Future<void> _onTrashAutoDeleteToggled(bool value) async {
+    setState(() {
+      _trashAutoDeleteEnabled = value;
+    });
+    await TrashAutoDeleteSettings.setEnabled(value);
+    if (value) {
+      await TrashAutoDeleteService.run(widget.repository);
+    }
+  }
+
+  Future<void> _onTrashRetentionChanged(TrashRetention value) async {
+    setState(() {
+      _trashRetention = value;
+    });
+    await TrashAutoDeleteSettings.setRetention(value);
+    await TrashAutoDeleteService.run(widget.repository);
   }
 
   Future<void> _testBiometrics() async {
@@ -292,6 +316,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _linkPreviewsEnabled,
                   onChanged: _onLinkPreviewsToggled,
                 ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.delete_outline_rounded),
+                  title: const Text('Auto-delete trash'),
+                  subtitle: const Text(
+                    'Permanently delete trashed notes after a set time',
+                  ),
+                  value: _trashAutoDeleteEnabled,
+                  onChanged: _onTrashAutoDeleteToggled,
+                ),
+                if (_trashAutoDeleteEnabled)
+                  ListTile(
+                    leading: const Icon(Icons.schedule_rounded),
+                    title: const Text('Delete after'),
+                    trailing: DropdownButton<TrashRetention>(
+                      value: _trashRetention,
+                      onChanged: (value) {
+                        if (value != null) {
+                          _onTrashRetentionChanged(value);
+                        }
+                      },
+                      items: TrashRetention.values
+                          .map(
+                            (value) => DropdownMenuItem<TrashRetention>(
+                              value: value,
+                              child: Text(value.label),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

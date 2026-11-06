@@ -30,6 +30,7 @@ type NoteRecord struct {
 	Mac                 string   `json:"mac"`
 	BlockOrder          []string `json:"block_order"`
 	BlockOrderUpdatedAt int64    `json:"block_order_updated_at"`
+	TrashedAt           *int64   `json:"trashed_at"`
 }
 
 type BlockRecord struct {
@@ -191,6 +192,7 @@ func initSchema(db *sql.DB) error {
 		mac TEXT NOT NULL,
 		block_order TEXT NOT NULL DEFAULT '[]',
 		block_order_updated_at INTEGER NOT NULL DEFAULT 0,
+		trashed_at INTEGER,
 		server_rev INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (vault_id, id)
 	);
@@ -216,8 +218,6 @@ func initSchema(db *sql.DB) error {
 	if _, err := db.Exec(tables); err != nil {
 		return err
 	}
-	_, _ = db.Exec(`ALTER TABLE notes ADD COLUMN server_rev INTEGER NOT NULL DEFAULT 0;`)
-	_, _ = db.Exec(`ALTER TABLE blocks ADD COLUMN server_rev INTEGER NOT NULL DEFAULT 0;`)
 
 	indexes := `
 	CREATE INDEX IF NOT EXISTS idx_notes_vault_rev ON notes(vault_id, server_rev);
@@ -254,7 +254,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) fetchRemoteNotes(vaultID string, since int64) ([]NoteRecord, error) {
 	noteRows, err := s.db.Query(`
-		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at
+		SELECT id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at, trashed_at
 		FROM notes
 		WHERE vault_id = ? AND server_rev > ?
 	`, vaultID, since)
@@ -268,8 +268,13 @@ func (s *Server) fetchRemoteNotes(vaultID string, since int64) ([]NoteRecord, er
 		var n NoteRecord
 		var delInt int
 		var blockOrderStr string
-		if err := noteRows.Scan(&n.ID, &n.VaultID, &n.Folder, &n.UpdatedAt, &n.CreatedAt, &delInt, &n.Nonce, &n.Ciphertext, &n.Mac, &blockOrderStr, &n.BlockOrderUpdatedAt); err != nil {
+		var trashedAt sql.NullInt64
+		if err := noteRows.Scan(&n.ID, &n.VaultID, &n.Folder, &n.UpdatedAt, &n.CreatedAt, &delInt, &n.Nonce, &n.Ciphertext, &n.Mac, &blockOrderStr, &n.BlockOrderUpdatedAt, &trashedAt); err != nil {
 			continue
+		}
+		if trashedAt.Valid {
+			value := trashedAt.Int64
+			n.TrashedAt = &value
 		}
 		n.Deleted = delInt == 1
 		_ = json.Unmarshal([]byte(blockOrderStr), &n.BlockOrder)
@@ -370,9 +375,9 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 				delInt = 1
 			}
 			_, err = tx.Exec(`
-				INSERT INTO notes (id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at, server_rev)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt, currentRev)
+				INSERT INTO notes (id, vault_id, folder, updated_at, created_at, deleted, nonce, ciphertext, mac, block_order, block_order_updated_at, trashed_at, server_rev)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`, n.ID, vaultID, n.Folder, n.UpdatedAt, n.CreatedAt, delInt, n.Nonce, n.Ciphertext, n.Mac, string(blockOrderJSON), n.BlockOrderUpdatedAt, n.TrashedAt, currentRev)
 			if err != nil {
 				http.Error(w, "Could not insert note", http.StatusInternalServerError)
 				return
@@ -392,15 +397,24 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 					effDeleted = 1
 				}
 
+				effTrashedAt := n.TrashedAt
+
 				if !metaUpdated {
 					var curNonce, curCipher, curMac, curFolder string
 					var curDel int
-					_ = tx.QueryRow(`SELECT nonce, ciphertext, mac, folder, deleted FROM notes WHERE vault_id = ? AND id = ?`, vaultID, n.ID).Scan(&curNonce, &curCipher, &curMac, &curFolder, &curDel)
+					var curTrashedAt sql.NullInt64
+					_ = tx.QueryRow(`SELECT nonce, ciphertext, mac, folder, deleted, trashed_at FROM notes WHERE vault_id = ? AND id = ?`, vaultID, n.ID).Scan(&curNonce, &curCipher, &curMac, &curFolder, &curDel, &curTrashedAt)
 					effNonce = curNonce
 					effCiphertext = curCipher
 					effMac = curMac
 					effFolder = curFolder
 					effDeleted = curDel
+					if curTrashedAt.Valid {
+						value := curTrashedAt.Int64
+						effTrashedAt = &value
+					} else {
+						effTrashedAt = nil
+					}
 				} else {
 					effUpdatedAt = n.UpdatedAt
 				}
@@ -423,9 +437,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 						mac = ?,
 						block_order = ?,
 						block_order_updated_at = ?,
+						trashed_at = ?,
 						server_rev = ?
 					WHERE vault_id = ? AND id = ?
-				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, currentRev, vaultID, n.ID)
+				`, effFolder, effUpdatedAt, effDeleted, effNonce, effCiphertext, effMac, effBlockOrder, effBlockOrderUpdatedAt, effTrashedAt, currentRev, vaultID, n.ID)
 				if err != nil {
 					http.Error(w, "Could not update note", http.StatusInternalServerError)
 					return

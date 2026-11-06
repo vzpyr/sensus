@@ -28,6 +28,7 @@ class EncryptedNotes extends Table {
   DateTimeColumn get blockOrderUpdatedAt =>
       dateTime().withDefault(currentDateAndTime)();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
+  DateTimeColumn get trashedAt => dateTime().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -94,7 +95,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 1;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -110,6 +111,9 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX IF NOT EXISTS idx_notes_updated ON encrypted_notes (updated_at);',
       );
       await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_notes_trashed ON encrypted_notes (trashed_at);',
+      );
+      await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_blocks_note ON encrypted_blocks (note_id, deleted);',
       );
       await customStatement(
@@ -121,43 +125,6 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
       );
-    },
-    onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        await m.createTable(encryptedBlocks);
-        await m.createTable(syncSettings);
-        await m.addColumn(encryptedNotes, encryptedNotes.deleted);
-        await m.addColumn(encryptedNotes, encryptedNotes.blockOrder);
-        await m.addColumn(encryptedNotes, encryptedNotes.blockOrderUpdatedAt);
-      }
-      if (from < 3) {
-        await m.addColumn(encryptedNotes, encryptedNotes.isDirty);
-        await m.addColumn(encryptedBlocks, encryptedBlocks.isDirty);
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_notes_folder ON encrypted_notes (folder, deleted);',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_notes_dirty ON encrypted_notes (is_dirty);',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_notes_updated ON encrypted_notes (updated_at);',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_blocks_note ON encrypted_blocks (note_id, deleted);',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_blocks_dirty ON encrypted_blocks (is_dirty);',
-        );
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
-        );
-      }
-      if (from < 4) {
-        await m.createTable(localBlobs);
-        await customStatement(
-          'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
-        );
-      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');
@@ -248,6 +215,7 @@ class AppDatabase extends _$AppDatabase {
       await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
         EncryptedNotesCompanion(
           deleted: const Value(true),
+          trashedAt: const Value(null),
           updatedAt: Value(updatedAt),
           isDirty: const Value(true),
         ),
@@ -269,6 +237,7 @@ class AppDatabase extends _$AppDatabase {
     List<String> ids, {
     bool tombstone = true,
   }) async {
+    if (ids.isEmpty) return;
     if (tombstone) {
       final now = DateTime.now().toUtc();
       for (final id in ids) {
@@ -282,6 +251,7 @@ class AppDatabase extends _$AppDatabase {
         await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
           EncryptedNotesCompanion(
             deleted: const Value(true),
+            trashedAt: const Value(null),
             updatedAt: Value(updatedAt),
             isDirty: const Value(true),
           ),

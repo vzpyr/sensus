@@ -29,6 +29,7 @@ class Note {
   final List<String> labels;
   final int? colorValue;
   final String? imageBlobId;
+  final DateTime? trashedAt;
 
   const Note._({
     required this.id,
@@ -41,6 +42,7 @@ class Note {
     required this.labels,
     this.colorValue,
     this.imageBlobId,
+    this.trashedAt,
   });
 
   factory Note({
@@ -55,6 +57,7 @@ class Note {
     List<String> labels = const [],
     int? colorValue,
     String? imageBlobId,
+    DateTime? trashedAt,
     List<NoteChecklistItem>? checklist,
     List<NoteTable>? tables,
     List<NoteAttachment>? attachments,
@@ -113,6 +116,7 @@ class Note {
       labels: labels,
       colorValue: colorValue,
       imageBlobId: imageBlobId,
+      trashedAt: trashedAt?.toUtc(),
     );
   }
 
@@ -175,12 +179,14 @@ class Note {
     List<String>? labels,
     int? colorValue,
     String? imageBlobId,
+    DateTime? trashedAt,
     List<NoteChecklistItem>? checklist,
     List<NoteTable>? tables,
     List<NoteAttachment>? attachments,
     List<NoteDrawing>? drawings,
     bool clearColor = false,
     bool clearImage = false,
+    bool clearTrashedAt = false,
   }) {
     List<NoteBlock>? resolvedBlocks = blocks;
     if (resolvedBlocks == null &&
@@ -270,6 +276,7 @@ class Note {
       labels: labels ?? this.labels,
       colorValue: clearColor ? null : (colorValue ?? this.colorValue),
       imageBlobId: clearImage ? null : (imageBlobId ?? this.imageBlobId),
+      trashedAt: clearTrashedAt ? null : (trashedAt ?? this.trashedAt),
     );
   }
 
@@ -286,6 +293,7 @@ class Note {
           isPinned == other.isPinned &&
           colorValue == other.colorValue &&
           imageBlobId == other.imageBlobId &&
+          trashedAt == other.trashedAt &&
           listEquals(labels, other.labels) &&
           listEquals(blocks, other.blocks);
 
@@ -299,6 +307,7 @@ class Note {
     isPinned,
     colorValue,
     imageBlobId,
+    trashedAt,
     Object.hashAll(labels),
     Object.hashAll(blocks),
   );

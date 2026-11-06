@@ -12,6 +12,7 @@ import '../services/blob_storage_platform.dart';
 import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
+import '../services/trash_auto_delete_service.dart';
 import '../widgets/note_audio_card.dart';
 import '../widgets/note_image_attachment.dart';
 import '../widgets/note_video_card.dart';
@@ -157,12 +158,13 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         secretKey: key,
         blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
-          await repository.reloadFromDatabase();
+          await _applyRemoteChanges(repository);
         },
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
       unawaited(repository.cleanupOrphanBlobs());
+      unawaited(_runTrashAutoDelete(repository));
 
       _passphraseController.clear();
 
@@ -179,6 +181,16 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         _errorMessage = 'Failed to unlock vault';
       });
     }
+  }
+
+  Future<void> _applyRemoteChanges(EncryptedNotesRepository repository) async {
+    await repository.reloadFromDatabase();
+    await TrashAutoDeleteService.run(repository);
+  }
+
+  Future<void> _runTrashAutoDelete(EncryptedNotesRepository repository) async {
+    await TrashAutoDeleteSettings.init();
+    await TrashAutoDeleteService.run(repository);
   }
 
   Future<void> _setupVault() async {
@@ -239,12 +251,13 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         secretKey: key,
         blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
-          await repository.reloadFromDatabase();
+          await _applyRemoteChanges(repository);
         },
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
       unawaited(repository.cleanupOrphanBlobs());
+      unawaited(_runTrashAutoDelete(repository));
 
       _passphraseController.clear();
       _confirmController.clear();
@@ -324,12 +337,13 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         secretKey: key,
         blobStorage: widget.blobStorage,
         onRemoteChangesApplied: () async {
-          await repository.reloadFromDatabase();
+          await _applyRemoteChanges(repository);
         },
       );
       repository.syncService = syncService;
       unawaited(syncService.initialize());
       unawaited(repository.cleanupOrphanBlobs());
+      unawaited(_runTrashAutoDelete(repository));
 
       _passphraseController.clear();
 

@@ -84,6 +84,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final LinkPreviewService _linkPreviewService;
   final Map<String, Timer> _linkPreviewTimers = {};
   late NoteFolder _folder;
+  DateTime? _trashedAt;
   late bool _isPinned;
   late List<String> _labels;
   int? _colorValue;
@@ -109,6 +110,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         widget.clipboardPasteService ?? const ClipboardPasteService();
     _linkPreviewService = widget.linkPreviewService ?? LinkPreviewService();
     _folder = widget.initialNote?.folder ?? NoteFolder.notes;
+    _trashedAt = widget.initialNote?.trashedAt;
     _isPinned = widget.initialNote?.isPinned ?? false;
     _labels = List<String>.from(widget.initialNote?.labels ?? const []);
     _colorValue = widget.initialNote?.colorValue;
@@ -516,6 +518,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
       imageBlobId: _imageBlobId,
+      trashedAt: _trashedAt,
     );
   }
 
@@ -646,6 +649,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       labels: _labels,
       colorValue: _colorValue,
       imageBlobId: _imageBlobId,
+      trashedAt: _trashedAt,
       textSelections: _collectTextSelections(),
     );
     _history.pushSnapshot(snapshot);
@@ -660,6 +664,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _labels = List<String>.from(snapshot.labels);
     _colorValue = snapshot.colorValue;
     _imageBlobId = snapshot.imageBlobId;
+    _trashedAt = snapshot.trashedAt;
 
     for (final entry in snapshot.textSelections.entries) {
       final ctrl = _textControllers[entry.key];
@@ -727,6 +732,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           remoteNote.updatedAt.isAfter(_updatedAt)) {
         _updatedAt = remoteNote.updatedAt.toUtc();
         _folder = remoteNote.folder;
+        _trashedAt = remoteNote.trashedAt;
         _isPinned = remoteNote.isPinned;
         _labels = List<String>.from(remoteNote.labels);
         _colorValue = remoteNote.colorValue;
@@ -863,6 +869,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       labels: List<String>.from(_labels),
       colorValue: _colorValue,
       imageBlobId: _imageBlobId,
+      trashedAt: _trashedAt,
     );
     widget.repository.saveNote(clonedNote);
 
@@ -936,6 +943,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (!isTrash) {
       _history.capture(() {
         _folder = NoteFolder.trash;
+        _trashedAt = DateTime.now().toUtc();
       });
     }
 

@@ -145,6 +145,7 @@ class EncryptedNotesRepository extends ChangeNotifier
             labels: labels,
             colorValue: map['colorValue'] as int?,
             imageBlobId: map['imageBlobId'] as String?,
+            trashedAt: entry.trashedAt?.toUtc(),
           ),
         );
       } catch (error) {
@@ -272,6 +273,7 @@ class EncryptedNotesRepository extends ChangeNotifier
         _savedNoteMetadata[note.id] == metadataPayload &&
         existingNote.folder == note.folder.name &&
         existingNote.blockOrder == blockOrderJson &&
+        existingNote.trashedAt?.toUtc() == note.trashedAt?.toUtc() &&
         !existingNote.deleted;
 
     if (!metadataUnchanged) {
@@ -309,6 +311,7 @@ class EncryptedNotesRepository extends ChangeNotifier
           mac: Value(Uint8List.fromList(noteBox.mac.bytes)),
           blockOrder: Value(blockOrderJson),
           blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
+          trashedAt: Value(note.trashedAt?.toUtc()),
           isDirty: const Value(true),
         ),
       );
@@ -332,7 +335,12 @@ class EncryptedNotesRepository extends ChangeNotifier
                 current.updatedAt.isAtSameMomentAs(now))
             ? current.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
             : now;
-        _notes[i] = current.copyWith(folder: folder, updatedAt: nextUpdatedAt);
+        _notes[i] = current.copyWith(
+          folder: folder,
+          updatedAt: nextUpdatedAt,
+          trashedAt: folder == NoteFolder.trash ? nextUpdatedAt : null,
+          clearTrashedAt: folder != NoteFolder.trash,
+        );
         updatedNotes.add(_notes[i]);
       }
     }

@@ -527,6 +527,17 @@ class $EncryptedNotesTable extends EncryptedNotes
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _trashedAtMeta = const VerificationMeta(
+    'trashedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> trashedAt = GeneratedColumn<DateTime>(
+    'trashed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -541,6 +552,7 @@ class $EncryptedNotesTable extends EncryptedNotes
     blockOrder,
     blockOrderUpdatedAt,
     isDirty,
+    trashedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -640,6 +652,12 @@ class $EncryptedNotesTable extends EncryptedNotes
         isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
       );
     }
+    if (data.containsKey('trashed_at')) {
+      context.handle(
+        _trashedAtMeta,
+        trashedAt.isAcceptableOrUnknown(data['trashed_at']!, _trashedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -697,6 +715,10 @@ class $EncryptedNotesTable extends EncryptedNotes
         DriftSqlType.bool,
         data['${effectivePrefix}is_dirty'],
       )!,
+      trashedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}trashed_at'],
+      ),
     );
   }
 
@@ -719,6 +741,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
   final String blockOrder;
   final DateTime blockOrderUpdatedAt;
   final bool isDirty;
+  final DateTime? trashedAt;
   const EncryptedNote({
     required this.id,
     required this.folder,
@@ -732,6 +755,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     required this.blockOrder,
     required this.blockOrderUpdatedAt,
     required this.isDirty,
+    this.trashedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -748,6 +772,9 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     map['block_order'] = Variable<String>(blockOrder);
     map['block_order_updated_at'] = Variable<DateTime>(blockOrderUpdatedAt);
     map['is_dirty'] = Variable<bool>(isDirty);
+    if (!nullToAbsent || trashedAt != null) {
+      map['trashed_at'] = Variable<DateTime>(trashedAt);
+    }
     return map;
   }
 
@@ -765,6 +792,9 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       blockOrder: Value(blockOrder),
       blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
       isDirty: Value(isDirty),
+      trashedAt: trashedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(trashedAt),
     );
   }
 
@@ -788,6 +818,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
         json['blockOrderUpdatedAt'],
       ),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
+      trashedAt: serializer.fromJson<DateTime?>(json['trashedAt']),
     );
   }
   @override
@@ -806,6 +837,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
       'blockOrder': serializer.toJson<String>(blockOrder),
       'blockOrderUpdatedAt': serializer.toJson<DateTime>(blockOrderUpdatedAt),
       'isDirty': serializer.toJson<bool>(isDirty),
+      'trashedAt': serializer.toJson<DateTime?>(trashedAt),
     };
   }
 
@@ -822,6 +854,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     String? blockOrder,
     DateTime? blockOrderUpdatedAt,
     bool? isDirty,
+    Value<DateTime?> trashedAt = const Value.absent(),
   }) => EncryptedNote(
     id: id ?? this.id,
     folder: folder ?? this.folder,
@@ -835,6 +868,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     blockOrder: blockOrder ?? this.blockOrder,
     blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
     isDirty: isDirty ?? this.isDirty,
+    trashedAt: trashedAt.present ? trashedAt.value : this.trashedAt,
   );
   EncryptedNote copyWithCompanion(EncryptedNotesCompanion data) {
     return EncryptedNote(
@@ -856,6 +890,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
           ? data.blockOrderUpdatedAt.value
           : this.blockOrderUpdatedAt,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      trashedAt: data.trashedAt.present ? data.trashedAt.value : this.trashedAt,
     );
   }
 
@@ -873,7 +908,8 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
           ..write('mac: $mac, ')
           ..write('blockOrder: $blockOrder, ')
           ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
-          ..write('isDirty: $isDirty')
+          ..write('isDirty: $isDirty, ')
+          ..write('trashedAt: $trashedAt')
           ..write(')'))
         .toString();
   }
@@ -892,6 +928,7 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     blockOrder,
     blockOrderUpdatedAt,
     isDirty,
+    trashedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -908,7 +945,8 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
           $driftBlobEquality.equals(other.mac, this.mac) &&
           other.blockOrder == this.blockOrder &&
           other.blockOrderUpdatedAt == this.blockOrderUpdatedAt &&
-          other.isDirty == this.isDirty);
+          other.isDirty == this.isDirty &&
+          other.trashedAt == this.trashedAt);
 }
 
 class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
@@ -924,6 +962,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
   final Value<String> blockOrder;
   final Value<DateTime> blockOrderUpdatedAt;
   final Value<bool> isDirty;
+  final Value<DateTime?> trashedAt;
   final Value<int> rowid;
   const EncryptedNotesCompanion({
     this.id = const Value.absent(),
@@ -938,6 +977,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     this.blockOrder = const Value.absent(),
     this.blockOrderUpdatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
+    this.trashedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EncryptedNotesCompanion.insert({
@@ -953,6 +993,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     this.blockOrder = const Value.absent(),
     this.blockOrderUpdatedAt = const Value.absent(),
     this.isDirty = const Value.absent(),
+    this.trashedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        folder = Value(folder),
@@ -974,6 +1015,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     Expression<String>? blockOrder,
     Expression<DateTime>? blockOrderUpdatedAt,
     Expression<bool>? isDirty,
+    Expression<DateTime>? trashedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -990,6 +1032,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
       if (blockOrderUpdatedAt != null)
         'block_order_updated_at': blockOrderUpdatedAt,
       if (isDirty != null) 'is_dirty': isDirty,
+      if (trashedAt != null) 'trashed_at': trashedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1007,6 +1050,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     Value<String>? blockOrder,
     Value<DateTime>? blockOrderUpdatedAt,
     Value<bool>? isDirty,
+    Value<DateTime?>? trashedAt,
     Value<int>? rowid,
   }) {
     return EncryptedNotesCompanion(
@@ -1022,6 +1066,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
       blockOrder: blockOrder ?? this.blockOrder,
       blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
       isDirty: isDirty ?? this.isDirty,
+      trashedAt: trashedAt ?? this.trashedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1067,6 +1112,9 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
     }
+    if (trashedAt.present) {
+      map['trashed_at'] = Variable<DateTime>(trashedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1088,6 +1136,7 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
           ..write('blockOrder: $blockOrder, ')
           ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
           ..write('isDirty: $isDirty, ')
+          ..write('trashedAt: $trashedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2701,6 +2750,7 @@ typedef $$EncryptedNotesTableCreateCompanionBuilder =
       Value<String> blockOrder,
       Value<DateTime> blockOrderUpdatedAt,
       Value<bool> isDirty,
+      Value<DateTime?> trashedAt,
       Value<int> rowid,
     });
 typedef $$EncryptedNotesTableUpdateCompanionBuilder =
@@ -2717,6 +2767,7 @@ typedef $$EncryptedNotesTableUpdateCompanionBuilder =
       Value<String> blockOrder,
       Value<DateTime> blockOrderUpdatedAt,
       Value<bool> isDirty,
+      Value<DateTime?> trashedAt,
       Value<int> rowid,
     });
 
@@ -2786,6 +2837,11 @@ class $$EncryptedNotesTableFilterComposer
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
     column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get trashedAt => $composableBuilder(
+    column: $table.trashedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2858,6 +2914,11 @@ class $$EncryptedNotesTableOrderingComposer
     column: $table.isDirty,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get trashedAt => $composableBuilder(
+    column: $table.trashedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EncryptedNotesTableAnnotationComposer
@@ -2910,6 +2971,9 @@ class $$EncryptedNotesTableAnnotationComposer
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get trashedAt =>
+      $composableBuilder(column: $table.trashedAt, builder: (column) => column);
 }
 
 class $$EncryptedNotesTableTableManager
@@ -2957,6 +3021,7 @@ class $$EncryptedNotesTableTableManager
                 Value<String> blockOrder = const Value.absent(),
                 Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
                 Value<bool> isDirty = const Value.absent(),
+                Value<DateTime?> trashedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion(
                 id: id,
@@ -2971,6 +3036,7 @@ class $$EncryptedNotesTableTableManager
                 blockOrder: blockOrder,
                 blockOrderUpdatedAt: blockOrderUpdatedAt,
                 isDirty: isDirty,
+                trashedAt: trashedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2987,6 +3053,7 @@ class $$EncryptedNotesTableTableManager
                 Value<String> blockOrder = const Value.absent(),
                 Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
                 Value<bool> isDirty = const Value.absent(),
+                Value<DateTime?> trashedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion.insert(
                 id: id,
@@ -3001,6 +3068,7 @@ class $$EncryptedNotesTableTableManager
                 blockOrder: blockOrder,
                 blockOrderUpdatedAt: blockOrderUpdatedAt,
                 isDirty: isDirty,
+                trashedAt: trashedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -188,6 +188,7 @@ class SyncService extends ChangeNotifier {
           'block_order': order,
           'block_order_updated_at':
               n.blockOrderUpdatedAt.microsecondsSinceEpoch,
+          'trashed_at': n.trashedAt?.toUtc().microsecondsSinceEpoch,
         };
       }).toList();
 
@@ -294,6 +295,10 @@ class SyncService extends ChangeNotifier {
           blockOrderUpdatedMicros,
           isUtc: true,
         );
+        final trashedAtMicros = nMap['trashed_at'] as int?;
+        final remoteTrashedAt = trashedAtMicros == null
+            ? null
+            : DateTime.fromMicrosecondsSinceEpoch(trashedAtMicros, isUtc: true);
 
         final localNote = await database.getNoteById(id);
         if (localNote == null) {
@@ -310,6 +315,7 @@ class SyncService extends ChangeNotifier {
               mac: Value(Uint8List.fromList(mac)),
               blockOrder: Value(jsonEncode(blockOrder)),
               blockOrderUpdatedAt: Value(remoteBlockOrderUpdatedAt),
+              trashedAt: Value(remoteTrashedAt),
               isDirty: const Value(false),
             ),
           );
@@ -349,6 +355,9 @@ class SyncService extends ChangeNotifier {
                   orderNewer
                       ? remoteBlockOrderUpdatedAt
                       : localNote.blockOrderUpdatedAt,
+                ),
+                trashedAt: Value(
+                  noteMetaNewer ? remoteTrashedAt : localNote.trashedAt,
                 ),
                 isDirty: const Value(false),
               ),
