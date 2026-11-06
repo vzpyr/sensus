@@ -55,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   final Set<String> _selectedNoteIds = {};
   final Set<String> _selectedLabels = {};
+  bool _filterUnlabeled = false;
   bool _isSelectionMode = false;
   NoteFolder _currentFolder = NoteFolder.notes;
   bool _isSearchActive = false;
@@ -166,6 +167,13 @@ class _HomeScreenState extends State<HomeScreen>
   void _clearLabelFilter() {
     setState(() {
       _selectedLabels.clear();
+      _filterUnlabeled = false;
+    });
+  }
+
+  void _toggleUnlabeledFilter() {
+    setState(() {
+      _filterUnlabeled = !_filterUnlabeled;
     });
   }
 
@@ -513,10 +521,18 @@ class _HomeScreenState extends State<HomeScreen>
           final rawFolderNotes = widget.repository.getNotesByFolder(
             _currentFolder,
           );
-          final labelFilteredNotes = _selectedLabels.isEmpty
+          final labelFilterCoversAll =
+              _filterUnlabeled && _selectedLabels.length == allLabels.length;
+          final labelFilteredNotes =
+              labelFilterCoversAll ||
+                  (_selectedLabels.isEmpty && !_filterUnlabeled)
               ? rawFolderNotes
               : rawFolderNotes
-                    .where((n) => n.labels.any(_selectedLabels.contains))
+                    .where(
+                      (n) =>
+                          (_filterUnlabeled && n.labels.isEmpty) ||
+                          n.labels.any(_selectedLabels.contains),
+                    )
                     .toList();
           final folderNotes = _sortOption.sort(
             labelFilteredNotes,
@@ -560,7 +576,9 @@ class _HomeScreenState extends State<HomeScreen>
                 selectedFolder: _currentFolder,
                 allLabels: allLabels,
                 selectedLabels: _selectedLabels,
+                selectedUnlabeled: _filterUnlabeled,
                 onToggleLabel: _toggleLabelFilter,
+                onToggleUnlabeled: _toggleUnlabeledFilter,
                 onClearLabelFilter: _clearLabelFilter,
                 onFolderSelected: (folder) {
                   _selectFolder(folder);

@@ -15,7 +15,9 @@ class AppDrawer extends StatelessWidget {
   final VoidCallback? onReset;
   final List<String> allLabels;
   final Set<String> selectedLabels;
+  final bool selectedUnlabeled;
   final ValueChanged<String>? onToggleLabel;
+  final VoidCallback? onToggleUnlabeled;
   final VoidCallback? onClearLabelFilter;
 
   const AppDrawer({
@@ -29,7 +31,9 @@ class AppDrawer extends StatelessWidget {
     this.onReset,
     this.allLabels = const [],
     this.selectedLabels = const {},
+    this.selectedUnlabeled = false,
     this.onToggleLabel,
+    this.onToggleUnlabeled,
     this.onClearLabelFilter,
   });
 
@@ -102,11 +106,13 @@ class AppDrawer extends StatelessWidget {
                 ),
                 const Spacer(),
                 AnimatedOpacity(
-                  opacity: selectedLabels.isNotEmpty ? 1 : 0,
+                  opacity: selectedLabels.isNotEmpty || selectedUnlabeled
+                      ? 1
+                      : 0,
                   duration: Durations.short4,
                   curve: Easing.standard,
                   child: IgnorePointer(
-                    ignoring: selectedLabels.isEmpty,
+                    ignoring: selectedLabels.isEmpty && !selectedUnlabeled,
                     child: TextButton(
                       onPressed: onClearLabelFilter,
                       child: const Text('Clear'),
@@ -115,6 +121,16 @@ class AppDrawer extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          CheckboxListTile(
+            value: selectedUnlabeled,
+            title: const Text('Unlabeled'),
+            secondary: Icon(
+              selectedUnlabeled
+                  ? Icons.label_off_rounded
+                  : Icons.label_off_outlined,
+            ),
+            onChanged: (_) => onToggleUnlabeled?.call(),
           ),
           for (final label in allLabels)
             CheckboxListTile(
