@@ -11,6 +11,7 @@ import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_drawing.dart';
 import 'export_filename_formatter.dart';
+import 'file_name_sanitizer.dart';
 import 'media_utils.dart';
 
 class ExportedNotePayload {
@@ -48,38 +49,15 @@ class _AttachmentExportEntry {
 }
 
 class NoteExporter {
-  static String _sanitizeFileName(String name) {
-    var sanitized = name.replaceAll(RegExp(r'[/\\:*?"<>|]'), '_').trim();
-    if (sanitized.isEmpty) return 'attachment';
-    return sanitized;
-  }
-
   static String _extensionForMime(
     String mimeType, {
     required bool isAudio,
     required bool isImage,
   }) {
-    if (isAudio) {
-      if (mimeType.contains('aac')) return 'm4a';
-      if (mimeType.contains('mp3') || mimeType.contains('mpeg')) return 'mp3';
-      if (mimeType.contains('wav')) return 'wav';
-      if (mimeType.contains('ogg')) return 'ogg';
-      if (mimeType.contains('flac')) return 'flac';
-      return 'm4a';
-    }
-    if (isImage) {
-      if (mimeType.contains('png')) return 'png';
-      if (mimeType.contains('jpeg') || mimeType.contains('jpg')) return 'jpg';
-      if (mimeType.contains('gif')) return 'gif';
-      if (mimeType.contains('webp')) return 'webp';
-      if (mimeType.contains('bmp')) return 'bmp';
-      if (mimeType.contains('svg')) return 'svg';
-      return 'png';
-    }
-    if (mimeType.contains('pdf')) return 'pdf';
-    if (mimeType.contains('zip')) return 'zip';
-    if (mimeType.contains('json')) return 'json';
-    if (mimeType.contains('text') || mimeType.contains('plain')) return 'txt';
+    final ext = extensionForMime(mimeType);
+    if (ext.isNotEmpty) return ext;
+    if (isAudio) return 'm4a';
+    if (isImage) return 'png';
     return 'bin';
   }
 
@@ -89,13 +67,14 @@ class NoteExporter {
     required bool isAudio,
     required bool isImage,
   }) {
-    var sanitized = _sanitizeFileName(rawName);
-    final dotIndex = sanitized.lastIndexOf('.');
-    if (dotIndex > 0 && dotIndex < sanitized.length - 1) {
-      return sanitized;
-    }
-    final ext = _extensionForMime(mimeType, isAudio: isAudio, isImage: isImage);
-    return '$sanitized.$ext';
+    final hasExtension = extensionOf(rawName) != null;
+    final sanitized = hasExtension
+        ? sanitizeFileName(rawName)
+        : sanitizeFileNameWithExtension(
+            rawName,
+            _extensionForMime(mimeType, isAudio: isAudio, isImage: isImage),
+          );
+    return sanitized;
   }
 
   static Future<Uint8List?> _renderDrawingToPng(NoteDrawing drawing) async {
@@ -253,23 +232,15 @@ class NoteExporter {
           }
         }
 
-        var fileName = _ensureFileNameWithExtension(
-          rawName: fallbackName,
-          mimeType: att.mimeType,
-          isAudio: att.isAudio,
-          isImage: att.isImage,
+        var fileName = uniquifyName(
+          _ensureFileNameWithExtension(
+            rawName: fallbackName,
+            mimeType: att.mimeType,
+            isAudio: att.isAudio,
+            isImage: att.isImage,
+          ),
+          usedFileNames.contains,
         );
-
-        if (usedFileNames.contains(fileName)) {
-          final dot = fileName.lastIndexOf('.');
-          final base = dot != -1 ? fileName.substring(0, dot) : fileName;
-          final ext = dot != -1 ? fileName.substring(dot) : '';
-          var counter = 1;
-          while (usedFileNames.contains('${base}_$counter$ext')) {
-            counter++;
-          }
-          fileName = '${base}_$counter$ext';
-        }
         usedFileNames.add(fileName);
 
         attachmentEntries[att.id] = _AttachmentExportEntry(
@@ -285,14 +256,10 @@ class NoteExporter {
         final pngBytes = await _renderDrawingToPng(drawing);
         if (pngBytes == null || pngBytes.isEmpty) continue;
 
-        var fileName = 'drawing_${i + 1}.png';
-        if (usedFileNames.contains(fileName)) {
-          var counter = 1;
-          while (usedFileNames.contains('drawing_${i + 1}_$counter.png')) {
-            counter++;
-          }
-          fileName = 'drawing_${i + 1}_$counter.png';
-        }
+        var fileName = uniquifyName(
+          'drawing_${i + 1}.png',
+          usedFileNames.contains,
+        );
         usedFileNames.add(fileName);
 
         drawingEntries[drawing.id] = _AttachmentExportEntry(
@@ -466,13 +433,7 @@ class NoteExporter {
         title,
         noteDate ?? effectiveTimestamp,
       );
-      if (usedBaseNames.contains(baseSlug)) {
-        var counter = 1;
-        while (usedBaseNames.contains('${baseSlug}_$counter')) {
-          counter++;
-        }
-        baseSlug = '${baseSlug}_$counter';
-      }
+      baseSlug = uniquifyName(baseSlug, usedBaseNames.contains);
       usedBaseNames.add(baseSlug);
 
       final payload = await exportNote(

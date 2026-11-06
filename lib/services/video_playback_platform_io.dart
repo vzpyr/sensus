@@ -7,6 +7,8 @@ import 'package:fc_native_video_thumbnail/fc_native_video_thumbnail.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../utils/file_name_sanitizer.dart';
+
 class VideoThumbnailCache {
   static final Map<String, Uint8List> _memoryThumbnails = {};
   static final Map<String, double> _aspectRatios = {};
@@ -34,19 +36,21 @@ Future<File> _getThumbnailFile(String blobId) async {
   }
 }
 
+String _videoTempFileName(String blobId, String? name) {
+  final raw = (name != null && name.trim().isNotEmpty)
+      ? sanitizeFileName(name)
+      : 'video.mp4';
+  final withExt = extensionOf(raw) == null ? withExtension(raw, 'mp4') : raw;
+  return sanitizeFileName('video_${blobId}_$withExt');
+}
+
 Future<String?> findExistingVideoFilePath({
   required String blobId,
   String? name,
   int? expectedSize,
 }) async {
   final tempDir = await getTemporaryDirectory();
-  String sanitized = (name != null && name.isNotEmpty)
-      ? name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
-      : 'video.mp4';
-  if (!sanitized.contains('.')) {
-    sanitized = '$sanitized.mp4';
-  }
-  final file = File('${tempDir.path}/video_${blobId}_$sanitized');
+  final file = File('${tempDir.path}/${_videoTempFileName(blobId, name)}');
   if (await file.exists()) {
     final len = await file.length();
     if (len > 0 &&
@@ -77,13 +81,7 @@ Future<String> prepareVideoFilePath({
   String? name,
 }) async {
   final tempDir = await getTemporaryDirectory();
-  String sanitized = (name != null && name.isNotEmpty)
-      ? name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
-      : 'video.mp4';
-  if (!sanitized.contains('.')) {
-    sanitized = '$sanitized.mp4';
-  }
-  final file = File('${tempDir.path}/video_${blobId}_$sanitized');
+  final file = File('${tempDir.path}/${_videoTempFileName(blobId, name)}');
   if (!await file.exists() || await file.length() != bytes.length) {
     await file.writeAsBytes(bytes, flush: true);
   }

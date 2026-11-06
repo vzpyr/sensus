@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/note_attachment.dart';
+import '../utils/file_name_sanitizer.dart';
 import '../utils/image_utils.dart';
 import '../utils/media_utils.dart';
 import 'note_audio_card.dart';
@@ -46,7 +47,10 @@ class NoteAttachmentCard extends StatelessWidget {
       final bytes = await loader(attachment.blobId);
       final file = XFile.fromData(
         bytes,
-        name: attachment.name,
+        name: sanitizeFileNameWithExtension(
+          attachment.name,
+          extensionForMime(attachment.mimeType),
+        ),
         mimeType: attachment.mimeType,
       );
       final box = context.findRenderObject() as RenderBox?;

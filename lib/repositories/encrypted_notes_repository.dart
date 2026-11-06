@@ -448,7 +448,8 @@ class EncryptedNotesRepository extends ChangeNotifier
         allReferenced.add(note.imageBlobId!);
       }
       for (final block in note.blocks) {
-        if (block.type == NoteBlockType.attachment && block.attachment != null) {
+        if (block.type == NoteBlockType.attachment &&
+            block.attachment != null) {
           if (block.attachment!.blobId.isNotEmpty) {
             allReferenced.add(block.attachment!.blobId);
           }

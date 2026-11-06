@@ -244,25 +244,31 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     String? anchorId,
   }) async {
     var anchor = anchorId;
-    for (final pasted in attachments) {
-      if (!mounted || _isDisposed) return;
-      final block = await buildMediaBlock(
-        name: pasted.name,
-        bytes: pasted.bytes,
-        mimeType: pasted.mimeType,
-        storeBlob: widget.repository.storeBlob,
-        isCancelled: () => !mounted || _isDisposed,
-      );
-      if (!mounted || _isDisposed) {
-        final blobId = block?.attachment?.blobId;
-        if (blobId != null && blobId.isNotEmpty) {
-          unawaited(widget.repository.deleteBlob(blobId));
+    try {
+      for (final pasted in attachments) {
+        if (!mounted || _isDisposed) return;
+        final block = await buildMediaBlock(
+          name: pasted.name,
+          bytes: pasted.bytes,
+          mimeType: pasted.mimeType,
+          storeBlob: widget.repository.storeBlob,
+          isCancelled: () => !mounted || _isDisposed,
+        );
+        if (!mounted || _isDisposed) {
+          final blobId = block?.attachment?.blobId;
+          if (blobId != null && blobId.isNotEmpty) {
+            unawaited(widget.repository.deleteBlob(blobId));
+          }
+          return;
         }
-        return;
+        if (block != null) {
+          _insertBlock(block, anchorId: anchor);
+          anchor = block.id;
+        }
       }
-      if (block != null) {
-        _insertBlock(block, anchorId: anchor);
-        anchor = block.id;
+    } catch (error) {
+      if (mounted && !_isDisposed) {
+        _showAttachmentError('attachment', error);
       }
     }
   }
@@ -1363,7 +1369,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Could not add $kind')));
+        .showSnackBar(SnackBar(content: Text('Could not add $kind: $error')));
   }
 
   void _showBackgroundModal() {

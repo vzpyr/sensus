@@ -31,7 +31,8 @@ class NoteEditorHistory extends ChangeNotifier {
   bool get canRedo => _redoStack.isNotEmpty;
   bool get isRestoring => _isRestoring;
 
-  NoteEditorSnapshot? get currentSnapshot => _undoStack.isNotEmpty ? _undoStack.last : null;
+  NoteEditorSnapshot? get currentSnapshot =>
+      _undoStack.isNotEmpty ? _undoStack.last : null;
 
   void capture(StateCapture mutation) {
     if (_isRestoring) {
@@ -74,7 +75,9 @@ class NoteEditorHistory extends ChangeNotifier {
       }
     }
 
-    _decrementBlobRefs(_undoStack.isNotEmpty ? _undoStack.last.referencedBlobIds : {});
+    _decrementBlobRefs(
+      _undoStack.isNotEmpty ? _undoStack.last.referencedBlobIds : {},
+    );
     _incrementBlobRefs(snapshot.referencedBlobIds);
 
     _undoStack.add(snapshot);
@@ -177,7 +180,9 @@ class NoteEditorHistory extends ChangeNotifier {
     for (int i = 0; i < a.checklist.length; i++) {
       final ca = a.checklist[i];
       final cb = b.checklist[i];
-      if (ca.id != cb.id || ca.text != cb.text || ca.isChecked != cb.isChecked) {
+      if (ca.id != cb.id ||
+          ca.text != cb.text ||
+          ca.isChecked != cb.isChecked) {
         return false;
       }
     }
@@ -200,8 +205,10 @@ class NoteEditorHistory extends ChangeNotifier {
       for (int i = 0; i < a.drawing!.strokes.length; i++) {
         final sa = a.drawing!.strokes[i];
         final sb = b.drawing!.strokes[i];
-        if (sa.colorValue != sb.colorValue || sa.strokeWidth != sb.strokeWidth ||
-            sa.tool != sb.tool || sa.points.length != sb.points.length) {
+        if (sa.colorValue != sb.colorValue ||
+            sa.strokeWidth != sb.strokeWidth ||
+            sa.tool != sb.tool ||
+            sa.points.length != sb.points.length) {
           return false;
         }
         for (int p = 0; p < sa.points.length; p++) {

@@ -405,17 +405,33 @@ class _HomeScreenState extends State<HomeScreen>
 
       var importedCount = 0;
       for (final file in result) {
-        final rawText = utf8.decode(
-          await file.readAsBytes(),
-          allowMalformed: true,
-        );
-        widget.repository.saveNote(
-          MarkdownImporter.createNoteFromMarkdown(markdown: rawText),
-        );
-        importedCount++;
+        try {
+          final rawText = utf8.decode(
+            await file.readAsBytes(),
+            allowMalformed: true,
+          );
+          await widget.repository.saveNote(
+            MarkdownImporter.createNoteFromMarkdown(
+              markdown: rawText,
+              fallbackTitle: file.name,
+            ),
+          );
+          importedCount++;
+        } catch (_) {
+          continue;
+        }
       }
 
       if (!mounted) return;
+      if (importedCount == 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to import notes'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(

@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 
 import '../utils/clipboard_paste_contract.dart';
 import '../utils/clipboard_paste_platform.dart';
+import '../utils/file_name_sanitizer.dart';
 import '../utils/image_utils.dart';
+import '../utils/media_utils.dart';
 
 const _supportedKeyboardMimeTypes = <String>[
   'image/png',
@@ -38,11 +40,10 @@ class PastedAttachment {
     final prepared = await prepareImageBytes(bytes);
     if (identical(prepared, bytes)) return this;
     final detectedMime = detectImageMime(prepared) ?? mimeType;
-    final ext = _extensionForMime(detectedMime);
-    final dot = name.lastIndexOf('.');
-    final baseName = dot <= 0 ? name : name.substring(0, dot);
+    final ext = extensionForMime(detectedMime);
+    if (ext.isEmpty) return this;
     return PastedAttachment(
-      name: '$baseName.$ext',
+      name: sanitizeFileNameWithExtension(name, ext),
       mimeType: detectedMime,
       bytes: prepared,
     );
@@ -164,7 +165,7 @@ class ClipboardPasteService {
           ? 'Pasted image ${index + 1}.${_extensionForMime(mimeType)}'
           : 'Pasted file ${index + 1}';
     }
-    if (name.contains('.')) return name;
+    if (extensionOf(name) != null) return name;
     return mimeType.startsWith('image/')
         ? '$name.${_extensionForMime(mimeType)}'
         : name;
@@ -211,21 +212,16 @@ String? detectImageMime(Uint8List bytes) {
 }
 
 String _extensionForMime(String mimeType) {
-  return switch (mimeType) {
-    'image/jpeg' || 'image/jpg' => 'jpg',
-    'image/gif' => 'gif',
-    'image/webp' => 'webp',
-    'image/bmp' => 'bmp',
-    'image/tiff' => 'tiff',
-    _ => 'png',
-  };
+  final ext = extensionForMime(mimeType);
+  return ext.isEmpty ? 'png' : ext;
 }
 
 String _nameFromUri(String uri, String mimeType) {
   final segments = Uri.tryParse(uri)?.pathSegments ?? const <String>[];
   final raw = segments.isEmpty ? '' : Uri.decodeComponent(segments.last);
-  if (raw.contains('.')) return raw;
-  return 'Pasted image.${_extensionForMime(mimeType)}';
+  if (extensionOf(raw) != null) return raw;
+  final ext = _extensionForMime(mimeType);
+  return 'Pasted image.$ext';
 }
 
 Future<ClipboardPastePayload?> _defaultReadPayload() => readClipboardPayload();

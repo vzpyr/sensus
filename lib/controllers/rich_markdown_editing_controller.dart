@@ -559,7 +559,9 @@ class RichMarkdownEditingController extends TextEditingController {
       blockId: '',
       text: text,
       selection: selection,
-      charFormats: List<Set<InlineFormat>>.from(_charFormats.map((s) => Set<InlineFormat>.from(s))),
+      charFormats: List<Set<InlineFormat>>.from(
+        _charFormats.map((s) => Set<InlineFormat>.from(s)),
+      ),
       lineHeadings: List<HeadingLevel>.from(_lineHeadings),
       activeTypingFormats: Set<InlineFormat>.from(_activeTypingFormats),
       hasExplicitTypingFormat: _hasExplicitTypingFormat,

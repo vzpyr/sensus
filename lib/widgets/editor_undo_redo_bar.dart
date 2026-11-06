@@ -44,17 +44,13 @@ class EditorUndoRedoBar extends StatelessWidget {
                   focusNode: _nonFocusable,
                   icon: const Icon(Icons.undo_rounded),
                   tooltip: 'Undo',
-                  onPressed: history.canUndo
-                      ? () => _runAction(onUndo)
-                      : null,
+                  onPressed: history.canUndo ? () => _runAction(onUndo) : null,
                 ),
                 IconButton(
                   focusNode: _nonFocusable,
                   icon: const Icon(Icons.redo_rounded),
                   tooltip: 'Redo',
-                  onPressed: history.canRedo
-                      ? () => _runAction(onRedo)
-                      : null,
+                  onPressed: history.canRedo ? () => _runAction(onRedo) : null,
                 ),
               ],
             ),

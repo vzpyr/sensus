@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../services/video_playback_platform.dart';
+import 'file_name_sanitizer.dart';
 import 'image_utils.dart';
 
 const _uuid = Uuid();
@@ -345,6 +346,36 @@ String detectMimeType({String? name, Uint8List? bytes, String? data}) {
   return 'application/octet-stream';
 }
 
+String extensionForMime(String mimeType) {
+  final lower = mimeType.toLowerCase();
+  return switch (lower) {
+    'image/jpeg' || 'image/jpg' => 'jpg',
+    'image/png' => 'png',
+    'image/gif' => 'gif',
+    'image/webp' => 'webp',
+    'image/bmp' => 'bmp',
+    'image/svg+xml' => 'svg',
+    'image/tiff' => 'tiff',
+    'audio/mpeg' => 'mp3',
+    'audio/mp4' => 'm4a',
+    'audio/aac' || 'audio/x-hx-aac-adts' => 'm4a',
+    'audio/wav' || 'audio/x-wav' => 'wav',
+    'audio/ogg' || 'application/ogg' => 'ogg',
+    'audio/flac' => 'flac',
+    'audio/opus' => 'opus',
+    'video/mp4' => 'mp4',
+    'video/quicktime' => 'mov',
+    'video/webm' => 'webm',
+    'video/x-matroska' => 'mkv',
+    'video/x-msvideo' => 'avi',
+    'application/pdf' => 'pdf',
+    'application/zip' => 'zip',
+    'application/json' => 'json',
+    'text/plain' => 'txt',
+    _ => '',
+  };
+}
+
 Future<NoteBlock?> buildMediaBlock({
   required String name,
   required Uint8List bytes,
@@ -427,7 +458,7 @@ Future<NoteBlock?> buildVideoBlock({
     attachment: NoteAttachment(
       id: _uuid.v4(),
       type: AttachmentType.video,
-      name: name,
+      name: sanitizeFileName(name),
       blobId: blobId,
       mimeType: effectiveMime,
       sizeBytes: bytes.length,
@@ -457,7 +488,7 @@ Future<NoteBlock?> buildAudioBlock({
     attachment: NoteAttachment(
       id: _uuid.v4(),
       type: AttachmentType.audio,
-      name: name,
+      name: sanitizeFileName(name),
       blobId: blobId,
       mimeType: effectiveMime,
       sizeBytes: bytes.length,
@@ -479,20 +510,14 @@ Future<NoteBlock?> buildImageBlock({
   if (isCancelled?.call() == true) return null;
   final detected = detectMimeType(name: name, bytes: prepared);
   final effectiveMime = detected.startsWith('image/') ? detected : mimeType;
-  var effectiveName = name;
+  var effectiveName = sanitizeFileName(name);
   if (effectiveMime == 'image/jpeg' &&
       !effectiveName.toLowerCase().endsWith('.jpg') &&
       !effectiveName.toLowerCase().endsWith('.jpeg')) {
-    final dot = effectiveName.lastIndexOf('.');
-    effectiveName = dot > 0
-        ? '${effectiveName.substring(0, dot)}.jpg'
-        : '$effectiveName.jpg';
+    effectiveName = withExtension(effectiveName, 'jpg');
   } else if (effectiveMime == 'image/png' &&
       !effectiveName.toLowerCase().endsWith('.png')) {
-    final dot = effectiveName.lastIndexOf('.');
-    effectiveName = dot > 0
-        ? '${effectiveName.substring(0, dot)}.png'
-        : '$effectiveName.png';
+    effectiveName = withExtension(effectiveName, 'png');
   }
   final blobId = await storeBlob(prepared, mimeType: effectiveMime);
   if (isCancelled?.call() == true) return null;
@@ -530,7 +555,7 @@ Future<NoteBlock?> buildFileBlock({
     attachment: NoteAttachment(
       id: _uuid.v4(),
       type: AttachmentType.file,
-      name: name,
+      name: sanitizeFileName(name),
       blobId: blobId,
       mimeType: effectiveMime,
       sizeBytes: bytes.length,
@@ -638,7 +663,7 @@ String formatFileSize(int bytes) {
   const kilobyte = 1024;
   if (bytes < kilobyte) return '$bytes B';
   if (bytes < kilobyte * kilobyte) {
-    return '${(bytes / kilobyte).toStringAsFixed(1)} KB';
+    return '${(bytes / kilobyte).toStringAsFixed(1)} kB';
   }
   return '${(bytes / (kilobyte * kilobyte)).toStringAsFixed(1)} MB';
 }
