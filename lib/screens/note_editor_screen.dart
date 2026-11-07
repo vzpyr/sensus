@@ -918,10 +918,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
 
     if (mounted) {
+      final previousFolder = isArchived ? NoteFolder.archive : NoteFolder.notes;
+      final noteId = _noteId;
+      final repository = widget.repository;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isArchived ? 'Note unarchived' : 'Note archived'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              repository.updateNotesFolder([noteId], previousFolder);
+            },
+          ),
         ),
       );
       Navigator.of(context).pop();
@@ -940,6 +949,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
 
     final isTrash = _folder == NoteFolder.trash;
+    final previousFolder = _folder;
     if (!isTrash) {
       _history.capture(() {
         _folder = NoteFolder.trash;
@@ -979,9 +989,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         widget.repository.saveNote(note);
       }
       if (mounted) {
+        final noteId = _noteId;
+        final repository = widget.repository;
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Note moved to trash')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Note moved to trash'),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () {
+                repository.updateNotesFolder([noteId], previousFolder);
+              },
+            ),
+          ),
+        );
       }
     }
 
@@ -1001,7 +1022,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_isPinned ? 'Note pinned' : 'Note unpinned')),
+          SnackBar(
+            content: Text(_isPinned ? 'Note pinned' : 'Note unpinned'),
+            action: SnackBarAction(label: 'Undo', onPressed: _togglePin),
+          ),
         );
       }
     });
