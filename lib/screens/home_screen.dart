@@ -228,8 +228,27 @@ class _HomeScreenState extends State<HomeScreen>
     final allPinned =
         selectedNotes.isNotEmpty && selectedNotes.every((n) => n.isPinned);
 
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+
     widget.repository.updateNotesPinned(targetIds, !allPinned);
     _exitSelectionMode();
+
+    final singular = allPinned ? 'Note unpinned' : 'Note pinned';
+    final plural = allPinned ? 'notes unpinned' : 'notes pinned';
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          targetIds.length == 1 ? singular : '${targetIds.length} $plural',
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            widget.repository.updateNotesPinned(targetIds, allPinned);
+          },
+        ),
+      ),
+    );
   }
 
   void _handleArchivePressed() {
