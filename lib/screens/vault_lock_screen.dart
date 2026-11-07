@@ -135,44 +135,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         return;
       }
 
-      final repository = await EncryptedNotesRepository.load(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-      );
-      NoteImageAttachment.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
-          repository.isBlobPinned(blobId);
-      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
-          repository.setBlobPinned(blobId, pinned);
-      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
-          repository.evictBlob(blobId);
-      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
-          repository.storeBlob(bytes, mimeType: mimeType);
-      NoteAudioCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteVideoCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-
-      final syncService = SyncService(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-        onRemoteChangesApplied: () async {
-          await _applyRemoteChanges(repository);
-        },
-      );
-      repository.syncService = syncService;
-      unawaited(syncService.initialize());
-      unawaited(repository.cleanupOrphanBlobs());
-      unawaited(_runTrashAutoDelete(repository));
+      final repository = await _initializeRepository(key);
 
       _passphraseController.clear();
 
@@ -189,6 +152,48 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         _errorMessage = 'Failed to unlock vault';
       });
     }
+  }
+
+  Future<EncryptedNotesRepository> _initializeRepository(SecretKey key) async {
+    final repository = await EncryptedNotesRepository.load(
+      database: widget.database,
+      encryptionService: widget.encryptionService,
+      secretKey: key,
+      blobStorage: widget.blobStorage,
+    );
+    NoteImageAttachment.defaultBlobLoader = (blobId) =>
+        repository.readBlobBytes(blobId);
+    NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
+        repository.isBlobDownloaded(blobId);
+    NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
+        repository.isBlobDownloaded(blobId);
+    NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
+        repository.isBlobPinned(blobId);
+    NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
+        repository.setBlobPinned(blobId, pinned);
+    NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
+        repository.evictBlob(blobId);
+    NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
+        repository.storeBlob(bytes, mimeType: mimeType);
+    NoteAudioCard.defaultBlobLoader = (blobId) =>
+        repository.readBlobBytes(blobId);
+    NoteVideoCard.defaultBlobLoader = (blobId) =>
+        repository.readBlobBytes(blobId);
+
+    final syncService = SyncService(
+      database: widget.database,
+      encryptionService: widget.encryptionService,
+      secretKey: key,
+      blobStorage: widget.blobStorage,
+      onRemoteChangesApplied: () async {
+        await _applyRemoteChanges(repository);
+      },
+    );
+    repository.syncService = syncService;
+    unawaited(syncService.initialize());
+    unawaited(repository.cleanupOrphanBlobs());
+    unawaited(_runTrashAutoDelete(repository));
+    return repository;
   }
 
   Future<void> _applyRemoteChanges(EncryptedNotesRepository repository) async {
@@ -238,44 +243,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         canaryMac: Uint8List.fromList(canary.mac.bytes),
       );
 
-      final repository = await EncryptedNotesRepository.load(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-      );
-      NoteImageAttachment.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
-          repository.isBlobPinned(blobId);
-      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
-          repository.setBlobPinned(blobId, pinned);
-      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
-          repository.evictBlob(blobId);
-      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
-          repository.storeBlob(bytes, mimeType: mimeType);
-      NoteAudioCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteVideoCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-
-      final syncService = SyncService(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-        onRemoteChangesApplied: () async {
-          await _applyRemoteChanges(repository);
-        },
-      );
-      repository.syncService = syncService;
-      unawaited(syncService.initialize());
-      unawaited(repository.cleanupOrphanBlobs());
-      unawaited(_runTrashAutoDelete(repository));
+      final repository = await _initializeRepository(key);
 
       _passphraseController.clear();
       _confirmController.clear();
@@ -334,44 +302,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
         return;
       }
 
-      final repository = await EncryptedNotesRepository.load(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-      );
-      NoteImageAttachment.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
-          repository.isBlobDownloaded(blobId);
-      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
-          repository.isBlobPinned(blobId);
-      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
-          repository.setBlobPinned(blobId, pinned);
-      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
-          repository.evictBlob(blobId);
-      NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
-          repository.storeBlob(bytes, mimeType: mimeType);
-      NoteAudioCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-      NoteVideoCard.defaultBlobLoader = (blobId) =>
-          repository.readBlobBytes(blobId);
-
-      final syncService = SyncService(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        secretKey: key,
-        blobStorage: widget.blobStorage,
-        onRemoteChangesApplied: () async {
-          await _applyRemoteChanges(repository);
-        },
-      );
-      repository.syncService = syncService;
-      unawaited(syncService.initialize());
-      unawaited(repository.cleanupOrphanBlobs());
-      unawaited(_runTrashAutoDelete(repository));
+      final repository = await _initializeRepository(key);
 
       _passphraseController.clear();
 
@@ -434,35 +365,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   }
 
   void _showResetConfirmationDialog() {
-    final theme = Theme.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: Icon(
-            Icons.warning_amber_rounded,
-            color: theme.colorScheme.error,
-          ),
-          title: const Text('Reset vault?'),
-          content: const Text(
-            'This will permanently delete all encrypted notes and settings. This action cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                _resetVault();
-              },
-              child: const Text('Reset'),
-            ),
-          ],
-        );
-      },
-    );
+    ResetVaultDialog.show(context: context, onReset: _resetVault);
   }
 
   @override

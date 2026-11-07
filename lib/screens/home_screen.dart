@@ -1,21 +1,17 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../models/models.dart';
+import '../repositories/encrypted_notes_repository.dart';
 import '../repositories/notes_repository.dart';
 import '../services/link_preview_service.dart';
 import '../services/trash_auto_delete_service.dart';
-import '../utils/markdown_importer.dart';
-import '../utils/note_exporter.dart';
+import '../theme/sensus_tokens.dart';
+import '../utils/note_transfer_actions.dart';
 import '../widgets/widgets.dart';
 import 'settings_screen.dart';
-import '../repositories/encrypted_notes_repository.dart';
-import '../theme/sensus_tokens.dart';
 
 class HomeScreen extends StatefulWidget {
   final NotesRepository repository;
@@ -369,134 +365,20 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showResetConfirmationDialog() {
-    final theme = Theme.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: Icon(
-            Icons.warning_amber_rounded,
-            color: theme.colorScheme.error,
-          ),
-          title: const Text('Reset vault?'),
-          content: const Text(
-            'This will permanently delete all encrypted notes and settings. This action cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.of(dialogContext).pop();
-                widget.onResetVault?.call();
-              },
-              child: const Text('Reset'),
-            ),
-          ],
-        );
-      },
-    );
+    if (widget.onResetVault == null) return;
+    ResetVaultDialog.show(context: context, onReset: widget.onResetVault!);
   }
 
-  Future<void> _exportAllNotes() async {
-    final notes = widget.repository.getAllNotes();
-    if (notes.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No notes to export'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
+  Future<void> _exportAllNotes() => NoteTransferActions.exportAllNotes(
+    context: context,
+    notes: widget.repository.getAllNotes(),
+  );
 
-    try {
-      final payload = await NoteExporter.exportAllNotes(notes: notes);
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box != null
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-
-      final file = payload.toXFile();
-      await SharePlatform.instance.share(
-        ShareParams(
-          files: [file],
-          fileNameOverrides: [payload.fileName],
-          subject: 'Sensus Notes Export',
-          sharePositionOrigin: origin,
-        ),
+  Future<void> _importMarkdownFiles() =>
+      NoteTransferActions.importMarkdownFiles(
+        context: context,
+        repository: widget.repository,
       );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to export notes: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
-  Future<void> _importMarkdownFiles() async {
-    try {
-      final result = await FilePicker.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['md'],
-      );
-      if (result.isEmpty) return;
-
-      var importedCount = 0;
-      for (final file in result) {
-        try {
-          final rawText = utf8.decode(
-            await file.readAsBytes(),
-            allowMalformed: true,
-          );
-          await widget.repository.saveNote(
-            MarkdownImporter.createNoteFromMarkdown(
-              markdown: rawText,
-              fallbackTitle: file.name,
-            ),
-          );
-          importedCount++;
-        } catch (_) {
-          continue;
-        }
-      }
-
-      if (!mounted) return;
-      if (importedCount == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to import notes'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            importedCount == 1
-                ? 'Imported 1 note'
-                : 'Imported $importedCount notes',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to import notes: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
