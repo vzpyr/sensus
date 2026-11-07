@@ -1,20 +1,19 @@
-FROM ghcr.io/cirruslabs/flutter:stable AS flutter-builder
+FROM debian:bookworm-slim AS flutter-builder
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git unzip && \
+    git clone --depth 1 --branch 3.47.9 https://github.com/flutter/flutter.git /flutter
+ENV PATH="/flutter/bin:${PATH}"
 WORKDIR /app
-COPY pubspec.yaml pubspec.lock ./
+COPY pubspec.* ./
 RUN flutter pub get
-COPY assets/ ./assets/
-COPY lib/ ./lib/
-COPY web/ ./web/
+COPY . .
 RUN flutter build web --release
 
 FROM golang:1.27.3-alpine AS go-builder
 WORKDIR /build
-COPY server/go.mod server/go.sum ./
-RUN go mod download
-COPY server/main.go ./
+COPY server/ ./
 COPY --from=flutter-builder /app/build/web ./web
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /sensus-sync .
+RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /sensus-server .
 
 FROM scratch
-COPY --from=go-builder /sensus-sync /sensus-sync
-ENTRYPOINT ["/sensus-sync"]
+COPY --from=go-builder /sensus-server /sensus-server
+ENTRYPOINT ["/sensus-server"]

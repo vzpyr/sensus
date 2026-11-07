@@ -1,4 +1,4 @@
-module sensus-sync
+module sensus-server
 
 go 1.27.3
 
