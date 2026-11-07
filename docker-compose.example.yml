@@ -1,0 +1,9 @@
+services:
+  sensus-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: sensus-server:latest
+    container_name: sensus-server
+    restart: unless-stopped
+    env_file: .env
