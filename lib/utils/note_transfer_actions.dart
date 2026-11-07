@@ -52,12 +52,8 @@ abstract final class NoteTransferActions {
   }) async {
     if (notes.isEmpty) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No notes to export'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('No notes to export')));
       return;
     }
 
@@ -79,12 +75,9 @@ abstract final class NoteTransferActions {
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to export notes: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to export notes: $error')));
     }
   }
 
@@ -120,12 +113,9 @@ abstract final class NoteTransferActions {
 
       if (!context.mounted) return;
       if (importedCount == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to import notes'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Failed to import notes')));
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
@@ -135,17 +125,13 @@ abstract final class NoteTransferActions {
                 ? 'Imported 1 note'
                 : 'Imported $importedCount notes',
           ),
-          behavior: SnackBarBehavior.floating,
         ),
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to import notes: $error'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to import notes: $error')));
     }
   }
 }
