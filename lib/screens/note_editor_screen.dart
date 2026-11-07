@@ -15,6 +15,7 @@ import '../services/clipboard_paste_service.dart';
 import '../services/link_preview_service.dart';
 import '../theme/sensus_tokens.dart';
 import '../utils/image_utils.dart';
+import '../utils/note_transfer_actions.dart';
 import '../widgets/widgets.dart';
 
 class NoteEditorScreen extends StatefulWidget {
@@ -262,7 +263,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       isTrash: _controller.folder == NoteFolder.trash,
       onTogglePin: _togglePin,
       onClone: _controller.cloneNote,
-      onExport: () => _controller.exportNote(context),
+      onExport: () {
+        if (!_controller.hasContent) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Cannot export empty note')),
+          );
+          return;
+        }
+        _controller.saveCurrentNote();
+        NoteTransferActions.exportNote(
+          context: context,
+          title: _controller.titleController.text.trim(),
+          blocks: _controller.blocks,
+          labels: _controller.labels,
+          loadBlobBytes: widget.repository.readBlobBytes,
+          onShowMessage: (msg) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(msg)));
+          },
+        );
+      },
       onArchive: _archiveNote,
       onDelete: _deleteNote,
     );

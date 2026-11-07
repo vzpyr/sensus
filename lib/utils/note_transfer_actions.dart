@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,41 @@ import 'markdown_importer.dart';
 import 'note_exporter.dart';
 
 abstract final class NoteTransferActions {
+  static Future<void> exportNote({
+    required BuildContext context,
+    required String title,
+    required List<NoteBlock> blocks,
+    required List<String> labels,
+    required Future<Uint8List> Function(String blobId) loadBlobBytes,
+    void Function(String message)? onShowMessage,
+  }) async {
+    try {
+      final payload = await NoteExporter.exportNote(
+        title: title,
+        blocks: blocks,
+        labels: labels,
+        loadBlobBytes: loadBlobBytes,
+      );
+
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
+      final file = payload.toXFile();
+
+      await SharePlatform.instance.share(
+        ShareParams(
+          files: [file],
+          fileNameOverrides: [payload.fileName],
+          subject: title.isNotEmpty ? title : null,
+          sharePositionOrigin: origin,
+        ),
+      );
+    } catch (error) {
+      onShowMessage?.call('Failed to export note: $error');
+    }
+  }
+
   static Future<void> exportAllNotes({
     required BuildContext context,
     required List<Note> notes,

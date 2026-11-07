@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
@@ -12,10 +10,11 @@ import '../platform/clipboard/clipboard_paste_platform.dart';
 import '../repositories/notes_repository.dart';
 import '../services/clipboard_paste_service.dart';
 import '../services/link_preview_service.dart';
-import '../utils/attachment_builder.dart';
-import '../utils/note_exporter.dart';
 import '../utils/search_highlight_helper.dart';
 import '../widgets/widgets.dart';
+import 'editor_block_mutator.dart';
+import 'editor_clipboard_handler.dart';
+import 'editor_link_preview_coordinator.dart';
 import 'note_editor_history.dart';
 import 'note_search_controller.dart';
 import 'rich_markdown_editing_controller.dart';
@@ -23,8 +22,9 @@ import 'rich_markdown_editing_controller.dart';
 class NoteEditorController extends ChangeNotifier {
   final NotesRepository repository;
   final Note? initialNote;
-  final ClipboardPasteService clipboardPasteService;
-  final LinkPreviewService linkPreviewService;
+
+  late final EditorClipboardHandler _clipboardHandler;
+  late final EditorLinkPreviewCoordinator _previewCoordinator;
 
   late String _noteId;
   late DateTime _createdAt;
@@ -48,7 +48,6 @@ class NoteEditorController extends ChangeNotifier {
 
   final Map<String, RichMarkdownEditingController> _textControllers = {};
   final Map<String, FocusNode> _textFocusNodes = {};
-  final Map<String, Timer> _linkPreviewTimers = {};
   Timer? _autoSaveTimer;
 
   RichMarkdownEditingController? _fallbackController;
@@ -64,9 +63,16 @@ class NoteEditorController extends ChangeNotifier {
     NoteAddOption? initialAddOption,
     ClipboardPasteService? clipboardPasteService,
     LinkPreviewService? linkPreviewService,
-  }) : clipboardPasteService =
-           clipboardPasteService ?? const ClipboardPasteService(),
-       linkPreviewService = linkPreviewService ?? LinkPreviewService() {
+  }) {
+    _clipboardHandler = EditorClipboardHandler(
+      clipboardPasteService:
+          clipboardPasteService ?? const ClipboardPasteService(),
+      storeBlob: repository.storeBlob,
+      deleteBlob: repository.deleteBlob,
+    );
+    _previewCoordinator = EditorLinkPreviewCoordinator(
+      service: linkPreviewService ?? LinkPreviewService(),
+    );
     _init(initialAddOption);
   }
 
@@ -216,7 +222,7 @@ class NoteEditorController extends ChangeNotifier {
   }
 
   Future<void> handlePasteShortcut(NoteBlock block) async {
-    final result = await clipboardPasteService.read();
+    final result = await _clipboardHandler.readClipboard();
     if (_isDisposed) return;
 
     switch (result) {
@@ -235,26 +241,13 @@ class NoteEditorController extends ChangeNotifier {
   }) async {
     var anchor = anchorId;
     try {
-      for (final pasted in attachments) {
-        if (_isDisposed) return;
-        final block = await buildMediaBlock(
-          name: pasted.name,
-          bytes: pasted.bytes,
-          mimeType: pasted.mimeType,
-          storeBlob: repository.storeBlob,
-          isCancelled: () => _isDisposed,
-        );
-        if (_isDisposed) {
-          final blobId = block?.attachment?.blobId;
-          if (blobId != null && blobId.isNotEmpty) {
-            unawaited(repository.deleteBlob(blobId));
-          }
-          return;
-        }
-        if (block != null) {
-          insertBlock(block, anchorId: anchor);
-          anchor = block.id;
-        }
+      final blocks = await _clipboardHandler.processAttachments(
+        attachments: attachments,
+        isCancelled: () => _isDisposed,
+      );
+      for (final block in blocks) {
+        insertBlock(block, anchorId: anchor);
+        anchor = block.id;
       }
     } catch (error) {
       if (!_isDisposed) {
@@ -297,68 +290,37 @@ class NoteEditorController extends ChangeNotifier {
   void pasteTextIntoBlock(NoteBlock block, String text) {
     final index = _blocks.indexWhere((b) => b.id == block.id);
     if (index < 0) return;
-    final controller = getTextController(block);
-    final current = controller.text;
-    final selection = controller.selection;
-    final start = selection.isValid ? selection.start : current.length;
-    final end = selection.isValid ? selection.end : current.length;
-    final updated = current.replaceRange(start, end, text);
-    controller.value = TextEditingValue(
-      text: updated,
-      selection: TextSelection.collapsed(offset: start + text.length),
+    _clipboardHandler.pasteTextIntoBlock(
+      block: block,
+      text: text,
+      controller: getTextController(block),
+      onTextChanged: (updated) {
+        _blocks[index] = block.copyWith(text: updated);
+        checkLinkPreview(block.id, updated, immediate: true);
+        notifyListeners();
+      },
     );
-    _blocks[index] = block.copyWith(text: updated);
-    checkLinkPreview(block.id, updated, immediate: true);
-    notifyListeners();
   }
 
   void checkLinkPreview(String blockId, String text, {bool immediate = false}) {
-    if (!LinkPreviewService.previewsEnabled.value) return;
-    final url = linkPreviewService.extractFirstUrl(text);
     final index = _blocks.indexWhere((b) => b.id == blockId);
     if (index < 0) return;
-    final currentBlock = _blocks[index];
-
-    if (url == null) {
-      _linkPreviewTimers.remove(blockId)?.cancel();
-      if (currentBlock.linkPreview != null) {
-        _blocks[index] = currentBlock.copyWith(clearLinkPreview: true);
+    _previewCoordinator.checkPreview(
+      blockId: blockId,
+      text: text,
+      currentBlock: _blocks[index],
+      immediate: immediate,
+      onApply: (preview) {
+        if (_isDisposed) return;
+        final idx = _blocks.indexWhere((b) => b.id == blockId);
+        if (idx < 0) return;
+        _blocks[idx] = preview != null
+            ? _blocks[idx].copyWith(linkPreview: preview)
+            : _blocks[idx].copyWith(clearLinkPreview: true);
         scheduleAutoSave();
         notifyListeners();
-      }
-      return;
-    }
-
-    if (currentBlock.linkPreview != null &&
-        currentBlock.linkPreview!.url == url) {
-      return;
-    }
-
-    _linkPreviewTimers.remove(blockId)?.cancel();
-
-    if (immediate) {
-      _fetchAndApplyLinkPreview(blockId, url);
-    } else {
-      _linkPreviewTimers[blockId] = Timer(
-        const Duration(milliseconds: 600),
-        () => _fetchAndApplyLinkPreview(blockId, url),
-      );
-    }
-  }
-
-  Future<void> _fetchAndApplyLinkPreview(String blockId, String url) async {
-    final preview = await linkPreviewService.fetchMetadata(url);
-    if (_isDisposed) return;
-    final index = _blocks.indexWhere((b) => b.id == blockId);
-    if (index < 0) return;
-    final currentBlock = _blocks[index];
-    if (linkPreviewService.extractFirstUrl(currentBlock.text) != url) return;
-
-    _blocks[index] = preview != null
-        ? currentBlock.copyWith(linkPreview: preview)
-        : currentBlock.copyWith(clearLinkPreview: true);
-    scheduleAutoSave();
-    notifyListeners();
+      },
+    );
   }
 
   RichMarkdownEditingController get activeTextController {
@@ -843,143 +805,44 @@ class NoteEditorController extends ChangeNotifier {
     }
   }
 
-  Future<void> exportNote(BuildContext context) async {
-    if (!hasContent) {
-      onShowMessage?.call('Cannot export empty note');
-      return;
-    }
-
-    saveCurrentNote();
-
-    final title = _titleController.text.trim();
-    try {
-      final payload = await NoteExporter.exportNote(
-        title: title,
-        blocks: _blocks,
-        labels: _labels,
-        loadBlobBytes: repository.readBlobBytes,
-      );
-
-      final box = context.findRenderObject() as RenderBox?;
-      final origin = box != null
-          ? box.localToGlobal(Offset.zero) & box.size
-          : null;
-      final file = payload.toXFile();
-
-      await SharePlatform.instance.share(
-        ShareParams(
-          files: [file],
-          fileNameOverrides: [payload.fileName],
-          subject: title.isNotEmpty ? title : null,
-          sharePositionOrigin: origin,
-        ),
-      );
-    } catch (error) {
-      onShowMessage?.call('Failed to export note: $error');
-    }
-  }
-
   void insertBlock(NoteBlock newBlock, {String? anchorId}) {
     _history.capture(() {
       syncTextControllersToBlocks();
-      int targetIndex = _blocks.indexWhere(
-        (b) => b.id == (anchorId ?? _activeBlockId),
+      final (updatedBlocks, newActiveId) = EditorBlockMutator.insertBlock(
+        blocks: _blocks,
+        newBlock: newBlock,
+        anchorId: anchorId,
+        activeBlockId: _activeBlockId,
+        getTextController: (id) => _textControllers[id],
+        onDisposeController: (id) {
+          _textControllers.remove(id)?.dispose();
+          _textFocusNodes.remove(id)?.dispose();
+        },
       );
-      if (targetIndex < 0) {
-        targetIndex = _blocks.isEmpty ? 0 : _blocks.length - 1;
-      }
-
-      if (_blocks.isNotEmpty &&
-          targetIndex < _blocks.length &&
-          _blocks[targetIndex].type == NoteBlockType.text) {
-        final currentBlock = _blocks[targetIndex];
-        final ctrl = _textControllers[currentBlock.id];
-        final text = ctrl?.text ?? currentBlock.text;
-
-        if (text.trim().isEmpty) {
-          _textControllers.remove(currentBlock.id)?.dispose();
-          _textFocusNodes.remove(currentBlock.id)?.dispose();
-          _blocks[targetIndex] = newBlock;
-        } else {
-          final sel = ctrl?.selection;
-          final cursorPos = (sel != null && sel.isValid && sel.isCollapsed)
-              ? sel.baseOffset
-              : text.length;
-          final clamped = cursorPos.clamp(0, text.length);
-          final before = text.substring(0, clamped);
-          final after = text.substring(clamped);
-
-          if (before.isEmpty) {
-            _blocks[targetIndex] = currentBlock.copyWith(text: after);
-            ctrl?.text = after;
-            _blocks.insert(targetIndex, newBlock);
-          } else if (after.isEmpty) {
-            _blocks[targetIndex] = currentBlock.copyWith(text: before);
-            ctrl?.text = before;
-            _blocks.insert(targetIndex + 1, newBlock);
-          } else {
-            _blocks[targetIndex] = currentBlock.copyWith(text: before);
-            ctrl?.text = before;
-            final afterBlock = NoteBlock(
-              id: const Uuid().v4(),
-              type: NoteBlockType.text,
-              text: after,
-            );
-            _blocks.insert(targetIndex + 1, newBlock);
-            _blocks.insert(targetIndex + 2, afterBlock);
-          }
-        }
-      } else {
-        final insertAt = targetIndex >= 0 ? targetIndex + 1 : _blocks.length;
-        _blocks.insert(insertAt, newBlock);
-      }
-      _activeBlockId = newBlock.id;
+      _blocks = updatedBlocks;
+      _activeBlockId = newActiveId;
       scheduleAutoSave();
       notifyListeners();
     });
   }
 
-  NoteBlock _newTextBlock() =>
-      NoteBlock(id: const Uuid().v4(), type: NoteBlockType.text, text: '');
-
   void removeBlockAt(int index) {
     if (index < 0 || index >= _blocks.length) return;
     _history.capture(() {
-      final removed = _blocks.removeAt(index);
-      _textControllers.remove(removed.id)?.dispose();
-      _textFocusNodes.remove(removed.id)?.dispose();
-
-      if (_blocks.isEmpty) {
-        final textBlock = _newTextBlock();
-        _blocks.add(textBlock);
-        _activeBlockId = textBlock.id;
-      } else {
-        for (int i = _blocks.length - 1; i > 0; i--) {
-          if (_blocks[i].type == NoteBlockType.text &&
-              _blocks[i - 1].type == NoteBlockType.text &&
-              (_blocks[i - 1].linkPreview == null ||
-                  _blocks[i - 1].linkPreview!.isDismissed)) {
-            final prev = _blocks[i - 1];
-            final curr = _blocks[i];
-            final mergedText = prev.text.isEmpty
-                ? curr.text
-                : (curr.text.isEmpty
-                      ? prev.text
-                      : '${prev.text}\n${curr.text}');
-            _blocks[i - 1] = prev.copyWith(text: mergedText);
-            final oldCurr = _blocks.removeAt(i);
-            _textControllers.remove(oldCurr.id)?.dispose();
-            _textFocusNodes.remove(oldCurr.id)?.dispose();
-            final prevCtrl = _textControllers[prev.id];
-            if (prevCtrl != null) {
-              prevCtrl.text = mergedText;
-            }
-          }
-        }
-        final targetIndex = (index - 1).clamp(0, _blocks.length - 1);
-        final targetBlock = _blocks[targetIndex];
-        _activeBlockId = targetBlock.id;
-      }
+      final (updatedBlocks, newActiveId, _) = EditorBlockMutator.removeBlockAt(
+        blocks: _blocks,
+        index: index,
+        onDisposeController: (id) {
+          _textControllers.remove(id)?.dispose();
+          _textFocusNodes.remove(id)?.dispose();
+        },
+        onUpdateControllerText: (id, text) {
+          final ctrl = _textControllers[id];
+          if (ctrl != null) ctrl.text = text;
+        },
+      );
+      _blocks = updatedBlocks;
+      _activeBlockId = newActiveId;
       scheduleAutoSave();
       notifyListeners();
     });
@@ -988,29 +851,22 @@ class NoteEditorController extends ChangeNotifier {
   void mergeAdjacentTextBlocks() {
     _history.capture(() {
       syncTextControllersToBlocks();
-      bool changed = false;
-      for (int i = _blocks.length - 1; i > 0; i--) {
-        if (_blocks[i].type == NoteBlockType.text &&
-            _blocks[i - 1].type == NoteBlockType.text &&
-            (_blocks[i - 1].linkPreview == null ||
-                _blocks[i - 1].linkPreview!.isDismissed)) {
-          final prev = _blocks[i - 1];
-          final curr = _blocks[i];
-          final mergedText = prev.text.isEmpty
-              ? curr.text
-              : (curr.text.isEmpty ? prev.text : '${prev.text}\n${curr.text}');
-          _blocks[i - 1] = prev.copyWith(text: mergedText);
-          final removed = _blocks.removeAt(i);
-          _textControllers.remove(removed.id)?.dispose();
-          _textFocusNodes.remove(removed.id)?.dispose();
-          final prevCtrl = _textControllers[prev.id];
-          if (prevCtrl != null) {
-            prevCtrl.text = mergedText;
-          }
-          changed = true;
-        }
-      }
+      final (
+        updatedBlocks,
+        changed,
+      ) = EditorBlockMutator.mergeAdjacentTextBlocks(
+        blocks: _blocks,
+        onDisposeController: (id) {
+          _textControllers.remove(id)?.dispose();
+          _textFocusNodes.remove(id)?.dispose();
+        },
+        onUpdateControllerText: (id, text) {
+          final ctrl = _textControllers[id];
+          if (ctrl != null) ctrl.text = text;
+        },
+      );
       if (changed) {
+        _blocks = updatedBlocks;
         notifyListeners();
       }
     });
@@ -1092,26 +948,12 @@ class NoteEditorController extends ChangeNotifier {
 
   Future<void> addMediaAttachment() async {
     try {
-      final file = await FilePicker.pickFile();
-      if (file == null || _isDisposed) return;
       _isImportingMedia = true;
       notifyListeners();
       try {
-        final bytes = await file.readAsBytes();
-        if (_isDisposed) return;
-        final block = await buildMediaBlock(
-          name: file.name,
-          bytes: bytes,
-          storeBlob: repository.storeBlob,
+        final block = await _clipboardHandler.pickAndBuildMediaBlock(
           isCancelled: () => _isDisposed,
         );
-        if (_isDisposed) {
-          final blobId = block?.attachment?.blobId;
-          if (blobId != null && blobId.isNotEmpty) {
-            unawaited(repository.deleteBlob(blobId));
-          }
-          return;
-        }
         if (block != null) {
           insertBlock(block);
         }
@@ -1130,18 +972,19 @@ class NoteEditorController extends ChangeNotifier {
 
   void insertTextBlockAfter(int index, {VoidCallback? onFocused}) {
     _history.capture(() {
-      if (index < _blocks.length - 1 &&
-          _blocks[index + 1].type == NoteBlockType.text) {
-        final nextBlock = _blocks[index + 1];
-        _activeBlockId = nextBlock.id;
-        onFocused?.call();
-        notifyListeners();
-        return;
+      final (
+        updatedBlocks,
+        targetBlock,
+        isExisting,
+      ) = EditorBlockMutator.insertTextBlockAfter(
+        blocks: _blocks,
+        index: index,
+      );
+      _blocks = updatedBlocks;
+      _activeBlockId = targetBlock.id;
+      if (!isExisting) {
+        scheduleAutoSave();
       }
-      final newBlock = _newTextBlock();
-      _blocks.insert(index + 1, newBlock);
-      _activeBlockId = newBlock.id;
-      scheduleAutoSave();
       onFocused?.call();
       notifyListeners();
     });
@@ -1189,10 +1032,7 @@ class NoteEditorController extends ChangeNotifier {
     LinkPreviewService.previewsEnabled.removeListener(
       _onPreviewsEnabledChanged,
     );
-    for (final timer in _linkPreviewTimers.values) {
-      timer.cancel();
-    }
-    _linkPreviewTimers.clear();
+    _previewCoordinator.dispose();
     removeClipboardPasteListener(_nativePasteHandler);
     commitNote();
     _searchController.removeListener(_onSearchStateChanged);
