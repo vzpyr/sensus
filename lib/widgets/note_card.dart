@@ -51,23 +51,29 @@ class NoteCard extends StatelessWidget {
       switch (block.type) {
         case NoteBlockType.text:
           if (block.text.trim().isNotEmpty && textBudget > 0) {
-            final lines = block.text.trim().split('\n');
-            final takeCount = lines.length.clamp(1, textBudget);
-            textBudget -= takeCount;
-            final snippet = lines.take(takeCount).join('\n');
-            previewWidgets.add(
-              Text.rich(
-                MarkdownFormatter.buildPreviewSpans(
-                  snippet,
-                  theme,
-                  theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+            final lines = block.text
+                .trim()
+                .split('\n')
+                .where((line) => line.trim().isNotEmpty)
+                .toList();
+            if (lines.isNotEmpty) {
+              final takeCount = lines.length.clamp(1, textBudget);
+              textBudget -= takeCount;
+              final snippet = lines.take(takeCount).join('\n');
+              previewWidgets.add(
+                Text.rich(
+                  MarkdownFormatter.buildPreviewSpans(
+                    snippet,
+                    theme,
+                    theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                  maxLines: takeCount,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: takeCount,
-                overflow: TextOverflow.ellipsis,
-              ),
-            );
+              );
+            }
           }
           if (LinkPreviewService.previewsEnabled.value &&
               block.linkPreview != null &&
