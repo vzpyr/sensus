@@ -260,8 +260,13 @@ class _HomeScreenState extends State<HomeScreen>
       NoteFolder.trash => 'notes restored',
       NoteFolder.notes => 'notes archived',
     };
+    final destination = switch (from) {
+      NoteFolder.archive => NoteFolder.notes,
+      NoteFolder.trash => NoteFolder.notes,
+      NoteFolder.notes => NoteFolder.archive,
+    };
 
-    widget.repository.updateNotesFolder(targetIds, NoteFolder.notes);
+    widget.repository.updateNotesFolder(targetIds, destination);
     _exitSelectionMode();
     messenger.showSnackBar(
       SnackBar(
