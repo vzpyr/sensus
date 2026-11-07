@@ -1730,6 +1730,30 @@ class $SyncSettingsTable extends SyncSettings
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _autoDownloadThresholdBytesMeta =
+      const VerificationMeta('autoDownloadThresholdBytes');
+  @override
+  late final GeneratedColumn<int> autoDownloadThresholdBytes =
+      GeneratedColumn<int>(
+        'auto_download_threshold_bytes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(10 * 1024 * 1024),
+      );
+  static const VerificationMeta _maxCacheBytesMeta = const VerificationMeta(
+    'maxCacheBytes',
+  );
+  @override
+  late final GeneratedColumn<int> maxCacheBytes = GeneratedColumn<int>(
+    'max_cache_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1024 * 1024 * 1024),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1738,6 +1762,8 @@ class $SyncSettingsTable extends SyncSettings
     lastCursor,
     isEnabled,
     lastSyncedAt,
+    autoDownloadThresholdBytes,
+    maxCacheBytes,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1792,6 +1818,24 @@ class $SyncSettingsTable extends SyncSettings
         ),
       );
     }
+    if (data.containsKey('auto_download_threshold_bytes')) {
+      context.handle(
+        _autoDownloadThresholdBytesMeta,
+        autoDownloadThresholdBytes.isAcceptableOrUnknown(
+          data['auto_download_threshold_bytes']!,
+          _autoDownloadThresholdBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_cache_bytes')) {
+      context.handle(
+        _maxCacheBytesMeta,
+        maxCacheBytes.isAcceptableOrUnknown(
+          data['max_cache_bytes']!,
+          _maxCacheBytesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1825,6 +1869,14 @@ class $SyncSettingsTable extends SyncSettings
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_synced_at'],
       ),
+      autoDownloadThresholdBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}auto_download_threshold_bytes'],
+      )!,
+      maxCacheBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_cache_bytes'],
+      )!,
     );
   }
 
@@ -1841,6 +1893,8 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
   final int lastCursor;
   final bool isEnabled;
   final DateTime? lastSyncedAt;
+  final int autoDownloadThresholdBytes;
+  final int maxCacheBytes;
   const SyncSetting({
     required this.id,
     required this.serverUrl,
@@ -1848,6 +1902,8 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     required this.lastCursor,
     required this.isEnabled,
     this.lastSyncedAt,
+    required this.autoDownloadThresholdBytes,
+    required this.maxCacheBytes,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1860,6 +1916,10 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     if (!nullToAbsent || lastSyncedAt != null) {
       map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
     }
+    map['auto_download_threshold_bytes'] = Variable<int>(
+      autoDownloadThresholdBytes,
+    );
+    map['max_cache_bytes'] = Variable<int>(maxCacheBytes);
     return map;
   }
 
@@ -1873,6 +1933,8 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
       lastSyncedAt: lastSyncedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastSyncedAt),
+      autoDownloadThresholdBytes: Value(autoDownloadThresholdBytes),
+      maxCacheBytes: Value(maxCacheBytes),
     );
   }
 
@@ -1888,6 +1950,10 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
       lastCursor: serializer.fromJson<int>(json['lastCursor']),
       isEnabled: serializer.fromJson<bool>(json['isEnabled']),
       lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
+      autoDownloadThresholdBytes: serializer.fromJson<int>(
+        json['autoDownloadThresholdBytes'],
+      ),
+      maxCacheBytes: serializer.fromJson<int>(json['maxCacheBytes']),
     );
   }
   @override
@@ -1900,6 +1966,10 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
       'lastCursor': serializer.toJson<int>(lastCursor),
       'isEnabled': serializer.toJson<bool>(isEnabled),
       'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
+      'autoDownloadThresholdBytes': serializer.toJson<int>(
+        autoDownloadThresholdBytes,
+      ),
+      'maxCacheBytes': serializer.toJson<int>(maxCacheBytes),
     };
   }
 
@@ -1910,6 +1980,8 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     int? lastCursor,
     bool? isEnabled,
     Value<DateTime?> lastSyncedAt = const Value.absent(),
+    int? autoDownloadThresholdBytes,
+    int? maxCacheBytes,
   }) => SyncSetting(
     id: id ?? this.id,
     serverUrl: serverUrl ?? this.serverUrl,
@@ -1917,6 +1989,9 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     lastCursor: lastCursor ?? this.lastCursor,
     isEnabled: isEnabled ?? this.isEnabled,
     lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
+    autoDownloadThresholdBytes:
+        autoDownloadThresholdBytes ?? this.autoDownloadThresholdBytes,
+    maxCacheBytes: maxCacheBytes ?? this.maxCacheBytes,
   );
   SyncSetting copyWithCompanion(SyncSettingsCompanion data) {
     return SyncSetting(
@@ -1932,6 +2007,12 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
       lastSyncedAt: data.lastSyncedAt.present
           ? data.lastSyncedAt.value
           : this.lastSyncedAt,
+      autoDownloadThresholdBytes: data.autoDownloadThresholdBytes.present
+          ? data.autoDownloadThresholdBytes.value
+          : this.autoDownloadThresholdBytes,
+      maxCacheBytes: data.maxCacheBytes.present
+          ? data.maxCacheBytes.value
+          : this.maxCacheBytes,
     );
   }
 
@@ -1943,7 +2024,9 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
           ..write('serverToken: $serverToken, ')
           ..write('lastCursor: $lastCursor, ')
           ..write('isEnabled: $isEnabled, ')
-          ..write('lastSyncedAt: $lastSyncedAt')
+          ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('autoDownloadThresholdBytes: $autoDownloadThresholdBytes, ')
+          ..write('maxCacheBytes: $maxCacheBytes')
           ..write(')'))
         .toString();
   }
@@ -1956,6 +2039,8 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     lastCursor,
     isEnabled,
     lastSyncedAt,
+    autoDownloadThresholdBytes,
+    maxCacheBytes,
   );
   @override
   bool operator ==(Object other) =>
@@ -1966,7 +2051,9 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
           other.serverToken == this.serverToken &&
           other.lastCursor == this.lastCursor &&
           other.isEnabled == this.isEnabled &&
-          other.lastSyncedAt == this.lastSyncedAt);
+          other.lastSyncedAt == this.lastSyncedAt &&
+          other.autoDownloadThresholdBytes == this.autoDownloadThresholdBytes &&
+          other.maxCacheBytes == this.maxCacheBytes);
 }
 
 class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
@@ -1976,6 +2063,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
   final Value<int> lastCursor;
   final Value<bool> isEnabled;
   final Value<DateTime?> lastSyncedAt;
+  final Value<int> autoDownloadThresholdBytes;
+  final Value<int> maxCacheBytes;
   final Value<int> rowid;
   const SyncSettingsCompanion({
     this.id = const Value.absent(),
@@ -1984,6 +2073,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     this.lastCursor = const Value.absent(),
     this.isEnabled = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
+    this.autoDownloadThresholdBytes = const Value.absent(),
+    this.maxCacheBytes = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncSettingsCompanion.insert({
@@ -1993,6 +2084,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     this.lastCursor = const Value.absent(),
     this.isEnabled = const Value.absent(),
     this.lastSyncedAt = const Value.absent(),
+    this.autoDownloadThresholdBytes = const Value.absent(),
+    this.maxCacheBytes = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id);
   static Insertable<SyncSetting> custom({
@@ -2002,6 +2095,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     Expression<int>? lastCursor,
     Expression<bool>? isEnabled,
     Expression<DateTime>? lastSyncedAt,
+    Expression<int>? autoDownloadThresholdBytes,
+    Expression<int>? maxCacheBytes,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2011,6 +2106,9 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
       if (lastCursor != null) 'last_cursor': lastCursor,
       if (isEnabled != null) 'is_enabled': isEnabled,
       if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
+      if (autoDownloadThresholdBytes != null)
+        'auto_download_threshold_bytes': autoDownloadThresholdBytes,
+      if (maxCacheBytes != null) 'max_cache_bytes': maxCacheBytes,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2022,6 +2120,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     Value<int>? lastCursor,
     Value<bool>? isEnabled,
     Value<DateTime?>? lastSyncedAt,
+    Value<int>? autoDownloadThresholdBytes,
+    Value<int>? maxCacheBytes,
     Value<int>? rowid,
   }) {
     return SyncSettingsCompanion(
@@ -2031,6 +2131,9 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
       lastCursor: lastCursor ?? this.lastCursor,
       isEnabled: isEnabled ?? this.isEnabled,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      autoDownloadThresholdBytes:
+          autoDownloadThresholdBytes ?? this.autoDownloadThresholdBytes,
+      maxCacheBytes: maxCacheBytes ?? this.maxCacheBytes,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2056,6 +2159,14 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     if (lastSyncedAt.present) {
       map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
     }
+    if (autoDownloadThresholdBytes.present) {
+      map['auto_download_threshold_bytes'] = Variable<int>(
+        autoDownloadThresholdBytes.value,
+      );
+    }
+    if (maxCacheBytes.present) {
+      map['max_cache_bytes'] = Variable<int>(maxCacheBytes.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2071,6 +2182,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
           ..write('lastCursor: $lastCursor, ')
           ..write('isEnabled: $isEnabled, ')
           ..write('lastSyncedAt: $lastSyncedAt, ')
+          ..write('autoDownloadThresholdBytes: $autoDownloadThresholdBytes, ')
+          ..write('maxCacheBytes: $maxCacheBytes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2125,6 +2238,18 @@ class $LocalBlobsTable extends LocalBlobs
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _lastAccessedAtMeta = const VerificationMeta(
+    'lastAccessedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastAccessedAt =
+      GeneratedColumn<DateTime>(
+        'last_accessed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _isUploadedMeta = const VerificationMeta(
     'isUploaded',
   );
@@ -2155,14 +2280,31 @@ class $LocalBlobsTable extends LocalBlobs
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _isPinnedMeta = const VerificationMeta(
+    'isPinned',
+  );
+  @override
+  late final GeneratedColumn<bool> isPinned = GeneratedColumn<bool>(
+    'is_pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     sizeBytes,
     mimeType,
     createdAt,
+    lastAccessedAt,
     isUploaded,
     isDownloaded,
+    isPinned,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2203,6 +2345,15 @@ class $LocalBlobsTable extends LocalBlobs
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('last_accessed_at')) {
+      context.handle(
+        _lastAccessedAtMeta,
+        lastAccessedAt.isAcceptableOrUnknown(
+          data['last_accessed_at']!,
+          _lastAccessedAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_uploaded')) {
       context.handle(
         _isUploadedMeta,
@@ -2216,6 +2367,12 @@ class $LocalBlobsTable extends LocalBlobs
           data['is_downloaded']!,
           _isDownloadedMeta,
         ),
+      );
+    }
+    if (data.containsKey('is_pinned')) {
+      context.handle(
+        _isPinnedMeta,
+        isPinned.isAcceptableOrUnknown(data['is_pinned']!, _isPinnedMeta),
       );
     }
     return context;
@@ -2243,6 +2400,10 @@ class $LocalBlobsTable extends LocalBlobs
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      lastAccessedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_accessed_at'],
+      ),
       isUploaded: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_uploaded'],
@@ -2250,6 +2411,10 @@ class $LocalBlobsTable extends LocalBlobs
       isDownloaded: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_downloaded'],
+      )!,
+      isPinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_pinned'],
       )!,
     );
   }
@@ -2265,15 +2430,19 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   final int sizeBytes;
   final String? mimeType;
   final DateTime createdAt;
+  final DateTime? lastAccessedAt;
   final bool isUploaded;
   final bool isDownloaded;
+  final bool isPinned;
   const LocalBlob({
     required this.id,
     required this.sizeBytes,
     this.mimeType,
     required this.createdAt,
+    this.lastAccessedAt,
     required this.isUploaded,
     required this.isDownloaded,
+    required this.isPinned,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2284,8 +2453,12 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
       map['mime_type'] = Variable<String>(mimeType);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || lastAccessedAt != null) {
+      map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt);
+    }
     map['is_uploaded'] = Variable<bool>(isUploaded);
     map['is_downloaded'] = Variable<bool>(isDownloaded);
+    map['is_pinned'] = Variable<bool>(isPinned);
     return map;
   }
 
@@ -2297,8 +2470,12 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
           ? const Value.absent()
           : Value(mimeType),
       createdAt: Value(createdAt),
+      lastAccessedAt: lastAccessedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastAccessedAt),
       isUploaded: Value(isUploaded),
       isDownloaded: Value(isDownloaded),
+      isPinned: Value(isPinned),
     );
   }
 
@@ -2312,8 +2489,10 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
       sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
       mimeType: serializer.fromJson<String?>(json['mimeType']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      lastAccessedAt: serializer.fromJson<DateTime?>(json['lastAccessedAt']),
       isUploaded: serializer.fromJson<bool>(json['isUploaded']),
       isDownloaded: serializer.fromJson<bool>(json['isDownloaded']),
+      isPinned: serializer.fromJson<bool>(json['isPinned']),
     );
   }
   @override
@@ -2324,8 +2503,10 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
       'sizeBytes': serializer.toJson<int>(sizeBytes),
       'mimeType': serializer.toJson<String?>(mimeType),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'lastAccessedAt': serializer.toJson<DateTime?>(lastAccessedAt),
       'isUploaded': serializer.toJson<bool>(isUploaded),
       'isDownloaded': serializer.toJson<bool>(isDownloaded),
+      'isPinned': serializer.toJson<bool>(isPinned),
     };
   }
 
@@ -2334,15 +2515,21 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
     int? sizeBytes,
     Value<String?> mimeType = const Value.absent(),
     DateTime? createdAt,
+    Value<DateTime?> lastAccessedAt = const Value.absent(),
     bool? isUploaded,
     bool? isDownloaded,
+    bool? isPinned,
   }) => LocalBlob(
     id: id ?? this.id,
     sizeBytes: sizeBytes ?? this.sizeBytes,
     mimeType: mimeType.present ? mimeType.value : this.mimeType,
     createdAt: createdAt ?? this.createdAt,
+    lastAccessedAt: lastAccessedAt.present
+        ? lastAccessedAt.value
+        : this.lastAccessedAt,
     isUploaded: isUploaded ?? this.isUploaded,
     isDownloaded: isDownloaded ?? this.isDownloaded,
+    isPinned: isPinned ?? this.isPinned,
   );
   LocalBlob copyWithCompanion(LocalBlobsCompanion data) {
     return LocalBlob(
@@ -2350,12 +2537,16 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
       mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      lastAccessedAt: data.lastAccessedAt.present
+          ? data.lastAccessedAt.value
+          : this.lastAccessedAt,
       isUploaded: data.isUploaded.present
           ? data.isUploaded.value
           : this.isUploaded,
       isDownloaded: data.isDownloaded.present
           ? data.isDownloaded.value
           : this.isDownloaded,
+      isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
     );
   }
 
@@ -2366,15 +2557,25 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
           ..write('sizeBytes: $sizeBytes, ')
           ..write('mimeType: $mimeType, ')
           ..write('createdAt: $createdAt, ')
+          ..write('lastAccessedAt: $lastAccessedAt, ')
           ..write('isUploaded: $isUploaded, ')
-          ..write('isDownloaded: $isDownloaded')
+          ..write('isDownloaded: $isDownloaded, ')
+          ..write('isPinned: $isPinned')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, sizeBytes, mimeType, createdAt, isUploaded, isDownloaded);
+  int get hashCode => Object.hash(
+    id,
+    sizeBytes,
+    mimeType,
+    createdAt,
+    lastAccessedAt,
+    isUploaded,
+    isDownloaded,
+    isPinned,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2383,8 +2584,10 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
           other.sizeBytes == this.sizeBytes &&
           other.mimeType == this.mimeType &&
           other.createdAt == this.createdAt &&
+          other.lastAccessedAt == this.lastAccessedAt &&
           other.isUploaded == this.isUploaded &&
-          other.isDownloaded == this.isDownloaded);
+          other.isDownloaded == this.isDownloaded &&
+          other.isPinned == this.isPinned);
 }
 
 class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
@@ -2392,16 +2595,20 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   final Value<int> sizeBytes;
   final Value<String?> mimeType;
   final Value<DateTime> createdAt;
+  final Value<DateTime?> lastAccessedAt;
   final Value<bool> isUploaded;
   final Value<bool> isDownloaded;
+  final Value<bool> isPinned;
   final Value<int> rowid;
   const LocalBlobsCompanion({
     this.id = const Value.absent(),
     this.sizeBytes = const Value.absent(),
     this.mimeType = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.lastAccessedAt = const Value.absent(),
     this.isUploaded = const Value.absent(),
     this.isDownloaded = const Value.absent(),
+    this.isPinned = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LocalBlobsCompanion.insert({
@@ -2409,8 +2616,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
     required int sizeBytes,
     this.mimeType = const Value.absent(),
     required DateTime createdAt,
+    this.lastAccessedAt = const Value.absent(),
     this.isUploaded = const Value.absent(),
     this.isDownloaded = const Value.absent(),
+    this.isPinned = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sizeBytes = Value(sizeBytes),
@@ -2420,8 +2629,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
     Expression<int>? sizeBytes,
     Expression<String>? mimeType,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? lastAccessedAt,
     Expression<bool>? isUploaded,
     Expression<bool>? isDownloaded,
+    Expression<bool>? isPinned,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2429,8 +2640,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (mimeType != null) 'mime_type': mimeType,
       if (createdAt != null) 'created_at': createdAt,
+      if (lastAccessedAt != null) 'last_accessed_at': lastAccessedAt,
       if (isUploaded != null) 'is_uploaded': isUploaded,
       if (isDownloaded != null) 'is_downloaded': isDownloaded,
+      if (isPinned != null) 'is_pinned': isPinned,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2440,8 +2653,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
     Value<int>? sizeBytes,
     Value<String?>? mimeType,
     Value<DateTime>? createdAt,
+    Value<DateTime?>? lastAccessedAt,
     Value<bool>? isUploaded,
     Value<bool>? isDownloaded,
+    Value<bool>? isPinned,
     Value<int>? rowid,
   }) {
     return LocalBlobsCompanion(
@@ -2449,8 +2664,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
       sizeBytes: sizeBytes ?? this.sizeBytes,
       mimeType: mimeType ?? this.mimeType,
       createdAt: createdAt ?? this.createdAt,
+      lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
       isUploaded: isUploaded ?? this.isUploaded,
       isDownloaded: isDownloaded ?? this.isDownloaded,
+      isPinned: isPinned ?? this.isPinned,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2470,11 +2687,17 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (lastAccessedAt.present) {
+      map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt.value);
+    }
     if (isUploaded.present) {
       map['is_uploaded'] = Variable<bool>(isUploaded.value);
     }
     if (isDownloaded.present) {
       map['is_downloaded'] = Variable<bool>(isDownloaded.value);
+    }
+    if (isPinned.present) {
+      map['is_pinned'] = Variable<bool>(isPinned.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2489,8 +2712,10 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
           ..write('sizeBytes: $sizeBytes, ')
           ..write('mimeType: $mimeType, ')
           ..write('createdAt: $createdAt, ')
+          ..write('lastAccessedAt: $lastAccessedAt, ')
           ..write('isUploaded: $isUploaded, ')
           ..write('isDownloaded: $isDownloaded, ')
+          ..write('isPinned: $isPinned, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3387,6 +3612,8 @@ typedef $$SyncSettingsTableCreateCompanionBuilder =
       Value<int> lastCursor,
       Value<bool> isEnabled,
       Value<DateTime?> lastSyncedAt,
+      Value<int> autoDownloadThresholdBytes,
+      Value<int> maxCacheBytes,
       Value<int> rowid,
     });
 typedef $$SyncSettingsTableUpdateCompanionBuilder =
@@ -3397,6 +3624,8 @@ typedef $$SyncSettingsTableUpdateCompanionBuilder =
       Value<int> lastCursor,
       Value<bool> isEnabled,
       Value<DateTime?> lastSyncedAt,
+      Value<int> autoDownloadThresholdBytes,
+      Value<int> maxCacheBytes,
       Value<int> rowid,
     });
 
@@ -3436,6 +3665,16 @@ class $$SyncSettingsTableFilterComposer
 
   ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
     column: $table.lastSyncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get autoDownloadThresholdBytes => $composableBuilder(
+    column: $table.autoDownloadThresholdBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxCacheBytes => $composableBuilder(
+    column: $table.maxCacheBytes,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3478,6 +3717,16 @@ class $$SyncSettingsTableOrderingComposer
     column: $table.lastSyncedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get autoDownloadThresholdBytes => $composableBuilder(
+    column: $table.autoDownloadThresholdBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxCacheBytes => $composableBuilder(
+    column: $table.maxCacheBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SyncSettingsTableAnnotationComposer
@@ -3510,6 +3759,16 @@ class $$SyncSettingsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
     column: $table.lastSyncedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get autoDownloadThresholdBytes => $composableBuilder(
+    column: $table.autoDownloadThresholdBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxCacheBytes => $composableBuilder(
+    column: $table.maxCacheBytes,
     builder: (column) => column,
   );
 }
@@ -3551,6 +3810,8 @@ class $$SyncSettingsTableTableManager
                 Value<int> lastCursor = const Value.absent(),
                 Value<bool> isEnabled = const Value.absent(),
                 Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<int> autoDownloadThresholdBytes = const Value.absent(),
+                Value<int> maxCacheBytes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncSettingsCompanion(
                 id: id,
@@ -3559,6 +3820,8 @@ class $$SyncSettingsTableTableManager
                 lastCursor: lastCursor,
                 isEnabled: isEnabled,
                 lastSyncedAt: lastSyncedAt,
+                autoDownloadThresholdBytes: autoDownloadThresholdBytes,
+                maxCacheBytes: maxCacheBytes,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3569,6 +3832,8 @@ class $$SyncSettingsTableTableManager
                 Value<int> lastCursor = const Value.absent(),
                 Value<bool> isEnabled = const Value.absent(),
                 Value<DateTime?> lastSyncedAt = const Value.absent(),
+                Value<int> autoDownloadThresholdBytes = const Value.absent(),
+                Value<int> maxCacheBytes = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SyncSettingsCompanion.insert(
                 id: id,
@@ -3577,6 +3842,8 @@ class $$SyncSettingsTableTableManager
                 lastCursor: lastCursor,
                 isEnabled: isEnabled,
                 lastSyncedAt: lastSyncedAt,
+                autoDownloadThresholdBytes: autoDownloadThresholdBytes,
+                maxCacheBytes: maxCacheBytes,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3618,8 +3885,10 @@ typedef $$LocalBlobsTableCreateCompanionBuilder = LocalBlobsCompanion Function({
   required int sizeBytes,
   Value<String?> mimeType,
   required DateTime createdAt,
+  Value<DateTime?> lastAccessedAt,
   Value<bool> isUploaded,
   Value<bool> isDownloaded,
+  Value<bool> isPinned,
   Value<int> rowid,
 });
 typedef $$LocalBlobsTableUpdateCompanionBuilder = LocalBlobsCompanion Function({
@@ -3627,8 +3896,10 @@ typedef $$LocalBlobsTableUpdateCompanionBuilder = LocalBlobsCompanion Function({
   Value<int> sizeBytes,
   Value<String?> mimeType,
   Value<DateTime> createdAt,
+  Value<DateTime?> lastAccessedAt,
   Value<bool> isUploaded,
   Value<bool> isDownloaded,
+  Value<bool> isPinned,
   Value<int> rowid,
 });
 
@@ -3661,6 +3932,11 @@ class $$LocalBlobsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isUploaded => $composableBuilder(
     column: $table.isUploaded,
     builder: (column) => ColumnFilters(column),
@@ -3668,6 +3944,11 @@ class $$LocalBlobsTableFilterComposer
 
   ColumnFilters<bool> get isDownloaded => $composableBuilder(
     column: $table.isDownloaded,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPinned => $composableBuilder(
+    column: $table.isPinned,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3701,6 +3982,11 @@ class $$LocalBlobsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isUploaded => $composableBuilder(
     column: $table.isUploaded,
     builder: (column) => ColumnOrderings(column),
@@ -3708,6 +3994,11 @@ class $$LocalBlobsTableOrderingComposer
 
   ColumnOrderings<bool> get isDownloaded => $composableBuilder(
     column: $table.isDownloaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPinned => $composableBuilder(
+    column: $table.isPinned,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3733,6 +4024,11 @@ class $$LocalBlobsTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isUploaded => $composableBuilder(
     column: $table.isUploaded,
     builder: (column) => column,
@@ -3742,6 +4038,9 @@ class $$LocalBlobsTableAnnotationComposer
     column: $table.isDownloaded,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get isPinned =>
+      $composableBuilder(column: $table.isPinned, builder: (column) => column);
 }
 
 class $$LocalBlobsTableTableManager
@@ -3779,16 +4078,20 @@ class $$LocalBlobsTableTableManager
                 Value<int> sizeBytes = const Value.absent(),
                 Value<String?> mimeType = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> lastAccessedAt = const Value.absent(),
                 Value<bool> isUploaded = const Value.absent(),
                 Value<bool> isDownloaded = const Value.absent(),
+                Value<bool> isPinned = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalBlobsCompanion(
                 id: id,
                 sizeBytes: sizeBytes,
                 mimeType: mimeType,
                 createdAt: createdAt,
+                lastAccessedAt: lastAccessedAt,
                 isUploaded: isUploaded,
                 isDownloaded: isDownloaded,
+                isPinned: isPinned,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3797,16 +4100,20 @@ class $$LocalBlobsTableTableManager
                 required int sizeBytes,
                 Value<String?> mimeType = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime?> lastAccessedAt = const Value.absent(),
                 Value<bool> isUploaded = const Value.absent(),
                 Value<bool> isDownloaded = const Value.absent(),
+                Value<bool> isPinned = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalBlobsCompanion.insert(
                 id: id,
                 sizeBytes: sizeBytes,
                 mimeType: mimeType,
                 createdAt: createdAt,
+                lastAccessedAt: lastAccessedAt,
                 isUploaded: isUploaded,
                 isDownloaded: isDownloaded,
+                isPinned: isPinned,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -2,13 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../services/blob_cache_service.dart';
+import '../theme/sensus_tokens.dart';
 
 class NoteImageAttachment extends StatefulWidget {
   static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
+  static Future<bool> Function(String blobId)? defaultBlobDownloadedChecker;
 
   final String? blobId;
   final String? imageUrl;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
+  final Future<bool> Function(String blobId)? isBlobDownloaded;
   final BoxFit fit;
   final Alignment alignment;
   final int? cacheWidth;
@@ -19,6 +22,7 @@ class NoteImageAttachment extends StatefulWidget {
     this.blobId,
     this.imageUrl,
     this.loadBlobBytes,
+    this.isBlobDownloaded,
     this.fit = BoxFit.fitWidth,
     this.alignment = Alignment.center,
     this.cacheWidth,
@@ -33,6 +37,7 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
   Uint8List? _bytes;
   bool _loading = false;
   bool _error = false;
+  bool _isDownloaded = true;
 
   @override
   void initState() {
@@ -48,7 +53,7 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
     }
   }
 
-  void _resolveBlob() {
+  Future<void> _resolveBlob({bool forceDownload = false}) async {
     final blobId = widget.blobId;
     if (blobId == null || blobId.isEmpty) {
       _bytes = null;
@@ -60,7 +65,22 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
       _bytes = cached;
       _loading = false;
       _error = false;
+      _isDownloaded = true;
       return;
+    }
+
+    final checker =
+        widget.isBlobDownloaded ??
+        NoteImageAttachment.defaultBlobDownloadedChecker;
+    if (checker != null && !forceDownload) {
+      final downloaded = await checker(blobId);
+      if (!downloaded && mounted) {
+        setState(() {
+          _isDownloaded = false;
+          _loading = false;
+        });
+        return;
+      }
     }
 
     final loader =
@@ -79,6 +99,7 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
           setState(() {
             _bytes = bytes;
             _loading = false;
+            _isDownloaded = true;
           });
         })
         .catchError((_) {
@@ -106,6 +127,37 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
     );
   }
 
+  Widget _buildCloudPlaceholder(BuildContext context) {
+    final theme = Theme.of(context);
+    return AspectRatio(
+      aspectRatio: 16 / 9,
+      child: InkWell(
+        onTap: () => _resolveBlob(forceDownload: true),
+        child: ColoredBox(
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_download_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: SensusSpacing.xs),
+                Text(
+                  'Download image',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildLoading(BuildContext context) {
     final theme = Theme.of(context);
     return AspectRatio(
@@ -121,6 +173,9 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
   Widget build(BuildContext context) {
     if (widget.blobId != null) {
       if (_error) return _buildPlaceholder(context);
+      if (!_isDownloaded && _bytes == null && !_loading) {
+        return _buildCloudPlaceholder(context);
+      }
       if (_loading && _bytes == null) return _buildLoading(context);
       if (_bytes != null) {
         return RepaintBoundary(

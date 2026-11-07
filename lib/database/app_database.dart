@@ -55,6 +55,10 @@ class SyncSettings extends Table {
   IntColumn get lastCursor => integer().withDefault(const Constant(0))();
   BoolColumn get isEnabled => boolean().withDefault(const Constant(false))();
   DateTimeColumn get lastSyncedAt => dateTime().nullable()();
+  IntColumn get autoDownloadThresholdBytes =>
+      integer().withDefault(const Constant(10 * 1024 * 1024))();
+  IntColumn get maxCacheBytes =>
+      integer().withDefault(const Constant(1024 * 1024 * 1024))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -65,8 +69,10 @@ class LocalBlobs extends Table {
   IntColumn get sizeBytes => integer()();
   TextColumn get mimeType => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get lastAccessedAt => dateTime().nullable()();
   BoolColumn get isUploaded => boolean().withDefault(const Constant(false))();
   BoolColumn get isDownloaded => boolean().withDefault(const Constant(true))();
+  BoolColumn get isPinned => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -393,6 +399,43 @@ class AppDatabase extends _$AppDatabase {
   Future<void> markBlobUploaded(String id) {
     return (update(localBlobs)..where((t) => t.id.equals(id))).write(
       const LocalBlobsCompanion(isUploaded: Value(true)),
+    );
+  }
+
+  Future<List<LocalBlob>> getDownloadedBlobs() {
+    return (select(
+      localBlobs,
+    )..where((t) => t.isDownloaded.equals(true))).get();
+  }
+
+  Future<List<LocalBlob>> getUnpinnedDownloadedBlobs() {
+    return (select(localBlobs)
+          ..where((t) => t.isDownloaded.equals(true) & t.isPinned.equals(false))
+          ..orderBy([
+            (t) => OrderingTerm(
+              expression: t.lastAccessedAt,
+              mode: OrderingMode.asc,
+              nulls: NullsOrder.first,
+            ),
+          ]))
+        .get();
+  }
+
+  Future<void> updateBlobAccessTime(String id, DateTime time) {
+    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
+      LocalBlobsCompanion(lastAccessedAt: Value(time.toUtc())),
+    );
+  }
+
+  Future<void> setBlobPinned(String id, bool pinned) {
+    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
+      LocalBlobsCompanion(isPinned: Value(pinned)),
+    );
+  }
+
+  Future<void> setBlobDownloaded(String id, bool downloaded) {
+    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
+      LocalBlobsCompanion(isDownloaded: Value(downloaded)),
     );
   }
 

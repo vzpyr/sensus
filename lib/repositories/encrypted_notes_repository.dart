@@ -11,6 +11,7 @@ import '../models/note_block.dart';
 import '../services/blob_cache_service.dart';
 import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
+import '../services/media_cache_service.dart';
 import '../services/sync_service.dart';
 import 'notes_repository.dart';
 
@@ -20,6 +21,7 @@ class EncryptedNotesRepository extends ChangeNotifier
   final EncryptionService encryptionService;
   final SecretKey secretKey;
   final BlobStorageService blobStorage;
+  late final MediaCacheService mediaCache;
   final List<Note> _notes = [];
   final Map<String, NoteBlock> _savedBlockSnapshots = {};
   final Map<String, String> _savedNoteMetadata = {};
@@ -32,6 +34,10 @@ class EncryptedNotesRepository extends ChangeNotifier
     required this.blobStorage,
     List<Note>? initialNotes,
   }) {
+    mediaCache = MediaCacheService(
+      database: database,
+      blobStorage: blobStorage,
+    );
     if (initialNotes != null) {
       _notes.addAll(initialNotes);
       _notes.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
@@ -414,14 +420,17 @@ class EncryptedNotesRepository extends ChangeNotifier
       customBlobId: customBlobId,
     );
     BlobCacheService().put(blobId, bytes);
+    final now = DateTime.now().toUtc();
     await database.saveLocalBlob(
       LocalBlobsCompanion(
         id: Value(blobId),
         sizeBytes: Value(bytes.length),
         mimeType: Value(mimeType),
-        createdAt: Value(DateTime.now().toUtc()),
+        createdAt: Value(now),
+        lastAccessedAt: Value(now),
         isUploaded: const Value(false),
         isDownloaded: const Value(true),
+        isPinned: const Value(false),
       ),
     );
     return blobId;
@@ -430,11 +439,39 @@ class EncryptedNotesRepository extends ChangeNotifier
   @override
   Future<Uint8List> readBlobBytes(String blobId) async {
     final cached = BlobCacheService().get(blobId);
-    if (cached != null) return cached;
+    if (cached != null) {
+      unawaited(mediaCache.recordAccess(blobId));
+      return cached;
+    }
+    final hasBlob = await blobStorage.hasBlob(blobId);
+    if (!hasBlob && syncService != null) {
+      await syncService!.downloadBlobOnDemand(blobId);
+    }
     final bytes = await blobStorage.readBlobBytes(blobId, key: secretKey);
     BlobCacheService().put(blobId, bytes);
+    unawaited(mediaCache.recordAccess(blobId));
     return bytes;
   }
+
+  @override
+  Future<bool> isBlobDownloaded(String blobId) =>
+      mediaCache.isBlobDownloaded(blobId);
+
+  @override
+  Future<bool> isBlobPinned(String blobId) => mediaCache.isBlobPinned(blobId);
+
+  @override
+  Future<void> setBlobPinned(String blobId, bool isPinned) =>
+      mediaCache.setBlobPinned(blobId, isPinned);
+
+  @override
+  Future<void> evictBlob(String blobId) => mediaCache.evictBlob(blobId);
+
+  @override
+  Future<int> getMediaCacheUsage() => mediaCache.getCacheUsageBytes();
+
+  @override
+  Future<void> clearMediaCache() => mediaCache.clearMediaCache();
 
   @override
   Future<void> deleteBlob(String blobId) async {

@@ -13,6 +13,7 @@ import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
 import '../services/trash_auto_delete_service.dart';
+import '../widgets/note_attachment_card.dart';
 import '../widgets/note_audio_card.dart';
 import '../widgets/note_image_attachment.dart';
 import '../widgets/note_video_card.dart';
@@ -145,6 +146,16 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       NoteImageAttachment.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
+      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
+          repository.isBlobPinned(blobId);
+      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
+          repository.setBlobPinned(blobId, pinned);
+      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
+          repository.evictBlob(blobId);
       NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>
@@ -238,6 +249,16 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       NoteImageAttachment.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
+      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
+          repository.isBlobPinned(blobId);
+      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
+          repository.setBlobPinned(blobId, pinned);
+      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
+          repository.evictBlob(blobId);
       NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>
@@ -324,6 +345,16 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       );
       NoteImageAttachment.defaultBlobLoader = (blobId) =>
           repository.readBlobBytes(blobId);
+      NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
+          repository.isBlobDownloaded(blobId);
+      NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
+          repository.isBlobPinned(blobId);
+      NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
+          repository.setBlobPinned(blobId, pinned);
+      NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
+          repository.evictBlob(blobId);
       NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
           repository.storeBlob(bytes, mimeType: mimeType);
       NoteAudioCard.defaultBlobLoader = (blobId) =>

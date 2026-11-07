@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import '../database/app_database.dart';
 import 'blob_storage_service.dart';
 import 'encryption_service.dart';
+import 'media_cache_service.dart';
 import 'vault_identity_service.dart';
 
 enum SyncState { idle, syncing, error, unconfigured }
@@ -140,6 +141,45 @@ class SyncService extends ChangeNotifier {
       _errorMessage = null;
       notifyListeners();
     }
+  }
+
+  Future<void> updateStorageSettings({
+    int? autoDownloadThresholdBytes,
+    int? maxCacheBytes,
+  }) async {
+    final current = await database.getSyncSettings();
+    if (current == null) {
+      await database.saveSyncSettings(
+        SyncSettingsCompanion(
+          id: const Value('default'),
+          autoDownloadThresholdBytes: autoDownloadThresholdBytes != null
+              ? Value(autoDownloadThresholdBytes)
+              : const Value.absent(),
+          maxCacheBytes: maxCacheBytes != null
+              ? Value(maxCacheBytes)
+              : const Value.absent(),
+        ),
+      );
+    } else {
+      await database.saveSyncSettings(
+        SyncSettingsCompanion(
+          id: const Value('default'),
+          autoDownloadThresholdBytes: autoDownloadThresholdBytes != null
+              ? Value(autoDownloadThresholdBytes)
+              : Value(current.autoDownloadThresholdBytes),
+          maxCacheBytes: maxCacheBytes != null
+              ? Value(maxCacheBytes)
+              : Value(current.maxCacheBytes),
+        ),
+      );
+    }
+    if (maxCacheBytes != null && maxCacheBytes > 0) {
+      await MediaCacheService(
+        database: database,
+        blobStorage: blobStorage,
+      ).enforceCacheLimit(maxCacheBytes);
+    }
+    notifyListeners();
   }
 
   Future<bool> syncNow() async {
@@ -436,8 +476,10 @@ class SyncService extends ChangeNotifier {
         if (map['type'] == 'attachment' && map['attachment'] != null) {
           final att = map['attachment'] as Map<String, dynamic>;
           final blobId = att['blobId'] as String?;
+          final sizeBytes = att['sizeBytes'] as int?;
+          final mimeType = att['mimeType'] as String?;
           if (blobId != null && blobId.isNotEmpty) {
-            await _ensureBlobDownloaded(blobId, settings);
+            await _processDiscoveredBlob(blobId, sizeBytes, mimeType, settings);
           }
         }
       } catch (_) {}
@@ -455,16 +497,72 @@ class SyncService extends ChangeNotifier {
         final map = jsonDecode(jsonStr) as Map<String, dynamic>;
         final imageBlobId = map['imageBlobId'] as String?;
         if (imageBlobId != null && imageBlobId.isNotEmpty) {
-          await _ensureBlobDownloaded(imageBlobId, settings);
+          await _processDiscoveredBlob(imageBlobId, null, null, settings);
         }
       } catch (_) {}
+    }
+
+    if (settings.maxCacheBytes > 0) {
+      await MediaCacheService(
+        database: database,
+        blobStorage: blobStorage,
+      ).enforceCacheLimit(settings.maxCacheBytes);
+    }
+  }
+
+  Future<void> _processDiscoveredBlob(
+    String blobId,
+    int? sizeBytes,
+    String? mimeType,
+    SyncSetting settings,
+  ) async {
+    final hasLocal = await blobStorage.hasBlob(blobId);
+    if (hasLocal) {
+      final local = await database.getLocalBlob(blobId);
+      if (local == null) {
+        final size = await blobStorage.getBlobSize(blobId) ?? sizeBytes ?? 0;
+        await database.saveLocalBlob(
+          LocalBlobsCompanion(
+            id: Value(blobId),
+            sizeBytes: Value(size),
+            mimeType: Value(mimeType),
+            createdAt: Value(DateTime.now().toUtc()),
+            isUploaded: const Value(true),
+            isDownloaded: const Value(true),
+          ),
+        );
+      }
+      return;
+    }
+
+    final threshold = settings.autoDownloadThresholdBytes;
+    final shouldAutoDownload =
+        threshold == -1 || (sizeBytes != null && sizeBytes <= threshold);
+
+    if (shouldAutoDownload) {
+      await _ensureBlobDownloaded(blobId, settings, mimeType: mimeType);
+    } else {
+      final existing = await database.getLocalBlob(blobId);
+      if (existing == null) {
+        await database.saveLocalBlob(
+          LocalBlobsCompanion(
+            id: Value(blobId),
+            sizeBytes: Value(sizeBytes ?? 0),
+            mimeType: Value(mimeType),
+            createdAt: Value(DateTime.now().toUtc()),
+            isUploaded: const Value(true),
+            isDownloaded: const Value(false),
+          ),
+        );
+      }
     }
   }
 
   Future<void> _ensureBlobDownloaded(
     String blobId,
-    SyncSetting settings,
-  ) async {
+    SyncSetting settings, {
+    String? mimeType,
+  }) async {
     final hasLocal = await blobStorage.hasBlob(blobId);
     if (hasLocal) return;
 
@@ -477,16 +575,72 @@ class SyncService extends ChangeNotifier {
 
     if (res.statusCode == 200) {
       await blobStorage.writeEncryptedBlobBytes(blobId, res.bodyBytes);
+      final now = DateTime.now().toUtc();
       await database.saveLocalBlob(
         LocalBlobsCompanion(
           id: Value(blobId),
           sizeBytes: Value(res.bodyBytes.length),
-          createdAt: Value(DateTime.now().toUtc()),
+          mimeType: Value(mimeType),
+          createdAt: Value(now),
+          lastAccessedAt: Value(now),
           isUploaded: const Value(true),
           isDownloaded: const Value(true),
         ),
       );
     }
+  }
+
+  Future<Uint8List> downloadBlobOnDemand(String blobId) async {
+    final hasLocal = await blobStorage.hasBlob(blobId);
+    if (hasLocal) {
+      final bytes = await blobStorage.readEncryptedBlobBytes(blobId);
+      if (bytes != null) {
+        final now = DateTime.now().toUtc();
+        await database.updateBlobAccessTime(blobId, now);
+        return bytes;
+      }
+    }
+
+    if (_vaultId == null) {
+      _vaultId = await _vaultIdentityService.deriveVaultId(secretKey);
+    }
+    final settings = await database.getSyncSettings();
+    if (settings == null || !settings.isEnabled || settings.serverUrl.isEmpty) {
+      throw Exception('Sync is not configured');
+    }
+
+    final url = Uri.parse(
+      '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/$blobId',
+    );
+    final res = await http
+        .get(url, headers: {'Authorization': 'Bearer ${settings.serverToken}'})
+        .timeout(const Duration(seconds: 60));
+
+    if (res.statusCode != 200) {
+      throw Exception('Server returned ${res.statusCode}');
+    }
+
+    await blobStorage.writeEncryptedBlobBytes(blobId, res.bodyBytes);
+    final now = DateTime.now().toUtc();
+    await database.saveLocalBlob(
+      LocalBlobsCompanion(
+        id: Value(blobId),
+        sizeBytes: Value(res.bodyBytes.length),
+        createdAt: Value(now),
+        lastAccessedAt: Value(now),
+        isUploaded: const Value(true),
+        isDownloaded: const Value(true),
+      ),
+    );
+
+    if (settings.maxCacheBytes > 0) {
+      await MediaCacheService(
+        database: database,
+        blobStorage: blobStorage,
+      ).enforceCacheLimit(settings.maxCacheBytes);
+    }
+
+    return res.bodyBytes;
   }
 
   bool _isDisposed = false;

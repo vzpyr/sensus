@@ -38,6 +38,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _obscureToken = true;
   bool _trashAutoDeleteEnabled = false;
   TrashRetention _trashRetention = TrashAutoDeleteSettings.defaultRetention;
+  int _autoDownloadThreshold = 10 * 1024 * 1024;
+  int _maxCacheBytes = 1024 * 1024 * 1024;
+  int _mediaCacheBytes = 0;
 
   SyncService? get _syncService {
     final repo = widget.repository;
@@ -76,6 +79,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final previewsEnabled = await widget.linkPreviewService.isEnabled();
     await TrashAutoDeleteSettings.init();
 
+    var autoDownload = 10 * 1024 * 1024;
+    var maxCache = 1024 * 1024 * 1024;
     final repo = widget.repository;
     if (repo is EncryptedNotesRepository) {
       final syncSettings = await repo.database.getSyncSettings();
@@ -83,8 +88,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _syncUrlController.text = syncSettings.serverUrl;
         _syncTokenController.text = syncSettings.serverToken;
         _syncEnabled = syncSettings.isEnabled;
+        autoDownload = syncSettings.autoDownloadThresholdBytes;
+        maxCache = syncSettings.maxCacheBytes;
       }
     }
+    final cacheUsage = await widget.repository.getMediaCacheUsage();
 
     if (!mounted) return;
     setState(() {
@@ -94,8 +102,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _linkPreviewsEnabled = previewsEnabled;
       _trashAutoDeleteEnabled = TrashAutoDeleteSettings.enabled.value;
       _trashRetention = TrashAutoDeleteSettings.retention.value;
+      _autoDownloadThreshold = autoDownload;
+      _maxCacheBytes = maxCache;
+      _mediaCacheBytes = cacheUsage;
       _isLoading = false;
     });
+  }
+
+  Future<void> _onAutoDownloadThresholdChanged(int? value) async {
+    if (value == null) return;
+    setState(() {
+      _autoDownloadThreshold = value;
+    });
+    await _syncService?.updateStorageSettings(
+      autoDownloadThresholdBytes: value,
+    );
+  }
+
+  Future<void> _onMaxCacheLimitChanged(int? value) async {
+    if (value == null) return;
+    setState(() {
+      _maxCacheBytes = value;
+    });
+    await _syncService?.updateStorageSettings(maxCacheBytes: value);
+    final usage = await widget.repository.getMediaCacheUsage();
+    if (!mounted) return;
+    setState(() {
+      _mediaCacheBytes = usage;
+    });
+  }
+
+  String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    if (bytes < 1024 * 1024) {
+      final kb = bytes / 1024;
+      return '${kb < 10 ? kb.toStringAsFixed(1) : kb.toStringAsFixed(0)} kB';
+    }
+    if (bytes < 1024 * 1024 * 1024) {
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  }
+
+  Future<void> _confirmClearMediaCache() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear media cache?'),
+        content: const Text(
+          'This will remove downloaded media from this device. Files will remain stored on your server and can be downloaded again when needed.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Clear cache'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      await widget.repository.clearMediaCache();
+      final newUsage = await widget.repository.getMediaCacheUsage();
+      if (!mounted) return;
+      setState(() {
+        _mediaCacheBytes = newUsage;
+      });
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Media cache cleared')));
+    }
   }
 
   Future<void> _onBiometricToggled(bool value) async {
@@ -441,6 +520,93 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ],
                       ),
                     ],
+                  ),
+                ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Storage and media',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cloud_download_outlined),
+                  title: const Text('Auto-download media'),
+                  subtitle: const Text(
+                    'Download media automatically during sync',
+                  ),
+                  trailing: DropdownButton<int>(
+                    value: _autoDownloadThreshold,
+                    onChanged: _onAutoDownloadThresholdChanged,
+                    items: const [
+                      DropdownMenuItem(value: 0, child: Text('Never')),
+                      DropdownMenuItem(
+                        value: 5 * 1024 * 1024,
+                        child: Text('Up to 5 MB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 10 * 1024 * 1024,
+                        child: Text('Up to 10 MB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 25 * 1024 * 1024,
+                        child: Text('Up to 25 MB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 50 * 1024 * 1024,
+                        child: Text('Up to 50 MB'),
+                      ),
+                      DropdownMenuItem(value: -1, child: Text('Always')),
+                    ],
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.pie_chart_outline_rounded),
+                  title: const Text('Cache limit'),
+                  subtitle: const Text(
+                    'Evict unpinned media when cache exceeds limit',
+                  ),
+                  trailing: DropdownButton<int>(
+                    value: _maxCacheBytes,
+                    onChanged: _onMaxCacheLimitChanged,
+                    items: const [
+                      DropdownMenuItem(
+                        value: 500 * 1024 * 1024,
+                        child: Text('500 MB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 1024 * 1024 * 1024,
+                        child: Text('1 GB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 2 * 1024 * 1024 * 1024,
+                        child: Text('2 GB'),
+                      ),
+                      DropdownMenuItem(
+                        value: 5 * 1024 * 1024 * 1024,
+                        child: Text('5 GB'),
+                      ),
+                      DropdownMenuItem(value: -1, child: Text('Unlimited')),
+                    ],
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: const Text('Media cache'),
+                  subtitle: Text('${_formatBytes(_mediaCacheBytes)} used'),
+                  trailing: TextButton(
+                    onPressed: _mediaCacheBytes > 0
+                        ? _confirmClearMediaCache
+                        : null,
+                    child: const Text('Clear'),
                   ),
                 ),
               ],

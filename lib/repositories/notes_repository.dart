@@ -21,4 +21,10 @@ abstract class NotesRepository implements Listenable {
   Future<void> deleteBlob(String blobId);
   Future<List<String>> listAllBlobIds();
   Future<void> cleanupOrphanBlobs();
+  Future<bool> isBlobDownloaded(String blobId);
+  Future<bool> isBlobPinned(String blobId);
+  Future<void> setBlobPinned(String blobId, bool isPinned);
+  Future<void> evictBlob(String blobId);
+  Future<int> getMediaCacheUsage();
+  Future<void> clearMediaCache();
 }
