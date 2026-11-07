@@ -93,6 +93,15 @@ class _SensusAppState extends State<SensusApp> {
       theme: SensusTheme.createTheme(lightScheme),
       darkTheme: SensusTheme.createTheme(darkScheme),
       themeMode: ThemeMode.system,
+      builder: (context, child) {
+        final mediaQuery = MediaQuery.of(context);
+        return MediaQuery(
+          data: mediaQuery.copyWith(
+            accessibleNavigation: mediaQuery.disableAnimations,
+          ),
+          child: child!,
+        );
+      },
       home: VaultLockScreen(
         database: widget.database,
         encryptionService: widget.encryptionService,
