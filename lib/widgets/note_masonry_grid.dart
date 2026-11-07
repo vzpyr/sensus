@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../models/note.dart';
 import '../models/note_color_presets.dart';
@@ -66,65 +67,37 @@ class NoteMasonryGrid extends StatelessWidget {
   }
 
   Widget _buildCard(BuildContext context, Note note) {
-    final isHidden = NoteCardRegistry.instance.isHidden(note.id);
     final isSelected = selectedNoteIds.contains(note.id);
 
-    return KeyedSubtree(
-      key: NoteCardRegistry.instance.getOrCreateKey(note.id),
-      child: Visibility(
-        visible: !isHidden,
-        maintainSize: true,
-        maintainState: true,
-        maintainAnimation: true,
-        child: NoteCard(
-          note: note,
-          isSelected: isSelected,
-          isSelectionMode: isSelectionMode,
-          onTap: () {
-            if (isSelectionMode) {
-              onToggleSelect?.call(note.id);
-            } else {
-              _openNote(context, note);
-            }
-          },
-          onLongPress: () {
-            onLongPressSelect?.call(note.id);
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSequentialGrid(
-    BuildContext context,
-    List<Note> sectionNotes,
-    int columnCount,
-  ) {
-    if (sectionNotes.isEmpty) return const SizedBox.shrink();
-
-    final columns = List.generate(columnCount, (_) => <Widget>[]);
-
-    for (int i = 0; i < sectionNotes.length; i++) {
-      final colIndex = i % columnCount;
-      if (columns[colIndex].isNotEmpty) {
-        columns[colIndex].add(const SizedBox(height: SensusSpacing.md));
-      }
-      columns[colIndex].add(_buildCard(context, sectionNotes[i]));
-    }
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (int c = 0; c < columnCount; c++) ...[
-          if (c > 0) const SizedBox(width: SensusSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: columns[c],
+    return ListenableBuilder(
+      listenable: NoteCardRegistry.instance,
+      builder: (context, _) {
+        final isHidden = NoteCardRegistry.instance.isHidden(note.id);
+        return KeyedSubtree(
+          key: NoteCardRegistry.instance.getOrCreateKey(note.id),
+          child: Visibility(
+            visible: !isHidden,
+            maintainSize: true,
+            maintainState: true,
+            maintainAnimation: true,
+            child: NoteCard(
+              note: note,
+              isSelected: isSelected,
+              isSelectionMode: isSelectionMode,
+              onTap: () {
+                if (isSelectionMode) {
+                  onToggleSelect?.call(note.id);
+                } else {
+                  _openNote(context, note);
+                }
+              },
+              onLongPress: () {
+                onLongPressSelect?.call(note.id);
+              },
             ),
           ),
-        ],
-      ],
+        );
+      },
     );
   }
 
@@ -140,76 +113,86 @@ class NoteMasonryGrid extends StatelessWidget {
     final hasPinned = pinnedNotes.isNotEmpty;
     final resolvedPadding = padding.resolve(Directionality.of(context));
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availableWidth =
-            constraints.maxWidth - resolvedPadding.horizontal;
-        const maxCrossAxisExtent = 240.0;
-        const crossAxisSpacing = SensusSpacing.md;
-        final columnCount =
-            (availableWidth / (maxCrossAxisExtent + crossAxisSpacing))
-                .ceil()
-                .clamp(1, 12);
+    const maxCrossAxisExtent = 240.0;
+    const spacing = SensusSpacing.md;
 
-        return ListenableBuilder(
-          listenable: NoteCardRegistry.instance,
-          builder: (context, _) {
-            final children = <Widget>[];
+    final slivers = <Widget>[];
 
-            if (hasPinned) {
-              children.add(
-                Padding(
-                  padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
-                  child: Text(
-                    'Pinned',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              );
-              children.add(
-                _buildSequentialGrid(context, pinnedNotes, columnCount),
-              );
+    if (hasPinned) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: SensusSpacing.sm),
+            child: Text(
+              'Pinned',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      );
+      slivers.add(
+        SliverMasonryGrid.extent(
+          maxCrossAxisExtent: maxCrossAxisExtent,
+          mainAxisSpacing: spacing,
+          crossAxisSpacing: spacing,
+          childCount: pinnedNotes.length,
+          itemBuilder: (context, index) =>
+              _buildCard(context, pinnedNotes[index]),
+        ),
+      );
 
-              if (unpinnedNotes.isNotEmpty) {
-                children.add(
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: SensusSpacing.lg,
-                      bottom: SensusSpacing.sm,
-                    ),
-                    child: Text(
-                      'Unpinned',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                );
-                children.add(
-                  _buildSequentialGrid(context, unpinnedNotes, columnCount),
-                );
-              }
-            } else {
-              children.add(_buildSequentialGrid(context, notes, columnCount));
-            }
-
-            return SizedBox.expand(
-              child: SingleChildScrollView(
-                controller: controller,
-                padding: resolvedPadding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: children,
+      if (unpinnedNotes.isNotEmpty) {
+        slivers.add(
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(
+                top: SensusSpacing.lg,
+                bottom: SensusSpacing.sm,
+              ),
+              child: Text(
+                'Unpinned',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            );
-          },
+            ),
+          ),
         );
-      },
+        slivers.add(
+          SliverMasonryGrid.extent(
+            maxCrossAxisExtent: maxCrossAxisExtent,
+            mainAxisSpacing: spacing,
+            crossAxisSpacing: spacing,
+            childCount: unpinnedNotes.length,
+            itemBuilder: (context, index) =>
+                _buildCard(context, unpinnedNotes[index]),
+          ),
+        );
+      }
+    } else {
+      slivers.add(
+        SliverMasonryGrid.extent(
+          maxCrossAxisExtent: maxCrossAxisExtent,
+          mainAxisSpacing: spacing,
+          crossAxisSpacing: spacing,
+          childCount: notes.length,
+          itemBuilder: (context, index) => _buildCard(context, notes[index]),
+        ),
+      );
+    }
+
+    return CustomScrollView(
+      controller: controller,
+      slivers: [
+        SliverPadding(
+          padding: resolvedPadding,
+          sliver: SliverMainAxisGroup(slivers: slivers),
+        ),
+      ],
     );
   }
 }

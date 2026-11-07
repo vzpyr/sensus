@@ -52,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen>
   late final Animation<double> _searchFadeAnimation;
   late final AppLifecycleListener _lifecycleListener;
   Timer? _trashRefreshTimer;
+  Timer? _searchDebounceTimer;
 
   final Set<String> _selectedNoteIds = {};
   final Set<String> _selectedLabels = {};
@@ -89,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   void dispose() {
     _trashRefreshTimer?.cancel();
+    _searchDebounceTimer?.cancel();
     _lifecycleListener.dispose();
     _searchAnimationController.dispose();
     _searchController.dispose();
@@ -111,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _closeSearchOverlay() {
+    _searchDebounceTimer?.cancel();
     _searchFocusNode.unfocus();
     setState(() {
       _isSearchActive = false;
@@ -542,7 +545,7 @@ class _HomeScreenState extends State<HomeScreen>
           );
           final labelFilterCoversAll =
               _filterUnlabeled && _selectedLabels.length == allLabels.length;
-          final labelFilteredNotes =
+          final baseNotes =
               labelFilterCoversAll ||
                   (_selectedLabels.isEmpty && !_filterUnlabeled)
               ? rawFolderNotes
@@ -554,13 +557,15 @@ class _HomeScreenState extends State<HomeScreen>
                     )
                     .toList();
           final folderNotes = _sortOption.sort(
-            labelFilteredNotes,
+            baseNotes,
             direction: _sortDirection,
           );
-          final filteredNotes = _sortOption.sort(
-            _filterNotes(folderNotes),
-            direction: _sortDirection,
-          );
+          final filteredNotes = _searchQuery.isEmpty
+              ? folderNotes
+              : _sortOption.sort(
+                  _filterNotes(baseNotes),
+                  direction: _sortDirection,
+                );
           final activeNotes = _isSearchActive ? filteredNotes : folderNotes;
           final selectedNotes = activeNotes
               .where((n) => _selectedNoteIds.contains(n.id))
@@ -668,9 +673,23 @@ class _HomeScreenState extends State<HomeScreen>
                                 },
                                 onTap: _openSearchOverlay,
                                 onChanged: (value) {
-                                  setState(() {
-                                    _searchQuery = value;
-                                  });
+                                  _searchDebounceTimer?.cancel();
+                                  if (value.isEmpty) {
+                                    setState(() {
+                                      _searchQuery = '';
+                                    });
+                                  } else {
+                                    _searchDebounceTimer = Timer(
+                                      const Duration(milliseconds: 150),
+                                      () {
+                                        if (mounted) {
+                                          setState(() {
+                                            _searchQuery = value;
+                                          });
+                                        }
+                                      },
+                                    );
+                                  }
                                 },
                                 trailingActions: [
                                   if (widget.repository

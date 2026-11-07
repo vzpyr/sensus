@@ -325,11 +325,18 @@ class MarkdownFormatter {
     return TextSpan(children: lineSpans);
   }
 
+  static final Map<String, TextSpan> _previewCache = {};
+
   static List<InlineSpan> _parseLineContent(
     String content,
     TextStyle baseStyle,
     TextStyle markerStyle,
   ) {
+    if (!content.contains('*') &&
+        !content.contains('~') &&
+        !content.contains('<')) {
+      return [TextSpan(text: content, style: baseStyle)];
+    }
     final len = content.length;
     final isMarker = List<bool>.filled(len, false);
     final isBold = List<bool>.filled(len, false);
@@ -419,6 +426,13 @@ class MarkdownFormatter {
       return TextSpan(text: '', style: defaultStyle);
     }
 
+    final cacheKey =
+        '$text:${theme.brightness.name}:${theme.colorScheme.onSurface.toARGB32()}:${defaultStyle?.color?.toARGB32()}';
+    final cached = _previewCache[cacheKey];
+    if (cached != null) {
+      return cached;
+    }
+
     final baseStyle =
         defaultStyle ?? theme.textTheme.bodyMedium ?? const TextStyle();
     final lines = text.split('\n');
@@ -458,6 +472,11 @@ class MarkdownFormatter {
       }
     }
 
-    return TextSpan(children: lineSpans);
+    final result = TextSpan(children: lineSpans);
+    if (_previewCache.length >= 300) {
+      _previewCache.clear();
+    }
+    _previewCache[cacheKey] = result;
+    return result;
   }
 }

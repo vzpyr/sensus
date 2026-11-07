@@ -142,12 +142,13 @@ class DrawingPreviewWidget extends StatelessWidget {
 
 class _BoundingBoxDrawingPainter extends CustomPainter {
   final List<NoteDrawingStroke> strokes;
+  final Rect? bounds;
 
-  const _BoundingBoxDrawingPainter({required this.strokes});
+  _BoundingBoxDrawingPainter({required this.strokes})
+    : bounds = _calculateBounds(strokes);
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (strokes.isEmpty || size.isEmpty) return;
+  static Rect? _calculateBounds(List<NoteDrawingStroke> strokes) {
+    if (strokes.isEmpty) return null;
 
     double minX = double.infinity, minY = double.infinity;
     double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
@@ -163,7 +164,19 @@ class _BoundingBoxDrawingPainter extends CustomPainter {
       }
     }
 
-    if (!minX.isFinite || !minY.isFinite) return;
+    if (!minX.isFinite || !minY.isFinite) return null;
+    return Rect.fromLTRB(minX, minY, maxX, maxY);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final b = bounds;
+    if (strokes.isEmpty || size.isEmpty || b == null) return;
+
+    final minX = b.left;
+    final minY = b.top;
+    final maxX = b.right;
+    final maxY = b.bottom;
 
     if (minX >= 0 && maxX <= 360.0 && minY >= 0 && maxY <= 640.0) {
       final scale = size.width / 360.0;
@@ -233,5 +246,6 @@ class _BoundingBoxDrawingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _BoundingBoxDrawingPainter oldDelegate) =>
+      !identical(oldDelegate.strokes, strokes) &&
       !listEquals(oldDelegate.strokes, strokes);
 }

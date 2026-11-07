@@ -31,7 +31,7 @@ class Note {
   final String? imageBlobId;
   final DateTime? trashedAt;
 
-  const Note._({
+  Note._({
     required this.id,
     required this.title,
     required this.blocks,
@@ -129,7 +129,9 @@ class Note {
       .map((b) => b.text)
       .join('\n');
 
-  String get searchableText => [
+  late final String searchableText = _buildSearchableText();
+
+  String _buildSearchableText() => [
     title,
     ...labels,
     for (final block in blocks) ...[

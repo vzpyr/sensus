@@ -285,6 +285,13 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
+  Future<List<EncryptedBlock>> getActiveBlocks() {
+    return (select(encryptedBlocks)
+          ..where((t) => t.deleted.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)]))
+        .get();
+  }
+
   Future<List<EncryptedBlock>> getAllBlockEntries() {
     return select(encryptedBlocks).get();
   }

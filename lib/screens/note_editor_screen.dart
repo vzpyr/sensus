@@ -1518,10 +1518,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           return;
         }
 
+        final isSimpleTextUpdate =
+            prev.type == NoteBlockType.text &&
+            updated.type == NoteBlockType.text &&
+            prev.linkPreview == updated.linkPreview;
+
         _history.capture(() {
-          setState(() {
+          if (isSimpleTextUpdate) {
             _blocks[index] = updated;
-          });
+          } else {
+            setState(() {
+              _blocks[index] = updated;
+            });
+          }
           _scheduleAutoSave();
         });
         if (updated.type == NoteBlockType.text && updated.text != prev.text) {
@@ -1599,7 +1608,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         return ReorderableListView.builder(
                           scrollController: _scrollController,
                           scrollCacheExtent: const ScrollCacheExtent.pixels(
-                            2000.0,
+                            250.0,
                           ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: SensusSpacing.xl,

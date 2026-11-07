@@ -74,73 +74,92 @@ class EncryptedNotesRepository extends ChangeNotifier
     EncryptionService encryptionService,
     SecretKey secretKey,
   ) async {
-    final encryptedEntries = await database.getAllNotes();
-    final decryptedNotes = <Note>[];
+    final results = await Future.wait([
+      database.getAllNotes(),
+      database.getActiveBlocks(),
+    ]);
+    final encryptedEntries = results[0] as List<EncryptedNote>;
+    final allBlocks = results[1] as List<EncryptedBlock>;
 
-    for (final entry in encryptedEntries) {
-      try {
-        final box = SecretBox(
-          entry.ciphertext,
-          nonce: entry.nonce,
-          mac: Mac(entry.mac),
-        );
-        final jsonStr = await encryptionService.decrypt(
-          secretBox: box,
-          key: secretKey,
-        );
-        final map = jsonDecode(jsonStr) as Map<String, dynamic>;
-        final folder = NoteFolder.values.firstWhere(
-          (f) => f.name == entry.folder,
-          orElse: () => NoteFolder.notes,
-        );
-        final labelsRaw = map['labels'] as List<dynamic>?;
-        final labels = labelsRaw != null
-            ? labelsRaw.map((e) => e.toString()).toList()
-            : const <String>[];
+    final blocksByNoteId = <String, List<EncryptedBlock>>{};
+    for (final block in allBlocks) {
+      blocksByNoteId.putIfAbsent(block.noteId, () => []).add(block);
+    }
 
-        final localBlocks = await database.getBlocksForNote(entry.id);
-        List<NoteBlock> blocks = [];
-
-        List<String> order = [];
+    final decryptedNotes = await Future.wait(
+      encryptedEntries.map((entry) async {
         try {
-          final decoded = jsonDecode(entry.blockOrder) as List<dynamic>;
-          order = decoded.map((e) => e.toString()).toList();
-        } catch (_) {}
+          final box = SecretBox(
+            entry.ciphertext,
+            nonce: entry.nonce,
+            mac: Mac(entry.mac),
+          );
+          final jsonStr = await encryptionService.decrypt(
+            secretBox: box,
+            key: secretKey,
+          );
+          final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+          final folder = NoteFolder.values.firstWhere(
+            (f) => f.name == entry.folder,
+            orElse: () => NoteFolder.notes,
+          );
+          final labelsRaw = map['labels'] as List<dynamic>?;
+          final labels = labelsRaw != null
+              ? labelsRaw.map((e) => e.toString()).toList()
+              : const <String>[];
 
-        if (localBlocks.isNotEmpty) {
-          final blockMap = <String, NoteBlock>{};
-          for (final b in localBlocks) {
-            try {
-              final bBox = SecretBox(
-                b.ciphertext,
-                nonce: b.nonce,
-                mac: Mac(b.mac),
-              );
-              final bJson = await encryptionService.decrypt(
-                secretBox: bBox,
-                key: secretKey,
-              );
-              final bData = jsonDecode(bJson) as Map<String, dynamic>;
-              blockMap[b.id] = NoteBlock.fromJson(bData);
-            } catch (_) {}
-          }
+          final localBlocks = blocksByNoteId[entry.id] ?? const [];
+          List<NoteBlock> blocks = [];
 
-          for (final bId in order) {
-            final blk = blockMap.remove(bId);
-            if (blk != null) {
-              blocks.add(blk);
+          List<String> order = [];
+          try {
+            final decoded = jsonDecode(entry.blockOrder) as List<dynamic>;
+            order = decoded.map((e) => e.toString()).toList();
+          } catch (_) {}
+
+          if (localBlocks.isNotEmpty) {
+            final decryptedBlockEntries = await Future.wait(
+              localBlocks.map((b) async {
+                try {
+                  final bBox = SecretBox(
+                    b.ciphertext,
+                    nonce: b.nonce,
+                    mac: Mac(b.mac),
+                  );
+                  final bJson = await encryptionService.decrypt(
+                    secretBox: bBox,
+                    key: secretKey,
+                  );
+                  final bData = jsonDecode(bJson) as Map<String, dynamic>;
+                  return MapEntry(b.id, NoteBlock.fromJson(bData));
+                } catch (_) {
+                  return null;
+                }
+              }),
+            );
+
+            final blockMap = <String, NoteBlock>{};
+            for (final bEntry in decryptedBlockEntries) {
+              if (bEntry != null) {
+                blockMap[bEntry.key] = bEntry.value;
+              }
             }
-          }
-          blocks.addAll(blockMap.values);
-        } else {
-          final blocksRaw = map['blocks'] as List<dynamic>? ?? [];
-          blocks = blocksRaw
-              .map((b) => NoteBlock.fromJson(b as Map<String, dynamic>))
-              .toList();
-        }
 
-        decryptedNotes.add(
-          Note(
+            for (final bId in order) {
+              final blk = blockMap.remove(bId);
+              if (blk != null) {
+                blocks.add(blk);
+              }
+            }
+            blocks.addAll(blockMap.values);
+          } else {
+            final blocksRaw = map['blocks'] as List<dynamic>? ?? [];
+            blocks = blocksRaw
+                .map((b) => NoteBlock.fromJson(b as Map<String, dynamic>))
+                .toList();
+          }
+
+          return Note(
             id: entry.id,
             title: map['title'] as String? ?? '',
             blocks: blocks,
@@ -152,13 +171,15 @@ class EncryptedNotesRepository extends ChangeNotifier
             colorValue: map['colorValue'] as int?,
             imageBlobId: map['imageBlobId'] as String?,
             trashedAt: entry.trashedAt?.toUtc(),
-          ),
-        );
-      } catch (error) {
-        debugPrint('Skipping unreadable note ${entry.id}: $error');
-      }
-    }
-    return decryptedNotes;
+          );
+        } catch (error) {
+          debugPrint('Skipping unreadable note ${entry.id}: $error');
+          return null;
+        }
+      }),
+    );
+
+    return decryptedNotes.whereType<Note>().toList();
   }
 
   Future<void> reloadFromDatabase() async {

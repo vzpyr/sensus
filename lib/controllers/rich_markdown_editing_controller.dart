@@ -10,6 +10,40 @@ bool isWhitespaceChar(int codeUnit) =>
     codeUnit == 0x0A ||
     codeUnit == 0x0D;
 
+int _formatToMask(Iterable<InlineFormat> formats) {
+  int mask = 0;
+  for (final f in formats) {
+    switch (f) {
+      case InlineFormat.bold:
+        mask |= 1;
+        break;
+      case InlineFormat.italic:
+        mask |= 2;
+        break;
+      case InlineFormat.underline:
+        mask |= 4;
+        break;
+      case InlineFormat.strikethrough:
+        mask |= 8;
+        break;
+    }
+  }
+  return mask;
+}
+
+final List<Set<InlineFormat>> _canonicalFormats = List.generate(16, (mask) {
+  final set = <InlineFormat>{};
+  if ((mask & 1) != 0) set.add(InlineFormat.bold);
+  if ((mask & 2) != 0) set.add(InlineFormat.italic);
+  if ((mask & 4) != 0) set.add(InlineFormat.underline);
+  if ((mask & 8) != 0) set.add(InlineFormat.strikethrough);
+  return Set<InlineFormat>.unmodifiable(set);
+});
+
+Set<InlineFormat> _canonicalFormat(Iterable<InlineFormat> formats) {
+  return _canonicalFormats[_formatToMask(formats)];
+}
+
 class RichMarkdownEditingController extends TextEditingController {
   final List<Set<InlineFormat>> _charFormats = [];
   final List<HeadingLevel> _lineHeadings = [];
@@ -29,7 +63,9 @@ class RichMarkdownEditingController extends TextEditingController {
   RichMarkdownEditingController({String? markdown}) {
     if (markdown != null && markdown.isNotEmpty) {
       final doc = RichMarkdownCodec.decode(markdown);
-      _charFormats.addAll(doc.charFormats);
+      for (final f in doc.charFormats) {
+        _charFormats.add(_canonicalFormat(f));
+      }
       _lineHeadings.addAll(doc.lineHeadings);
       _isSettingInternal = true;
       value = TextEditingValue(text: doc.cleanText);
@@ -300,26 +336,23 @@ class RichMarkdownEditingController extends TextEditingController {
       if (insertedCount > 0) {
         final Set<InlineFormat> inheritFormat;
         if (_hasExplicitTypingFormat || _activeTypingFormats.isNotEmpty) {
-          inheritFormat = Set<InlineFormat>.from(_activeTypingFormats);
+          inheritFormat = _canonicalFormat(_activeTypingFormats);
         } else if (insertedStart > 0 &&
             insertedStart - 1 < _charFormats.length) {
-          inheritFormat = Set<InlineFormat>.from(
-            _charFormats[insertedStart - 1],
-          );
+          inheritFormat = _charFormats[insertedStart - 1];
         } else {
-          inheritFormat = <InlineFormat>{};
+          inheritFormat = _canonicalFormats[0];
         }
 
-        final newItems = List.generate(
-          insertedCount,
-          (_) => Set<InlineFormat>.from(inheritFormat),
-        );
         final safeInsert = insertedStart.clamp(0, _charFormats.length);
-        _charFormats.insertAll(safeInsert, newItems);
+        _charFormats.insertAll(
+          safeInsert,
+          List<Set<InlineFormat>>.filled(insertedCount, inheritFormat),
+        );
       }
 
       while (_charFormats.length < newText.length) {
-        _charFormats.add(<InlineFormat>{});
+        _charFormats.add(_canonicalFormats[0]);
       }
       if (_charFormats.length > newText.length) {
         _charFormats.removeRange(newText.length, _charFormats.length);
@@ -510,12 +543,13 @@ class RichMarkdownEditingController extends TextEditingController {
           allHaveFormat = false;
         }
 
+        final bit = _formatToMask([format]);
         for (int i = start; i < end; i++) {
-          if (allHaveFormat) {
-            _charFormats[i].remove(format);
-          } else {
-            _charFormats[i].add(format);
-          }
+          final currentMask = _formatToMask(_charFormats[i]);
+          final nextMask = allHaveFormat
+              ? (currentMask & ~bit)
+              : (currentMask | bit);
+          _charFormats[i] = _canonicalFormats[nextMask];
         }
       }
     } else {
@@ -586,9 +620,7 @@ class RichMarkdownEditingController extends TextEditingController {
       blockId: '',
       text: text,
       selection: selection,
-      charFormats: List<Set<InlineFormat>>.from(
-        _charFormats.map((s) => Set<InlineFormat>.from(s)),
-      ),
+      charFormats: List<Set<InlineFormat>>.from(_charFormats),
       lineHeadings: List<HeadingLevel>.from(_lineHeadings),
       activeTypingFormats: Set<InlineFormat>.from(_activeTypingFormats),
       hasExplicitTypingFormat: _hasExplicitTypingFormat,
@@ -601,7 +633,9 @@ class RichMarkdownEditingController extends TextEditingController {
   void restoreSnapshot(TextControllerSnapshot snapshot) {
     _isSettingInternal = true;
     _charFormats.clear();
-    _charFormats.addAll(snapshot.charFormats);
+    for (final f in snapshot.charFormats) {
+      _charFormats.add(_canonicalFormat(f));
+    }
     _lineHeadings.clear();
     _lineHeadings.addAll(snapshot.lineHeadings);
     _activeTypingFormats.clear();
@@ -742,9 +776,16 @@ class RichMarkdownEditingController extends TextEditingController {
         return 2;
       }
     }
-    for (int i = 0; i < _searchMatches.length; i++) {
-      final m = _searchMatches[i];
-      if (globalIdx >= m.start && globalIdx < m.end) {
+    int low = 0;
+    int high = _searchMatches.length - 1;
+    while (low <= high) {
+      final mid = (low + high) >> 1;
+      final m = _searchMatches[mid];
+      if (globalIdx < m.start) {
+        high = mid - 1;
+      } else if (globalIdx >= m.end) {
+        low = mid + 1;
+      } else {
         return 1;
       }
     }
