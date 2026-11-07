@@ -2,11 +2,14 @@ package main
 
 import (
 	"database/sql"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +20,15 @@ import (
 
 	_ "modernc.org/sqlite"
 )
+
+//go:embed all:web
+var embeddedWeb embed.FS
+
+func init() {
+	_ = mime.AddExtensionType(".wasm", "application/wasm")
+	_ = mime.AddExtensionType(".js", "text/javascript")
+	_ = mime.AddExtensionType(".json", "application/json")
+}
 
 type NoteRecord struct {
 	ID                  string   `json:"id"`
@@ -153,6 +165,7 @@ func main() {
 	mux.HandleFunc("HEAD /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleHeadBlob))
 	mux.HandleFunc("DELETE /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleDeleteBlob))
 	mux.HandleFunc("GET /api/v1/vaults/{vault_id}/blobs", server.authMiddleware(server.handleListBlobs))
+	mux.Handle("/", webHandler(getWebFS()))
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
 	log.Printf("Sensus sync server listening on %s", addr)
@@ -173,6 +186,61 @@ func corsMiddleware(next http.Handler) http.Handler {
 			return
 		}
 		next.ServeHTTP(w, r)
+	})
+}
+
+func getWebFS() fs.FS {
+	if _, err := os.Stat(filepath.Join("build", "web", "index.html")); err == nil {
+		return os.DirFS(filepath.Join("build", "web"))
+	}
+	if _, err := os.Stat(filepath.Join("..", "build", "web", "index.html")); err == nil {
+		return os.DirFS(filepath.Join("..", "build", "web"))
+	}
+	subFS, err := fs.Sub(embeddedWeb, "web")
+	if err != nil {
+		return embeddedWeb
+	}
+	return subFS
+}
+
+func webHandler(webFS fs.FS) http.Handler {
+	fileServer := http.FileServer(http.FS(webFS))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			http.NotFound(w, r)
+			return
+		}
+
+		cleanPath := strings.TrimPrefix(filepath.Clean(r.URL.Path), "/")
+		if cleanPath == "" || cleanPath == "." || cleanPath == "index.html" {
+			cleanPath = "index.html"
+			r.URL.Path = "/"
+		}
+
+		f, err := webFS.Open(cleanPath)
+		if err == nil {
+			stat, statErr := f.Stat()
+			_ = f.Close()
+			if statErr == nil && !stat.IsDir() {
+				fileServer.ServeHTTP(w, r)
+				return
+			}
+		}
+
+		indexFile, err := webFS.Open("index.html")
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		_ = indexFile.Close()
+
+		r.URL.Path = "/"
+		fileServer.ServeHTTP(w, r)
 	})
 }
 
