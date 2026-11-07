@@ -30,6 +30,7 @@ class SyncService extends ChangeNotifier {
   Timer? _periodicTimer;
   Timer? _debounceTimer;
   final RemoteChangesCallback? onRemoteChangesApplied;
+  final http.Client _client;
 
   SyncService({
     required this.database,
@@ -37,7 +38,8 @@ class SyncService extends ChangeNotifier {
     required this.secretKey,
     required this.blobStorage,
     this.onRemoteChangesApplied,
-  });
+    http.Client? httpClient,
+  }) : _client = httpClient ?? http.Client();
 
   SyncState get state => _state;
   String? get errorMessage => _errorMessage;
@@ -110,6 +112,12 @@ class SyncService extends ChangeNotifier {
         prevSettings == null ||
         prevSettings.serverUrl != cleanUrl ||
         prevSettings.serverToken != cleanToken;
+    final justEnabled =
+        isEnabled && (prevSettings == null || !prevSettings.isEnabled);
+    final needsFullSync =
+        serverChanged ||
+        justEnabled ||
+        (isEnabled && prevSettings.lastCursor == 0);
 
     await database.saveSyncSettings(
       SyncSettingsCompanion(
@@ -121,7 +129,7 @@ class SyncService extends ChangeNotifier {
       ),
     );
 
-    if (serverChanged) {
+    if (needsFullSync) {
       await database.markAllDirty();
     }
 
@@ -182,7 +190,7 @@ class SyncService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> syncNow() async {
+  Future<bool> syncNow({bool force = false}) async {
     if (_vaultId == null) {
       _vaultId = await _vaultIdentityService.deriveVaultId(secretKey);
     }
@@ -197,13 +205,33 @@ class SyncService extends ChangeNotifier {
       return false;
     }
 
+    if (force || settings.lastCursor == 0) {
+      await database.markAllDirty();
+    }
+
     _state = SyncState.syncing;
     _errorMessage = null;
     notifyListeners();
 
     try {
       final clientNotes = await database.getDirtyNotes();
-      final clientBlocks = await database.getDirtyBlocks();
+      var clientBlocks = await database.getDirtyBlocks();
+
+      final dirtyBlockIds = {for (final b in clientBlocks) b.id};
+      final missingBlocks = <EncryptedBlock>[];
+      for (final n in clientNotes) {
+        if (n.deleted) continue;
+        final blocks = await database.getBlocksForNote(n.id);
+        for (final b in blocks) {
+          if (!dirtyBlockIds.contains(b.id)) {
+            missingBlocks.add(b);
+            dirtyBlockIds.add(b.id);
+          }
+        }
+      }
+      if (missingBlocks.isNotEmpty) {
+        clientBlocks = [...clientBlocks, ...missingBlocks];
+      }
 
       final notesToAck = {for (final n in clientNotes) n.id: n.updatedAt};
       final blocksToAck = {for (final b in clientBlocks) b.id: b.updatedAt};
@@ -254,7 +282,7 @@ class SyncService extends ChangeNotifier {
       final url = Uri.parse(
         '${settings.serverUrl}/api/v1/vaults/$_vaultId/sync',
       );
-      final response = await http
+      final response = await _client
           .post(
             url,
             headers: {
@@ -273,6 +301,7 @@ class SyncService extends ChangeNotifier {
       final newCursor = resData['cursor'] as int? ?? settings.lastCursor;
       final remoteNotes = resData['notes'] as List<dynamic>? ?? [];
       final remoteBlocks = resData['blocks'] as List<dynamic>? ?? [];
+      final serverReset = resData['reset'] as bool? ?? false;
 
       bool appliedRemoteChanges = false;
 
@@ -429,6 +458,13 @@ class SyncService extends ChangeNotifier {
       if (appliedRemoteChanges && onRemoteChangesApplied != null) {
         await onRemoteChangesApplied!();
       }
+
+      if (serverReset ||
+          (settings.lastCursor > 0 && newCursor < settings.lastCursor)) {
+        await database.markAllDirty();
+        unawaited(syncNow());
+      }
+
       return true;
     } catch (e) {
       _state = SyncState.error;
@@ -447,7 +483,7 @@ class SyncService extends ChangeNotifier {
       final url = Uri.parse(
         '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/${b.id}',
       );
-      final res = await http
+      final res = await _client
           .put(
             url,
             headers: {
@@ -569,7 +605,7 @@ class SyncService extends ChangeNotifier {
     final url = Uri.parse(
       '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/$blobId',
     );
-    final res = await http
+    final res = await _client
         .get(url, headers: {'Authorization': 'Bearer ${settings.serverToken}'})
         .timeout(const Duration(seconds: 60));
 
@@ -612,7 +648,7 @@ class SyncService extends ChangeNotifier {
     final url = Uri.parse(
       '${settings.serverUrl}/api/v1/vaults/$_vaultId/blobs/$blobId',
     );
-    final res = await http
+    final res = await _client
         .get(url, headers: {'Authorization': 'Bearer ${settings.serverToken}'})
         .timeout(const Duration(seconds: 60));
 

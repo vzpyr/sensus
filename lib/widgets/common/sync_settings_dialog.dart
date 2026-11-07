@@ -170,7 +170,7 @@ class _SyncSettingsDialogState extends State<SyncSettingsDialog> {
           TextButton(
             onPressed: () async {
               await _saveAndApply();
-              await widget.syncService.syncNow();
+              await widget.syncService.syncNow(force: true);
             },
             child: const Text('Sync now'),
           ),

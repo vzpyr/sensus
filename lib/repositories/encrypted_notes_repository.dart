@@ -197,6 +197,13 @@ class EncryptedNotesRepository extends ChangeNotifier
       for (final block in note.blocks) {
         _savedBlockSnapshots[block.id] = block;
       }
+      _savedNoteMetadata[note.id] = jsonEncode({
+        'title': note.title,
+        'isPinned': note.isPinned,
+        'labels': note.labels,
+        'colorValue': note.colorValue,
+        'imageBlobId': note.imageBlobId,
+      });
     }
     notifyListeners();
   }

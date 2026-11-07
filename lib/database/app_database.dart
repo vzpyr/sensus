@@ -355,6 +355,8 @@ class AppDatabase extends _$AppDatabase {
         .write(const EncryptedNotesCompanion(isDirty: Value(true)));
     await update(encryptedBlocks)
         .write(const EncryptedBlocksCompanion(isDirty: Value(true)));
+    await update(localBlobs)
+        .write(const LocalBlobsCompanion(isUploaded: Value(false)));
   }
 
   Future<void> deleteBlockEntry(String id, {bool tombstone = true}) async {

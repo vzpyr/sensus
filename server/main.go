@@ -66,6 +66,7 @@ type SyncResponse struct {
 	Cursor int64         `json:"cursor"`
 	Notes  []NoteRecord  `json:"notes"`
 	Blocks []BlockRecord `json:"blocks"`
+	Reset  bool          `json:"reset,omitempty"`
 }
 
 type Server struct {
@@ -396,8 +397,10 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 	var currentRev int64 = 0
 	_ = s.db.QueryRow(`SELECT current_rev FROM vault_sequences WHERE vault_id = ?`, vaultID).Scan(&currentRev)
 
+	isReset := false
 	if req.Since > currentRev {
 		req.Since = 0
+		isReset = true
 	}
 
 	if len(req.Notes) == 0 && len(req.Blocks) == 0 {
@@ -418,6 +421,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 			Cursor: currentRev,
 			Notes:  remoteNotes,
 			Blocks: remoteBlocks,
+			Reset:  isReset,
 		})
 		return
 	}
@@ -598,6 +602,7 @@ func (s *Server) handleSync(w http.ResponseWriter, r *http.Request) {
 		Cursor: currentRev,
 		Notes:  remoteNotes,
 		Blocks: remoteBlocks,
+		Reset:  isReset,
 	})
 }
 

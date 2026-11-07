@@ -281,7 +281,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _syncNow() async {
     await _saveSyncSettings();
-    await _syncService?.syncNow();
+    await _syncService?.syncNow(force: true);
   }
 
   String _formatSyncStatus() {
