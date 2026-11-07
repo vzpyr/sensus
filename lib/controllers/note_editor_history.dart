@@ -23,7 +23,6 @@ class NoteEditorHistory extends ChangeNotifier {
   final List<NoteEditorSnapshot> _undoStack = [];
   final List<NoteEditorSnapshot> _redoStack = [];
 
-  Map<String, int> _blobRefCounts = {};
   Timer? _captureDebounce;
   bool _isRestoring = false;
 
@@ -75,15 +74,9 @@ class NoteEditorHistory extends ChangeNotifier {
       }
     }
 
-    _decrementBlobRefs(
-      _undoStack.isNotEmpty ? _undoStack.last.referencedBlobIds : {},
-    );
-    _incrementBlobRefs(snapshot.referencedBlobIds);
-
     _undoStack.add(snapshot);
     if (_undoStack.length > _maxSize) {
-      final removed = _undoStack.removeAt(0);
-      _decrementBlobRefs(removed.referencedBlobIds);
+      _undoStack.removeAt(0);
     }
 
     _redoStack.clear();
@@ -117,41 +110,9 @@ class NoteEditorHistory extends ChangeNotifier {
   }
 
   void clear() {
-    final allBlobs = <String>{};
-    for (final s in _undoStack) {
-      allBlobs.addAll(s.referencedBlobIds);
-    }
-    for (final s in _redoStack) {
-      allBlobs.addAll(s.referencedBlobIds);
-    }
-    _decrementBlobRefs(allBlobs);
     _undoStack.clear();
     _redoStack.clear();
-    _blobRefCounts.clear();
     notifyListeners();
-  }
-
-  void _incrementBlobRefs(Set<String> blobIds) {
-    for (final id in blobIds) {
-      _blobRefCounts[id] = (_blobRefCounts[id] ?? 0) + 1;
-    }
-  }
-
-  void _decrementBlobRefs(Set<String> blobIds) {
-    final toDelete = <String>[];
-    for (final id in blobIds) {
-      final count = _blobRefCounts[id] ?? 1;
-      if (count <= 1) {
-        _blobRefCounts.remove(id);
-        toDelete.add(id);
-      } else {
-        _blobRefCounts[id] = count - 1;
-      }
-    }
-
-    for (final id in toDelete) {
-      unawaited(repository.deleteBlob(id));
-    }
   }
 
   bool _snapshotsEqual(NoteEditorSnapshot a, NoteEditorSnapshot b) {
@@ -227,20 +188,8 @@ class NoteEditorHistory extends ChangeNotifier {
   @override
   void dispose() {
     _captureDebounce?.cancel();
-    // Clear without notifying since we're disposing
-    final allBlobs = <String>{};
-    for (final s in _undoStack) {
-      allBlobs.addAll(s.referencedBlobIds);
-    }
-    for (final s in _redoStack) {
-      allBlobs.addAll(s.referencedBlobIds);
-    }
-    for (final id in allBlobs) {
-      unawaited(repository.deleteBlob(id));
-    }
     _undoStack.clear();
     _redoStack.clear();
-    _blobRefCounts.clear();
     super.dispose();
   }
 }

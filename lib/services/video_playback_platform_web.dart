@@ -55,7 +55,7 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
   required Uint8List bytes,
   String? name,
 }) async {
-  final cached = VideoThumbnailCache.getThumbnail(blobId);
+  final cached = await loadPlatformVideoThumbnail(blobId);
   if (cached != null) return cached;
 
   try {
@@ -64,6 +64,7 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
     final blobUrl = web.URL.createObjectURL(blob);
     final video = web.HTMLVideoElement();
     video.src = blobUrl;
+    video.preload = 'auto';
     video.muted = true;
     video.playsInline = true;
 
@@ -86,6 +87,16 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
             final thumb = Uint8List.fromList(raw);
             final ratio = width / height;
             VideoThumbnailCache.set(blobId, thumb, ratio);
+            try {
+              web.window.localStorage.setItem(
+                'sensus_thumb_$blobId',
+                base64Encode(thumb),
+              );
+              web.window.localStorage.setItem(
+                'sensus_thumb_ratio_$blobId',
+                ratio.toString(),
+              );
+            } catch (_) {}
             if (!completer.isCompleted) completer.complete(thumb);
             web.URL.revokeObjectURL(blobUrl);
             return;
@@ -97,6 +108,10 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
     }
 
     video.onloadeddata = ((web.Event _) {
+      capture();
+    }).toJS;
+
+    video.oncanplay = ((web.Event _) {
       capture();
     }).toJS;
 
@@ -119,8 +134,25 @@ Future<Uint8List?> extractPlatformVideoThumbnail({
   }
 }
 
-Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async =>
-    VideoThumbnailCache.getThumbnail(blobId);
+Future<Uint8List?> loadPlatformVideoThumbnail(String blobId) async {
+  final cached = VideoThumbnailCache.getThumbnail(blobId);
+  if (cached != null) return cached;
+  try {
+    final raw = web.window.localStorage.getItem('sensus_thumb_$blobId');
+    if (raw != null && raw.isNotEmpty) {
+      final bytes = Uint8List.fromList(base64Decode(raw));
+      final ratioStr = web.window.localStorage.getItem(
+        'sensus_thumb_ratio_$blobId',
+      );
+      final ratio = ratioStr != null
+          ? double.tryParse(ratioStr) ?? (16 / 9)
+          : (16 / 9);
+      VideoThumbnailCache.set(blobId, bytes, ratio);
+      return bytes;
+    }
+  } catch (_) {}
+  return null;
+}
 
 Future<String?> getPlatformVideoFilePath({
   required String blobId,
