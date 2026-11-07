@@ -84,51 +84,51 @@ type Config struct {
 }
 
 func loadConfig() Config {
-	portStr := strings.TrimSpace(os.Getenv("SENSUS_SYNC_PORT"))
+	portStr := strings.TrimSpace(os.Getenv("SENSUS_SERVER_PORT"))
 	if portStr == "" {
-		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_PORT")
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SERVER_PORT")
 	}
 	port, err := strconv.Atoi(portStr)
 	if err != nil || port < 1 || port > 65535 {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_PORT: must be an integer between 1 and 65535")
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_PORT: must be an integer between 1 and 65535")
 	}
 
-	dbPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_DB_PATH"))
+	dbPath := strings.TrimSpace(os.Getenv("SENSUS_SERVER_DB_PATH"))
 	if dbPath == "" {
-		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_DB_PATH")
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SERVER_DB_PATH")
 	}
 	cleanedDBPath := filepath.Clean(dbPath)
 	if info, err := os.Stat(cleanedDBPath); err == nil && info.IsDir() {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_DB_PATH: path is a directory")
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_DB_PATH: path is a directory")
 	}
 	dbDir := filepath.Dir(cleanedDBPath)
 	if dbDir != "." && dbDir != "" {
 		if err := os.MkdirAll(dbDir, 0755); err != nil {
-			log.Fatalf("Could not start server: invalid SENSUS_SYNC_DB_PATH: %v", err)
+			log.Fatalf("Could not start server: invalid SENSUS_SERVER_DB_PATH: %v", err)
 		}
 	}
 
-	blobsPath := strings.TrimSpace(os.Getenv("SENSUS_SYNC_BLOBS_PATH"))
+	blobsPath := strings.TrimSpace(os.Getenv("SENSUS_SERVER_BLOBS_PATH"))
 	if blobsPath == "" {
-		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_BLOBS_PATH")
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SERVER_BLOBS_PATH")
 	}
 	cleanedBlobsPath := filepath.Clean(blobsPath)
 	if info, err := os.Stat(cleanedBlobsPath); err == nil && !info.IsDir() {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_BLOBS_PATH: path is not a directory")
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_BLOBS_PATH: path is not a directory")
 	}
 	if err := os.MkdirAll(cleanedBlobsPath, 0755); err != nil {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_BLOBS_PATH: %v", err)
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_BLOBS_PATH: %v", err)
 	}
 
-	authToken := strings.TrimSpace(os.Getenv("SENSUS_SYNC_AUTH_TOKEN"))
+	authToken := strings.TrimSpace(os.Getenv("SENSUS_SERVER_AUTH_TOKEN"))
 	if authToken == "" {
-		log.Fatalf("Could not start server: missing required environment variable SENSUS_SYNC_AUTH_TOKEN")
+		log.Fatalf("Could not start server: missing required environment variable SENSUS_SERVER_AUTH_TOKEN")
 	}
 	if len(authToken) < 8 {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_AUTH_TOKEN: token must be at least 8 characters")
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_AUTH_TOKEN: token must be at least 8 characters")
 	}
 	if strings.ContainsAny(authToken, " \t\r\n") {
-		log.Fatalf("Could not start server: invalid SENSUS_SYNC_AUTH_TOKEN: token cannot contain whitespace")
+		log.Fatalf("Could not start server: invalid SENSUS_SERVER_AUTH_TOKEN: token cannot contain whitespace")
 	}
 
 	return Config{
@@ -169,7 +169,7 @@ func main() {
 	mux.Handle("/", webHandler(getWebFS()))
 
 	addr := fmt.Sprintf(":%d", cfg.Port)
-	log.Printf("Sensus sync server listening on %s", addr)
+	log.Printf("Sensus server listening on %s", addr)
 	handler := corsMiddleware(mux)
 	if err := http.ListenAndServe(addr, handler); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("Server stopped: %v", err)
