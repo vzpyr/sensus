@@ -342,7 +342,7 @@ class _FullScreenVideoPlayerScreenState
                           aspectRatio: controller.value.aspectRatio > 0
                               ? controller.value.aspectRatio
                               : 16 / 9,
-                          child: VideoPlayer(controller),
+                          child: IgnorePointer(child: VideoPlayer(controller)),
                         )
                       : (_thumbnailBytes != null)
                       ? AspectRatio(
