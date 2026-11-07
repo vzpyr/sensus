@@ -12,10 +12,11 @@ import '../platform/blob_storage/blob_storage_platform.dart';
 import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
+import '../scope/vault_scope.dart';
 import '../services/trash_auto_delete_service.dart';
+import '../theme/sensus_tokens.dart';
 import '../widgets/widgets.dart';
 import 'home_screen.dart';
-import '../theme/sensus_tokens.dart';
 
 class VaultLockScreen extends StatefulWidget {
   final AppDatabase database;
@@ -161,24 +162,6 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
       secretKey: key,
       blobStorage: widget.blobStorage,
     );
-    NoteImageAttachment.defaultBlobLoader = (blobId) =>
-        repository.readBlobBytes(blobId);
-    NoteImageAttachment.defaultBlobDownloadedChecker = (blobId) =>
-        repository.isBlobDownloaded(blobId);
-    NoteAttachmentCard.defaultBlobDownloadedChecker = (blobId) =>
-        repository.isBlobDownloaded(blobId);
-    NoteAttachmentCard.defaultBlobPinnedChecker = (blobId) =>
-        repository.isBlobPinned(blobId);
-    NoteAttachmentCard.defaultBlobPinSetter = (blobId, pinned) =>
-        repository.setBlobPinned(blobId, pinned);
-    NoteAttachmentCard.defaultBlobEvictor = (blobId) =>
-        repository.evictBlob(blobId);
-    NoteAudioCard.defaultBlobStorer = (bytes, {mimeType}) =>
-        repository.storeBlob(bytes, mimeType: mimeType);
-    NoteAudioCard.defaultBlobLoader = (blobId) =>
-        repository.readBlobBytes(blobId);
-    NoteVideoCard.defaultBlobLoader = (blobId) =>
-        repository.readBlobBytes(blobId);
 
     final syncService = SyncService(
       database: widget.database,
@@ -377,11 +360,14 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
     final theme = Theme.of(context);
     final Widget child;
     if (_unlockedRepository != null) {
-      child = HomeScreen(
-        key: const ValueKey('home'),
+      child = VaultScope(
         repository: _unlockedRepository!,
-        onLockVault: _lockVault,
-        onResetVault: _resetVault,
+        child: HomeScreen(
+          key: const ValueKey('home'),
+          repository: _unlockedRepository!,
+          onLockVault: _lockVault,
+          onResetVault: _resetVault,
+        ),
       );
     } else {
       child = Scaffold(

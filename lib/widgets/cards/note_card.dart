@@ -48,10 +48,10 @@ class NoteCard extends StatelessWidget {
     int visualItemBudget = hasDirectBanner ? 0 : 1;
 
     for (final block in note.blocks) {
-      switch (block.type) {
-        case NoteBlockType.text:
-          if (block.text.trim().isNotEmpty && textBudget > 0) {
-            final lines = block.text
+      switch (block.content) {
+        case TextBlockContent(:final text, :final linkPreview):
+          if (text.trim().isNotEmpty && textBudget > 0) {
+            final lines = text
                 .trim()
                 .split('\n')
                 .where((line) => line.trim().isNotEmpty)
@@ -76,10 +76,9 @@ class NoteCard extends StatelessWidget {
             }
           }
           if (LinkPreviewService.previewsEnabled.value &&
-              block.linkPreview != null &&
-              !block.linkPreview!.isDismissed) {
-            final lp = block.linkPreview!;
-            final host = Uri.tryParse(lp.url)?.host ?? lp.url;
+              linkPreview != null &&
+              !linkPreview.isDismissed) {
+            final host = Uri.tryParse(linkPreview.url)?.host ?? linkPreview.url;
             remainingBadges.add(
               Chip(
                 avatar: const Icon(Icons.link_rounded),
@@ -87,18 +86,17 @@ class NoteCard extends StatelessWidget {
               ),
             );
           }
-          break;
 
-        case NoteBlockType.checklist:
-          if (block.checklist.isNotEmpty && checklistBudget > 0) {
-            final items = block.checklist.take(checklistBudget).toList();
-            checklistBudget -= items.length;
+        case ChecklistBlockContent(:final items):
+          if (items.isNotEmpty && checklistBudget > 0) {
+            final visibleItems = items.take(checklistBudget).toList();
+            checklistBudget -= visibleItems.length;
             final checklistWidgets = <Widget>[];
-            for (var i = 0; i < items.length; i++) {
+            for (var i = 0; i < visibleItems.length; i++) {
               if (i > 0) {
                 checklistWidgets.add(const SizedBox(height: SensusSpacing.xs));
               }
-              final item = items[i];
+              final item = visibleItems[i];
               checklistWidgets.add(
                 Row(
                   children: [
@@ -130,13 +128,13 @@ class NoteCard extends StatelessWidget {
                 ),
               );
             }
-            if (block.checklist.length > items.length) {
+            if (items.length > visibleItems.length) {
               checklistWidgets.add(const SizedBox(height: SensusSpacing.xs));
               checklistWidgets.add(
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '+ ${block.checklist.length - items.length} more',
+                    '+ ${items.length - visibleItems.length} more',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.outline,
                     ),
@@ -151,16 +149,15 @@ class NoteCard extends StatelessWidget {
               ),
             );
           }
-          break;
 
-        case NoteBlockType.drawing:
-          if (block.drawing != null && block.drawing!.strokes.isNotEmpty) {
+        case DrawingBlockContent(:final drawing):
+          if (drawing.strokes.isNotEmpty) {
             if (visualItemBudget > 0) {
               visualItemBudget--;
               previewWidgets.add(
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxHeight: 240.0),
-                  child: DrawingPreviewWidget(drawing: block.drawing!),
+                  child: DrawingPreviewWidget(drawing: drawing),
                 ),
               );
             } else {
@@ -172,21 +169,17 @@ class NoteCard extends StatelessWidget {
               );
             }
           }
-          break;
 
-        case NoteBlockType.table:
+        case TableBlockContent():
           remainingBadges.add(
             Chip(
               avatar: const Icon(Icons.table_chart_outlined),
               label: Text('Table', style: theme.textTheme.labelSmall),
             ),
           );
-          break;
 
-        case NoteBlockType.attachment:
-          final att = block.attachment;
-          if (att == null) break;
-          if (att.isImage) {
+        case AttachmentBlockContent(:final attachment):
+          if (attachment.isImage) {
             if (visualItemBudget > 0) {
               visualItemBudget--;
               previewWidgets.add(
@@ -197,7 +190,7 @@ class NoteCard extends StatelessWidget {
                     child: SizedBox(
                       width: double.infinity,
                       child: NoteImageAttachment(
-                        blobId: att.blobId,
+                        blobId: attachment.blobId,
                         fit: BoxFit.cover,
                         alignment: Alignment.topCenter,
                         cacheWidth: imagePreviewCacheWidth,
@@ -211,28 +204,28 @@ class NoteCard extends StatelessWidget {
                 Chip(
                   avatar: const Icon(Icons.image_outlined),
                   label: Text(
-                    att.name.isNotEmpty ? att.name : 'Image',
+                    attachment.name.isNotEmpty ? attachment.name : 'Image',
                     style: theme.textTheme.labelSmall,
                   ),
                 ),
               );
             }
-          } else if (att.isAudio) {
+          } else if (attachment.isAudio) {
             remainingBadges.add(
               Chip(
                 avatar: const Icon(Icons.graphic_eq_rounded),
                 label: Text(
-                  att.name.isNotEmpty ? att.name : 'Audio',
+                  attachment.name.isNotEmpty ? attachment.name : 'Audio',
                   style: theme.textTheme.labelSmall,
                 ),
               ),
             );
-          } else if (att.isVideo) {
+          } else if (attachment.isVideo) {
             remainingBadges.add(
               Chip(
                 avatar: const Icon(Icons.videocam_outlined),
                 label: Text(
-                  att.name.isNotEmpty ? att.name : 'Video',
+                  attachment.name.isNotEmpty ? attachment.name : 'Video',
                   style: theme.textTheme.labelSmall,
                 ),
               ),
@@ -242,13 +235,12 @@ class NoteCard extends StatelessWidget {
               Chip(
                 avatar: const Icon(Icons.attach_file_rounded),
                 label: Text(
-                  att.name.isNotEmpty ? att.name : 'File',
+                  attachment.name.isNotEmpty ? attachment.name : 'File',
                   style: theme.textTheme.labelSmall,
                 ),
               ),
             );
           }
-          break;
       }
     }
 

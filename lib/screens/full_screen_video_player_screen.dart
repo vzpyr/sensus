@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../models/note_attachment.dart';
+import '../scope/vault_scope.dart';
 import '../services/blob_cache_service.dart';
 import '../platform/video_playback/video_playback_platform.dart';
 import '../theme/sensus_tokens.dart';
 import '../utils/media_utils.dart';
-import '../widgets/widgets.dart';
 
 class FullScreenVideoPlayerScreen extends StatefulWidget {
   final NoteAttachment attachment;
@@ -157,7 +157,8 @@ class _FullScreenVideoPlayerScreenState
         Uint8List? bytes = BlobCacheService().get(blobId);
         if (bytes == null) {
           final loader =
-              widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
+              widget.loadBlobBytes ??
+              (mounted ? VaultScope.maybeOf(context)?.readBlobBytes : null);
           if (loader == null) throw StateError('No blob loader available');
           bytes = await loader(blobId);
           BlobCacheService().put(blobId, bytes);

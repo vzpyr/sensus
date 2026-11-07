@@ -1,13 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../scope/vault_scope.dart';
 import '../../services/blob_cache_service.dart';
 import '../../theme/sensus_tokens.dart';
 
 class NoteImageAttachment extends StatefulWidget {
-  static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
-  static Future<bool> Function(String blobId)? defaultBlobDownloadedChecker;
-
   final String? blobId;
   final String? imageUrl;
   final Future<Uint8List> Function(String blobId)? loadBlobBytes;
@@ -69,9 +67,8 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
       return;
     }
 
-    final checker =
-        widget.isBlobDownloaded ??
-        NoteImageAttachment.defaultBlobDownloadedChecker;
+    final repo = VaultScope.maybeOf(context);
+    final checker = widget.isBlobDownloaded ?? repo?.isBlobDownloaded;
     if (checker != null && !forceDownload) {
       final downloaded = await checker(blobId);
       if (!downloaded && mounted) {
@@ -83,8 +80,7 @@ class _NoteImageAttachmentState extends State<NoteImageAttachment> {
       }
     }
 
-    final loader =
-        widget.loadBlobBytes ?? NoteImageAttachment.defaultBlobLoader;
+    final loader = widget.loadBlobBytes ?? repo?.readBlobBytes;
     if (loader == null) {
       _error = true;
       return;

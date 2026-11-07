@@ -7,13 +7,12 @@ import '../../models/note_attachment.dart';
 import '../../screens/full_screen_video_player_screen.dart';
 import '../../services/blob_cache_service.dart';
 import '../../platform/video_playback/video_playback_platform.dart';
+import '../../scope/vault_scope.dart';
 import '../../theme/sensus_tokens.dart';
 import '../../utils/media_utils.dart';
 import '../../utils/search_highlight_helper.dart';
 
 class NoteVideoCard extends StatefulWidget {
-  static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
-
   final NoteAttachment attachment;
   final ValueChanged<NoteAttachment>? onUpdated;
   final VoidCallback onDeleted;
@@ -104,7 +103,9 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
     try {
       Uint8List? bytes = BlobCacheService().get(blobId);
       if (bytes == null) {
-        final loader = widget.loadBlobBytes ?? NoteVideoCard.defaultBlobLoader;
+        final loader =
+            widget.loadBlobBytes ??
+            (mounted ? VaultScope.maybeOf(context)?.readBlobBytes : null);
         if (loader != null) {
           bytes = await loader(blobId);
           BlobCacheService().put(blobId, bytes);
@@ -154,11 +155,13 @@ class _NoteVideoCardState extends State<NoteVideoCard> {
   }
 
   void _openFullScreen(BuildContext context) {
+    final blobLoader =
+        widget.loadBlobBytes ?? VaultScope.maybeOf(context)?.readBlobBytes;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => FullScreenVideoPlayerScreen(
           attachment: widget.attachment,
-          loadBlobBytes: widget.loadBlobBytes,
+          loadBlobBytes: blobLoader,
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 
 import '../../models/note_attachment.dart';
+import '../../scope/vault_scope.dart';
 import '../../utils/file_name_sanitizer.dart';
 import '../../utils/image_utils.dart' show attachmentImageCacheWidth;
 import '../../utils/media_utils.dart';
@@ -14,12 +15,6 @@ import '../../theme/sensus_tokens.dart';
 import '../../utils/search_highlight_helper.dart';
 
 class NoteAttachmentCard extends StatefulWidget {
-  static Future<bool> Function(String blobId)? defaultBlobDownloadedChecker;
-  static Future<bool> Function(String blobId)? defaultBlobPinnedChecker;
-  static Future<void> Function(String blobId, bool pinned)?
-  defaultBlobPinSetter;
-  static Future<void> Function(String blobId)? defaultBlobEvictor;
-
   final NoteAttachment attachment;
   final ValueChanged<NoteAttachment>? onUpdated;
   final VoidCallback onDeleted;
@@ -79,11 +74,9 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
   Future<void> _checkBlobStatus() async {
     final blobId = widget.attachment.blobId;
     if (blobId.isEmpty) return;
-    final downloadChecker =
-        widget.isBlobDownloaded ??
-        NoteAttachmentCard.defaultBlobDownloadedChecker;
-    final pinChecker =
-        widget.isBlobPinned ?? NoteAttachmentCard.defaultBlobPinnedChecker;
+    final repo = VaultScope.maybeOf(context);
+    final downloadChecker = widget.isBlobDownloaded ?? repo?.isBlobDownloaded;
+    final pinChecker = widget.isBlobPinned ?? repo?.isBlobPinned;
 
     if (downloadChecker != null) {
       final downloaded = await downloadChecker(blobId);
@@ -99,7 +92,7 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
     final blobId = widget.attachment.blobId;
     if (blobId.isEmpty) return;
     final loader =
-        widget.loadBlobBytes ?? NoteImageAttachment.defaultBlobLoader;
+        widget.loadBlobBytes ?? VaultScope.maybeOf(context)?.readBlobBytes;
     if (loader == null) return;
     setState(() => _isDownloading = true);
     try {
@@ -126,7 +119,7 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
     final blobId = widget.attachment.blobId;
     if (blobId.isEmpty) return;
     final pinSetter =
-        widget.onTogglePin ?? NoteAttachmentCard.defaultBlobPinSetter;
+        widget.onTogglePin ?? VaultScope.maybeOf(context)?.setBlobPinned;
     if (pinSetter == null) return;
     final newPinned = !_isPinned;
     await pinSetter(blobId, newPinned);
@@ -137,7 +130,8 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
   Future<void> _evictDownload() async {
     final blobId = widget.attachment.blobId;
     if (blobId.isEmpty) return;
-    final evictor = widget.onEvictBlob ?? NoteAttachmentCard.defaultBlobEvictor;
+    final evictor =
+        widget.onEvictBlob ?? VaultScope.maybeOf(context)?.evictBlob;
     if (evictor == null) return;
     await evictor(blobId);
     if (!mounted) return;
@@ -154,7 +148,7 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
     if (widget.attachment.blobId.isEmpty) return;
     try {
       final loader =
-          widget.loadBlobBytes ?? NoteImageAttachment.defaultBlobLoader;
+          widget.loadBlobBytes ?? VaultScope.maybeOf(context)?.readBlobBytes;
       if (loader == null) return;
       final bytes = await loader(widget.attachment.blobId);
       final file = XFile.fromData(

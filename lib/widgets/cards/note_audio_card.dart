@@ -6,16 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 import '../../models/note_attachment.dart';
+import '../../scope/vault_scope.dart';
 import '../../services/blob_cache_service.dart';
-import '../../utils/media_utils.dart';
 import '../../theme/sensus_tokens.dart';
+import '../../utils/media_utils.dart';
 import '../../utils/search_highlight_helper.dart';
 
 class NoteAudioCard extends StatefulWidget {
-  static Future<String> Function(Uint8List bytes, {String? mimeType})?
-  defaultBlobStorer;
-  static Future<Uint8List> Function(String blobId)? defaultBlobLoader;
-
   final NoteAttachment attachment;
   final ValueChanged<NoteAttachment>? onUpdated;
   final VoidCallback onDeleted;
@@ -168,7 +165,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     final cached = BlobCacheService().get(blobId);
     if (cached != null) return cached;
 
-    final loader = widget.loadBlobBytes ?? NoteAudioCard.defaultBlobLoader;
+    final repo = VaultScope.maybeOf(context);
+    final loader = widget.loadBlobBytes ?? repo?.readBlobBytes;
     if (loader == null) return null;
 
     try {
@@ -279,7 +277,8 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       _recordedChunks.expand((chunk) => chunk).toList(),
     );
 
-    final storer = widget.storeBlob ?? NoteAudioCard.defaultBlobStorer;
+    final repo = VaultScope.maybeOf(context);
+    final storer = widget.storeBlob ?? repo?.storeBlob;
     String blobId = widget.attachment.blobId;
     if (storer != null) {
       try {

@@ -6,8 +6,6 @@ import '../../controllers/note_search_controller.dart';
 
 import '../../models/note_attachment.dart';
 import '../../models/note_block.dart';
-import '../../models/note_drawing.dart';
-import '../../models/note_table.dart';
 import '../../services/link_preview_service.dart';
 import 'editor_content_width.dart';
 import '../cards/link_preview_card.dart';
@@ -57,12 +55,12 @@ class NoteBlockTile extends StatelessWidget {
   });
 
   Widget _buildContent(BuildContext context) {
-    switch (block.type) {
-      case NoteBlockType.text:
+    switch (block.content) {
+      case TextBlockContent(:final linkPreview):
         final hasActivePreview =
             LinkPreviewService.previewsEnabled.value &&
-            block.linkPreview != null &&
-            !block.linkPreview!.isDismissed;
+            linkPreview != null &&
+            !linkPreview.isDismissed;
         final isLastBlock = index == blockCount - 1;
         final minHeight =
             (isLastBlock && !hasActivePreview && viewportHeight != null)
@@ -97,7 +95,7 @@ class NoteBlockTile extends StatelessWidget {
             if (hasActivePreview) ...[
               const SizedBox(height: SensusSpacing.sm),
               LinkPreviewCard(
-                preview: block.linkPreview!,
+                preview: linkPreview,
                 searchQuery: searchController?.searchQuery,
                 activeTitleMatch: searchController?.activeMatchFor(
                   block.id,
@@ -114,9 +112,7 @@ class NoteBlockTile extends StatelessWidget {
                 onDismiss: () {
                   onBlockChanged(
                     block.copyWith(
-                      linkPreview: block.linkPreview!.copyWith(
-                        isDismissed: true,
-                      ),
+                      linkPreview: linkPreview.copyWith(isDismissed: true),
                     ),
                   );
                 },
@@ -125,9 +121,9 @@ class NoteBlockTile extends StatelessWidget {
           ],
         );
 
-      case NoteBlockType.checklist:
+      case ChecklistBlockContent(:final items):
         return NoteChecklistView(
-          items: block.checklist,
+          items: items,
           searchController: searchController,
           blockId: block.id,
           onChanged: (updated) {
@@ -140,18 +136,9 @@ class NoteBlockTile extends StatelessWidget {
           onDeleted: () => onBlockDeleted(index),
         );
 
-      case NoteBlockType.table:
+      case TableBlockContent(:final table):
         return NoteTableView(
-          table:
-              block.table ??
-              const NoteTable(
-                id: '',
-                headers: ['', ''],
-                rows: [
-                  ['', ''],
-                  ['', ''],
-                ],
-              ),
+          table: table,
           searchController: searchController,
           blockId: block.id,
           onChanged: (updated) =>
@@ -160,18 +147,16 @@ class NoteBlockTile extends StatelessWidget {
           showDeleteAction: false,
         );
 
-      case NoteBlockType.drawing:
+      case DrawingBlockContent(:final drawing):
         return NoteDrawingCanvas(
-          drawing: block.drawing ?? const NoteDrawing(id: '', strokes: []),
+          drawing: drawing,
           onChanged: (updated) =>
               onBlockChanged(block.copyWith(drawing: updated)),
           onDeleted: () => onBlockDeleted(index),
           showDeleteAction: false,
         );
 
-      case NoteBlockType.attachment:
-        final attachment = block.attachment;
-        if (attachment == null) return const SizedBox.shrink();
+      case AttachmentBlockContent(:final attachment):
         final isTargetActive =
             searchController?.isTargetActive(block.id, attachment.id) ?? false;
         final activeRange = searchController?.activeMatchFor(
@@ -199,8 +184,8 @@ class NoteBlockTile extends StatelessWidget {
           onDeleted: () => onBlockDeleted(index),
           showDeleteAction: false,
           backgroundColor: backgroundColor,
-          storeBlob: storeBlob,
           loadBlobBytes: loadBlobBytes,
+          storeBlob: storeBlob,
           searchQuery: searchController?.searchQuery,
           activeMatchRange: activeRange,
           isTargetActive: isTargetActive,
