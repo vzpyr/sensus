@@ -232,6 +232,33 @@ class RichMarkdownEditingController extends TextEditingController {
             text: updatedText,
             selection: TextSelection.collapsed(offset: newOffset),
           );
+        } else {
+          final olMatch = RegExp(r'^(\d+)\. ')
+              .firstMatch(currentLineBeforeCursor);
+          if (olMatch != null) {
+            final num = int.parse(olMatch.group(1)!);
+            final prefix = currentLineBeforeCursor.substring(olMatch.end);
+            if (prefix.isEmpty) {
+              final before = oldText.substring(0, actualLineStart);
+              final after = oldText.substring(deletedEnd);
+              final updatedText = '$before$after';
+              final newOffset = actualLineStart;
+              processedValue = TextEditingValue(
+                text: updatedText,
+                selection: TextSelection.collapsed(offset: newOffset),
+              );
+            } else {
+              final nextPrefix = '${num + 1}. ';
+              final before = oldText.substring(0, deletedStart);
+              final after = oldText.substring(deletedEnd);
+              final updatedText = '$before\n$nextPrefix$after';
+              final newOffset = deletedStart + 1 + nextPrefix.length;
+              processedValue = TextEditingValue(
+                text: updatedText,
+                selection: TextSelection.collapsed(offset: newOffset),
+              );
+            }
+          }
         }
       }
     }
