@@ -322,134 +322,135 @@ class _FullScreenVideoPlayerScreenState
         }
       },
       child: Scaffold(
-        backgroundColor: theme.colorScheme.surfaceContainerLowest,
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: _toggleControls,
-                  behavior: HitTestBehavior.opaque,
-                  child: Center(
-                    child: _isLoading
-                        ? const CircularProgressIndicator()
-                        : _hasError
-                        ? Icon(
-                            Icons.videocam_off_outlined,
-                            color: theme.colorScheme.error,
-                          )
-                        : (isInitialized && controller != null && !_isPopping)
-                        ? AspectRatio(
-                            aspectRatio: controller.value.aspectRatio > 0
-                                ? controller.value.aspectRatio
-                                : 16 / 9,
-                            child: VideoPlayer(controller),
-                          )
-                        : (_thumbnailBytes != null)
-                        ? AspectRatio(
-                            aspectRatio:
-                                (controller != null &&
-                                    controller.value.aspectRatio > 0)
-                                ? controller.value.aspectRatio
-                                : (VideoThumbnailCache.getAspectRatio(
-                                        widget.attachment.blobId,
-                                      ) ??
-                                      16 / 9),
-                            child: Image.memory(
-                              _thumbnailBytes!,
-                              fit: BoxFit.cover,
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _toggleControls,
+                behavior: HitTestBehavior.opaque,
+                child: Center(
+                  child: _isLoading
+                      ? const CircularProgressIndicator()
+                      : _hasError
+                      ? Icon(
+                          Icons.videocam_off_outlined,
+                          color: theme.colorScheme.error,
+                        )
+                      : (isInitialized && controller != null && !_isPopping)
+                      ? AspectRatio(
+                          aspectRatio: controller.value.aspectRatio > 0
+                              ? controller.value.aspectRatio
+                              : 16 / 9,
+                          child: VideoPlayer(controller),
+                        )
+                      : (_thumbnailBytes != null)
+                      ? AspectRatio(
+                          aspectRatio:
+                              (controller != null &&
+                                  controller.value.aspectRatio > 0)
+                              ? controller.value.aspectRatio
+                              : (VideoThumbnailCache.getAspectRatio(
+                                      widget.attachment.blobId,
+                                    ) ??
+                                    16 / 9),
+                          child: Image.memory(
+                            _thumbnailBytes!,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            if (!_controlsFullyHidden)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _controlsVisible ? 1.0 : 0.0,
+                  duration: Durations.short4,
+                  curve: Easing.standard,
+                  onEnd: () {
+                    if (!_controlsVisible && mounted) {
+                      setState(() {
+                        _controlsFullyHidden = true;
+                      });
+                    }
+                  },
+                  child: IgnorePointer(
+                    ignoring: !_controlsVisible,
+                    child: SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SensusSpacing.sm,
+                          vertical: SensusSpacing.xs,
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              tooltip: 'Back',
+                              onPressed: () => Navigator.of(context).pop(),
                             ),
-                          )
-                        : const SizedBox.shrink(),
+                            const SizedBox(width: SensusSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                widget.attachment.name.isNotEmpty
+                                    ? widget.attachment.name
+                                    : 'Video',
+                                style: theme.textTheme.titleMedium,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-              if (!_controlsFullyHidden)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: AnimatedOpacity(
-                    opacity: _controlsVisible ? 1.0 : 0.0,
-                    duration: Durations.short4,
-                    curve: Easing.standard,
-                    onEnd: () {
-                      if (!_controlsVisible && mounted) {
-                        setState(() {
-                          _controlsFullyHidden = true;
-                        });
-                      }
-                    },
-                    child: IgnorePointer(
-                      ignoring: !_controlsVisible,
-                      child: SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SensusSpacing.sm,
-                            vertical: SensusSpacing.xs,
-                          ),
-                          child: Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.arrow_back_rounded),
-                                tooltip: 'Back',
-                                onPressed: () => Navigator.of(context).pop(),
-                              ),
-                              const SizedBox(width: SensusSpacing.sm),
-                              Expanded(
-                                child: Text(
-                                  widget.attachment.name.isNotEmpty
-                                      ? widget.attachment.name
-                                      : 'Video',
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+            if (isInitialized && controller != null && !_controlsFullyHidden)
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  opacity: _controlsVisible ? 1.0 : 0.0,
+                  duration: Durations.short4,
+                  curve: Easing.standard,
+                  child: IgnorePointer(
+                    ignoring: !_controlsVisible,
+                    child: Center(
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _isPlayingNotifier,
+                        builder: (context, isPlaying, child) {
+                          return IconButton.filled(
+                            icon: Icon(
+                              isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                            ),
+                            tooltip: isPlaying ? 'Pause' : 'Play',
+                            onPressed: _togglePlay,
+                          );
+                        },
                       ),
                     ),
                   ),
                 ),
-              if (isInitialized && controller != null && !_controlsFullyHidden)
-                Positioned.fill(
-                  child: AnimatedOpacity(
-                    opacity: _controlsVisible ? 1.0 : 0.0,
-                    duration: Durations.short4,
-                    curve: Easing.standard,
-                    child: IgnorePointer(
-                      ignoring: !_controlsVisible,
-                      child: Center(
-                        child: ValueListenableBuilder<bool>(
-                          valueListenable: _isPlayingNotifier,
-                          builder: (context, isPlaying, child) {
-                            return IconButton.filled(
-                              icon: Icon(
-                                isPlaying
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
-                              ),
-                              tooltip: isPlaying ? 'Pause' : 'Play',
-                              onPressed: _togglePlay,
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              if (isInitialized && controller != null && !_controlsFullyHidden)
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  child: AnimatedOpacity(
-                    opacity: _controlsVisible ? 1.0 : 0.0,
-                    duration: Durations.short4,
-                    curve: Easing.standard,
-                    child: IgnorePointer(
-                      ignoring: !_controlsVisible,
+              ),
+            if (isInitialized && controller != null && !_controlsFullyHidden)
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: AnimatedOpacity(
+                  opacity: _controlsVisible ? 1.0 : 0.0,
+                  duration: Durations.short4,
+                  curve: Easing.standard,
+                  child: IgnorePointer(
+                    ignoring: !_controlsVisible,
+                    child: SafeArea(
+                      top: false,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: SensusSpacing.lg,
@@ -527,8 +528,8 @@ class _FullScreenVideoPlayerScreenState
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
