@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'database/app_database.dart';
 import 'screens/vault_lock_screen.dart';
-import 'services/blob_storage_platform.dart';
+import 'platform/blob_storage/blob_storage_platform.dart';
 import 'services/blob_storage_service.dart';
 import 'services/encryption_service.dart';
 import 'services/link_preview_service.dart';

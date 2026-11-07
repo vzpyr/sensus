@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
-import 'media_type_detection.dart';
+import 'media_utils.dart';
 
 const int imagePreviewCacheWidth = 600;
 const int attachmentImageCacheWidth = 800;

@@ -6,10 +6,10 @@ import 'package:video_player/video_player.dart';
 
 import '../models/note_attachment.dart';
 import '../services/blob_cache_service.dart';
-import '../services/video_playback_platform.dart';
+import '../platform/video_playback/video_playback_platform.dart';
 import '../theme/sensus_tokens.dart';
 import '../utils/media_utils.dart';
-import '../widgets/note_video_card.dart';
+import '../widgets/widgets.dart';
 
 class FullScreenVideoPlayerScreen extends StatefulWidget {
   final NoteAttachment attachment;

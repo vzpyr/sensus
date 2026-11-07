@@ -8,15 +8,12 @@ import '../database/app_database.dart';
 import '../repositories/encrypted_notes_repository.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/blob_cache_service.dart';
-import '../services/blob_storage_platform.dart';
+import '../platform/blob_storage/blob_storage_platform.dart';
 import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
 import '../services/trash_auto_delete_service.dart';
-import '../widgets/note_attachment_card.dart';
-import '../widgets/note_audio_card.dart';
-import '../widgets/note_image_attachment.dart';
-import '../widgets/note_video_card.dart';
+import '../widgets/widgets.dart';
 import 'home_screen.dart';
 import '../theme/sensus_tokens.dart';
 

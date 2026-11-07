@@ -2,11 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../utils/clipboard_paste_contract.dart';
-import '../utils/clipboard_paste_platform.dart';
+import '../platform/clipboard/clipboard_paste_contract.dart';
+import '../platform/clipboard/clipboard_paste_platform.dart';
 import '../utils/file_name_sanitizer.dart';
 import '../utils/image_utils.dart';
-import '../utils/media_type_detection.dart';
+import '../utils/media_utils.dart';
 
 const _supportedKeyboardMimeTypes = <String>[
   'image/png',
