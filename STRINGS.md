@@ -134,7 +134,7 @@ Every user-facing string in the application—without exception—must use **sen
 Tooltips provide accessibility and discoverability for icon-only controls. Superfluous tooltips create visual clutter and cognitive overhead.
 
 ### 5.1 When a Tooltip is REQUIRED
-1. **Icon-only buttons and controls**: Every standalone `IconButton` or interactive icon with no visible text label must have a descriptive, sentence-case tooltip.
+1. **Icon-only buttons and controls**: Every standalone icon-only button or interactive icon with no visible text label must have a descriptive, sentence-case tooltip.
    - Examples: `Undo`, `Redo`, `Sort notes`, `Add row`, `Add column`, `Delete table`, `More options`, `Back`, `Play`, `Pause`, `Format text`
 2. **Dynamic state toggles**: When an icon button changes behavior based on state, the tooltip must dynamically describe the action that will occur upon tapping:
    - Pin toggle: `Pin` when unpinned, `Unpin` when pinned. Multi-selection: `Pin all` when none pinned, `Pin remaining` when some pinned, `Unpin all` when all pinned.
@@ -144,8 +144,8 @@ Tooltips provide accessibility and discoverability for icon-only controls. Super
    - Search clear button: `Clear search`.
 
 ### 5.2 When a Tooltip is FORBIDDEN
-1. **Labeled buttons & chips**: Any widget with a visible textual label (`TextButton`, `FilledButton`, `ElevatedButton`, `FilterChip`, `ActionChip`, `ListTile`) must not duplicate its label as a tooltip.
-2. **Text fields and inputs**: Do not put tooltips on text fields where `hintText` or `labelText` is already visible.
+1. **Labeled buttons, chips, and list rows**: Any control with a visible textual label must not duplicate its label as a tooltip.
+2. **Text fields and inputs**: Do not put tooltips on inputs where a visible placeholder or label already describes them.
 3. **Non-interactive elements**: Never put tooltips on passive text, status chips, or static icons.
 4. **Self-evident actions with confirmation**: Avoid redundant tooltips that describe self-evident modal prompts.
 
