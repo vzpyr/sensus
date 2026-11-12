@@ -70,7 +70,7 @@ Instead of custom tokens or raw literals, always use Flutter's built-in Material
 3. **Shapes:**
    * Never pass `shape:` or `borderRadius:` to any Material 3 widget.
    * If a custom floating surface or container requires a pill shape, use Flutter's built-in `const StadiumBorder()`.
-   * If a custom non-M3 preview/attachment requires rounded corners, clip it by wrapping it inside a standard M3 `Card(clipBehavior: Clip.antiAlias)` or let its parent container clip it natively rather than inventing custom radius tokens.
+   * If a custom non-M3 surface requires rounded corners, clip it by wrapping it inside a standard M3 `Card(clipBehavior: Clip.antiAlias)` or let its parent container clip it natively rather than inventing custom radius tokens.
 
 4. **Icons & Typography:**
    * Never pass `size:` to `Icon` or `iconSize:` to `IconButton`. Let the native M3 default (`24.0`) apply universally.
@@ -95,13 +95,13 @@ Keep all structural math, dynamic runtime calculations (`Rect`, `Offset`, `Size`
 Any custom code that merely restyles, re-pads, or manually reconstructs an existing Material 3 component must be simplified to native M3:
 * If a custom widget manually combines `Container`/`Material` + `Row` + `TextField` to mimic a search bar, replace its UI structure with Flutter's native `SearchBar`.
 * If a standard M3 widget (`Card`, `IconButton`, `FloatingActionButton`, `Chip`, `Dialog`, `BottomSheet`, `AppBar`, `NavigationBar`) is given explicit `padding`, `shape`, `elevation`, `size`, `width`, or `height` parameters, **delete those parameters** so the widget reverts to pure M3 defaults.
-* If a borderless editor `TextField` is needed inside a custom document/note canvas, use only `const InputDecoration.collapsed(hintText: ...)` with zero custom `EdgeInsets` overrides.
+* If a borderless editor `TextField` is needed inside a custom canvas surface, use only `const InputDecoration.collapsed(hintText: ...)` with zero custom `EdgeInsets` overrides.
 
 ---
 
 ## 5. Autonomous Execution Protocol (How to Refactor the Codebase)
 
-When instructed to align the codebase with `DESIGN_SYSTEM.md`, follow this exact sequence:
+When instructed to align the codebase with this design system, follow this exact sequence:
 
 1. **Audit & Discovery:**
    Scan `lib/` to locate the theme configuration, token definitions, custom transitions/animations, and UI widgets.
@@ -115,6 +115,6 @@ When instructed to align the codebase with `DESIGN_SYSTEM.md`, follow this exact
    * **Deleted shape/radius token?** Delete the `shape` parameter on M3 widgets, or use `const StadiumBorder()` on custom floating pill surfaces.
    * **Deleted motion token?** Replace with Flutter's native `Durations.*` and `Easing.*`.
    * **Deleted opacity/stroke/elevation token?** Replace with native `ColorScheme` surface/outline roles and native M3 component elevations.
-   * **Deleted or odd spacing value (`1`, `2`, `5`, `10`, `15`, `20`, `48`, `64`, `88`, etc.)?** Snap to the nearest of the 6 canonical spacing values (`4, 8, 12, 16, 24, 32`) or use native `Scaffold` layout slots instead of manual offset padding.
+   * **Deleted or non-canonical spacing value (`1`, `2`, `5`, `10`, `15`, `20`, `48`, `64`, `88`, etc.)?** Snap to the nearest of the 6 canonical spacing values (`4, 8, 12, 16, 24, 32`) or use native `Scaffold` layout slots instead of manual offset padding.
 5. **Final Verification:**
    Run `flutter analyze` and `flutter test` until the entire repository compiles with zero errors, zero warnings, and zero raw design numbers in UI code.
