@@ -6,13 +6,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"io/fs"
 	"log"
 	"mime"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -160,6 +164,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/health", server.handleHealth)
+	mux.HandleFunc("GET /api/v1/link-preview", server.handleLinkPreview)
 	mux.HandleFunc("POST /api/v1/vaults/{vault_id}/sync", server.authMiddleware(server.handleSync))
 	mux.HandleFunc("PUT /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handlePutBlob))
 	mux.HandleFunc("GET /api/v1/vaults/{vault_id}/blobs/{blob_id}", server.authMiddleware(server.handleGetBlob))
@@ -319,6 +324,165 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"status": "ok",
 		"time":   time.Now().UnixMilli(),
 	})
+}
+
+type LinkPreviewResponse struct {
+	Title       string `json:"title"`
+	Description string `json:"description,omitempty"`
+	ImageURL    string `json:"imageUrl,omitempty"`
+	FaviconURL  string `json:"faviconUrl,omitempty"`
+}
+
+func (s *Server) handleLinkPreview(w http.ResponseWriter, r *http.Request) {
+	rawURL := strings.TrimSpace(r.URL.Query().Get("url"))
+	if rawURL == "" {
+		http.Error(w, "Missing url", http.StatusBadRequest)
+		return
+	}
+	target, err := url.Parse(rawURL)
+	if err != nil || target.Host == "" || (target.Scheme != "http" && target.Scheme != "https") {
+		http.Error(w, "Invalid url", http.StatusBadRequest)
+		return
+	}
+	if err := validatePublicHost(target.Hostname()); err != nil {
+		http.Error(w, "URL is not allowed", http.StatusBadRequest)
+		return
+	}
+
+	client := &http.Client{Timeout: 8 * time.Second}
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, target.String(), nil)
+	if err != nil {
+		http.Error(w, "Invalid url", http.StatusBadRequest)
+		return
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	req.Header.Set("Accept", "text/html,application/xhtml+xml")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		http.Error(w, "Could not fetch url", http.StatusBadGateway)
+		return
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		http.Error(w, fmt.Sprintf("Upstream returned %d", resp.StatusCode), http.StatusBadGateway)
+		return
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+	if err != nil {
+		http.Error(w, "Could not read url", http.StatusBadGateway)
+		return
+	}
+
+	base := resp.Request.URL
+	page := string(body)
+	title := strings.TrimSpace(html.UnescapeString(firstNonEmpty(
+		extractMeta(page, "og:title"),
+		extractMeta(page, "twitter:title"),
+		extractTitle(page),
+		base.Host,
+	)))
+	if title == "" {
+		http.Error(w, "No title", http.StatusBadGateway)
+		return
+	}
+	description := strings.TrimSpace(html.UnescapeString(firstNonEmpty(
+		extractMeta(page, "og:description"),
+		extractMeta(page, "description"),
+	)))
+	imageURL := resolveURL(base, strings.TrimSpace(html.UnescapeString(firstNonEmpty(
+		extractMeta(page, "og:image"),
+		extractMeta(page, "twitter:image"),
+	))))
+	faviconURL := resolveURL(base, strings.TrimSpace(html.UnescapeString(extractFavicon(page))))
+	if faviconURL == "" {
+		faviconURL = base.Scheme + "://" + base.Host + "/favicon.ico"
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(LinkPreviewResponse{
+		Title:       title,
+		Description: description,
+		ImageURL:    imageURL,
+		FaviconURL:  faviconURL,
+	})
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+func extractMeta(body, key string) string {
+	escaped := regexp.QuoteMeta(key)
+	patterns := []string{
+		`(?is)<meta\s+property=["']` + escaped + `["']\s+content=["']([^"']*)["']`,
+		`(?is)<meta\s+content=["']([^"']*)["']\s+property=["']` + escaped + `["']`,
+		`(?is)<meta\s+name=["']` + escaped + `["']\s+content=["']([^"']*)["']`,
+		`(?is)<meta\s+content=["']([^"']*)["']\s+name=["']` + escaped + `["']`,
+	}
+	for _, pattern := range patterns {
+		if match := regexp.MustCompile(pattern).FindStringSubmatch(body); len(match) > 1 {
+			return match[1]
+		}
+	}
+	return ""
+}
+
+func extractTitle(body string) string {
+	match := regexp.MustCompile(`(?is)<title[^>]*>(.*?)</title>`).FindStringSubmatch(body)
+	if len(match) > 1 {
+		return match[1]
+	}
+	return ""
+}
+
+func extractFavicon(body string) string {
+	patterns := []string{
+		`(?is)<link\s+[^>]*rel=["'](?:shortcut\s+)?icon["'][^>]*href=["']([^"']+)["']`,
+		`(?is)<link\s+[^>]*href=["']([^"']+)["'][^>]*rel=["'](?:shortcut\s+)?icon["']`,
+		`(?is)<link\s+[^>]*rel=["']apple-touch-icon["'][^>]*href=["']([^"']+)["']`,
+		`(?is)<link\s+[^>]*href=["']([^"']+)["'][^>]*rel=["']apple-touch-icon["']`,
+	}
+	for _, pattern := range patterns {
+		if match := regexp.MustCompile(pattern).FindStringSubmatch(body); len(match) > 1 {
+			return match[1]
+		}
+	}
+	return ""
+}
+
+func resolveURL(base *url.URL, raw string) string {
+	if raw == "" {
+		return ""
+	}
+	ref, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return base.ResolveReference(ref).String()
+}
+
+func validatePublicHost(host string) error {
+	if host == "" {
+		return fmt.Errorf("empty host")
+	}
+	ips, err := net.LookupIP(host)
+	if err != nil {
+		return err
+	}
+	for _, ip := range ips {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() {
+			return fmt.Errorf("private address")
+		}
+	}
+	return nil
 }
 
 func (s *Server) fetchRemoteNotes(vaultID string, since int64) ([]NoteRecord, error) {

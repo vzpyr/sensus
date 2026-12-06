@@ -56,6 +56,9 @@ class LinkPreviewService {
 
   Future<LinkPreview?> fetchMetadata(String url) async {
     if (!previewsEnabled.value) return null;
+    if (kIsWeb) {
+      return _fetchMetadataViaServer(url);
+    }
     try {
       final uri = Uri.parse(url);
       final response = await _client
@@ -203,6 +206,34 @@ class LinkPreviewService {
             : null,
         imageUrl: imageUrl != null && imageUrl.isNotEmpty ? imageUrl : null,
         faviconUrl: faviconUrl,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<LinkPreview?> _fetchMetadataViaServer(String url) async {
+    try {
+      final endpoint = Uri.base
+          .resolve('/api/v1/link-preview')
+          .replace(queryParameters: {'url': url});
+      final response = await _client
+          .get(endpoint)
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) return null;
+      final data =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final title = (data['title'] as String? ?? '').trim();
+      if (title.isEmpty) return null;
+      final description = (data['description'] as String? ?? '').trim();
+      final imageUrl = (data['imageUrl'] as String? ?? '').trim();
+      final faviconUrl = (data['faviconUrl'] as String? ?? '').trim();
+      return LinkPreview(
+        url: url,
+        title: title,
+        description: description.isEmpty ? null : description,
+        imageUrl: imageUrl.isEmpty ? null : imageUrl,
+        faviconUrl: faviconUrl.isEmpty ? null : faviconUrl,
       );
     } catch (_) {
       return null;
