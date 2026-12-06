@@ -18,21 +18,17 @@ sealed class NoteBlockContent {
 
 class TextBlockContent extends NoteBlockContent {
   final String text;
-  final LinkPreview? linkPreview;
+  final List<LinkPreview> linkPreviews;
 
-  const TextBlockContent({this.text = '', this.linkPreview});
+  const TextBlockContent({this.text = '', this.linkPreviews = const []});
 
   @override
   NoteBlockType get type => NoteBlockType.text;
 
-  TextBlockContent copyWith({
-    String? text,
-    LinkPreview? linkPreview,
-    bool clearLinkPreview = false,
-  }) {
+  TextBlockContent copyWith({String? text, List<LinkPreview>? linkPreviews}) {
     return TextBlockContent(
       text: text ?? this.text,
-      linkPreview: clearLinkPreview ? null : (linkPreview ?? this.linkPreview),
+      linkPreviews: linkPreviews ?? this.linkPreviews,
     );
   }
 
@@ -40,7 +36,8 @@ class TextBlockContent extends NoteBlockContent {
   Map<String, dynamic> toJson() => {
     'type': type.name,
     'text': text,
-    if (linkPreview != null) 'linkPreview': linkPreview!.toJson(),
+    if (linkPreviews.isNotEmpty)
+      'linkPreviews': linkPreviews.map((preview) => preview.toJson()).toList(),
   };
 
   @override
@@ -48,10 +45,10 @@ class TextBlockContent extends NoteBlockContent {
       identical(this, other) ||
       other is TextBlockContent &&
           text == other.text &&
-          linkPreview == other.linkPreview;
+          listEquals(linkPreviews, other.linkPreviews);
 
   @override
-  int get hashCode => Object.hash(text, linkPreview);
+  int get hashCode => Object.hash(text, Object.hashAll(linkPreviews));
 }
 
 class ChecklistBlockContent extends NoteBlockContent {
@@ -174,7 +171,7 @@ class NoteBlock {
     NoteTable? table,
     NoteDrawing? drawing,
     NoteAttachment? attachment,
-    LinkPreview? linkPreview,
+    List<LinkPreview> linkPreviews = const [],
   }) {
     if (content != null) {
       return NoteBlock._(id: id, content: content);
@@ -195,7 +192,7 @@ class NoteBlock {
       NoteBlockType.text => NoteBlock.text(
         id: id,
         text: text,
-        linkPreview: linkPreview,
+        linkPreviews: linkPreviews,
       ),
       NoteBlockType.checklist => NoteBlock.checklist(id: id, items: checklist),
       NoteBlockType.table => NoteBlock.table(
@@ -224,10 +221,10 @@ class NoteBlock {
   factory NoteBlock.text({
     required String id,
     String text = '',
-    LinkPreview? linkPreview,
+    List<LinkPreview> linkPreviews = const [],
   }) => NoteBlock._(
     id: id,
-    content: TextBlockContent(text: text, linkPreview: linkPreview),
+    content: TextBlockContent(text: text, linkPreviews: linkPreviews),
   );
 
   factory NoteBlock.checklist({
@@ -281,9 +278,12 @@ class NoteBlock {
       ? (content as AttachmentBlockContent).attachment
       : null;
 
-  LinkPreview? get linkPreview => content is TextBlockContent
-      ? (content as TextBlockContent).linkPreview
-      : null;
+  List<LinkPreview> get linkPreviews => content is TextBlockContent
+      ? (content as TextBlockContent).linkPreviews
+      : const [];
+
+  bool get hasActiveLinkPreviews =>
+      linkPreviews.any((preview) => !preview.isDismissed);
 
   NoteBlock copyWith({
     String? id,
@@ -294,8 +294,7 @@ class NoteBlock {
     NoteTable? table,
     NoteDrawing? drawing,
     NoteAttachment? attachment,
-    LinkPreview? linkPreview,
-    bool clearLinkPreview = false,
+    List<LinkPreview>? linkPreviews,
   }) {
     final nextId = id ?? this.id;
     if (content != null) {
@@ -307,9 +306,7 @@ class NoteBlock {
       NoteBlockType.text => NoteBlock.text(
         id: nextId,
         text: text ?? this.text,
-        linkPreview: clearLinkPreview
-            ? null
-            : (linkPreview ?? this.linkPreview),
+        linkPreviews: linkPreviews ?? this.linkPreviews,
       ),
       NoteBlockType.checklist => NoteBlock.checklist(
         id: nextId,
@@ -338,7 +335,8 @@ class NoteBlock {
     'table': table?.toJson(),
     'drawing': drawing?.toJson(),
     'attachment': attachment?.toJson(),
-    'linkPreview': linkPreview?.toJson(),
+    if (linkPreviews.isNotEmpty)
+      'linkPreviews': linkPreviews.map((preview) => preview.toJson()).toList(),
   };
 
   factory NoteBlock.fromJson(Map<String, dynamic> json) {
@@ -354,9 +352,12 @@ class NoteBlock {
       NoteBlockType.text => NoteBlock.text(
         id: id,
         text: json['text'] as String? ?? '',
-        linkPreview: json['linkPreview'] != null
-            ? LinkPreview.fromJson(json['linkPreview'] as Map<String, dynamic>)
-            : null,
+        linkPreviews: (json['linkPreviews'] as List<dynamic>? ?? const [])
+            .map(
+              (preview) =>
+                  LinkPreview.fromJson(preview as Map<String, dynamic>),
+            )
+            .toList(),
       ),
       NoteBlockType.checklist => NoteBlock.checklist(
         id: id,

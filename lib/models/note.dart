@@ -140,11 +140,12 @@ class Note {
       for (final row in block.table?.rows ?? const <List<String>>[]) ...row,
       ...?block.table?.headers,
       block.attachment?.name ?? '',
-      if (block.linkPreview != null && !block.linkPreview!.isDismissed) ...[
-        block.linkPreview!.title,
-        block.linkPreview!.url,
-        if (block.linkPreview!.description != null)
-          block.linkPreview!.description!,
+      for (final preview in block.linkPreviews) ...[
+        if (!preview.isDismissed) ...[
+          preview.title,
+          preview.url,
+          if (preview.description != null) preview.description!,
+        ],
       ],
     ],
   ].where((part) => part.isNotEmpty).join('\n').toLowerCase();

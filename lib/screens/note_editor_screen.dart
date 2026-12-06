@@ -373,8 +373,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         final prev = _controller.blocks[index];
         if (LinkPreviewService.previewsEnabled.value &&
             prev.type == NoteBlockType.text &&
-            prev.linkPreview != null &&
-            !prev.linkPreview!.isDismissed &&
+            prev.hasActiveLinkPreviews &&
             updated.text.endsWith('\n') &&
             !prev.text.endsWith('\n')) {
           final cleanText = updated.text.substring(0, updated.text.length - 1);
@@ -497,8 +496,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               if (blocks.isNotEmpty &&
                                   blocks.last.type == NoteBlockType.text &&
                                   (!LinkPreviewService.previewsEnabled.value ||
-                                      blocks.last.linkPreview == null ||
-                                      blocks.last.linkPreview!.isDismissed)) {
+                                      !blocks.last.hasActiveLinkPreviews)) {
                                 final ctrl = _controller.getTextController(
                                   blocks.last,
                                 );

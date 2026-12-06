@@ -94,8 +94,7 @@ abstract final class EditorBlockMutator {
     for (int i = list.length - 1; i > 0; i--) {
       if (list[i].type == NoteBlockType.text &&
           list[i - 1].type == NoteBlockType.text &&
-          (list[i - 1].linkPreview == null ||
-              list[i - 1].linkPreview!.isDismissed)) {
+          !list[i - 1].hasActiveLinkPreviews) {
         final prev = list[i - 1];
         final curr = list[i];
         final mergedText = prev.text.isEmpty
@@ -123,8 +122,7 @@ abstract final class EditorBlockMutator {
     for (int i = list.length - 1; i > 0; i--) {
       if (list[i].type == NoteBlockType.text &&
           list[i - 1].type == NoteBlockType.text &&
-          (list[i - 1].linkPreview == null ||
-              list[i - 1].linkPreview!.isDismissed)) {
+          !list[i - 1].hasActiveLinkPreviews) {
         final prev = list[i - 1];
         final curr = list[i];
         final mergedText = prev.text.isEmpty

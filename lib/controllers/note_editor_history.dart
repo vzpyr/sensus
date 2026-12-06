@@ -181,7 +181,10 @@ class NoteEditorHistory extends ChangeNotifier {
     if (a.attachment?.name != b.attachment?.name) return false;
     if (a.attachment?.mimeType != b.attachment?.mimeType) return false;
     if (a.attachment?.type != b.attachment?.type) return false;
-    if (a.linkPreview?.url != b.linkPreview?.url) return false;
+    if (a.linkPreviews.length != b.linkPreviews.length) return false;
+    for (int i = 0; i < a.linkPreviews.length; i++) {
+      if (a.linkPreviews[i].url != b.linkPreviews[i].url) return false;
+    }
     return true;
   }
 

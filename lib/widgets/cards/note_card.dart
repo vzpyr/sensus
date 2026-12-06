@@ -49,7 +49,7 @@ class NoteCard extends StatelessWidget {
 
     for (final block in note.blocks) {
       switch (block.content) {
-        case TextBlockContent(:final text, :final linkPreview):
+        case TextBlockContent(:final text, :final linkPreviews):
           if (text.trim().isNotEmpty && textBudget > 0) {
             final lines = text
                 .trim()
@@ -75,16 +75,17 @@ class NoteCard extends StatelessWidget {
               );
             }
           }
-          if (LinkPreviewService.previewsEnabled.value &&
-              linkPreview != null &&
-              !linkPreview.isDismissed) {
-            final host = Uri.tryParse(linkPreview.url)?.host ?? linkPreview.url;
-            remainingBadges.add(
-              Chip(
-                avatar: const Icon(Icons.link_rounded),
-                label: Text(host, style: theme.textTheme.labelSmall),
-              ),
-            );
+          if (LinkPreviewService.previewsEnabled.value) {
+            for (final preview in linkPreviews) {
+              if (preview.isDismissed) continue;
+              final host = Uri.tryParse(preview.url)?.host ?? preview.url;
+              remainingBadges.add(
+                Chip(
+                  avatar: const Icon(Icons.link_rounded),
+                  label: Text(host, style: theme.textTheme.labelSmall),
+                ),
+              );
+            }
           }
 
         case ChecklistBlockContent(:final items):

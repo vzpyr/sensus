@@ -47,33 +47,42 @@ class LinkPreviewService {
     } catch (_) {}
   }
 
-  String? extractFirstUrl(String text) {
-    final match = _urlRegex.firstMatch(text);
-    if (match == null) return null;
+  List<String> extractUrls(String text) {
+    final urls = <String>[];
+    final seen = <String>{};
+    for (final match in _urlRegex.allMatches(text)) {
+      final url = _cleanUrl(match.group(0)!);
+      if (url != null && seen.add(url)) {
+        urls.add(url);
+      }
+    }
+    return urls;
+  }
 
-    var raw = match.group(0)!;
-    while (raw.isNotEmpty &&
-        (raw.endsWith('.') ||
-            raw.endsWith(',') ||
-            raw.endsWith(';') ||
-            raw.endsWith('!') ||
-            raw.endsWith('?') ||
-            raw.endsWith(')') ||
-            raw.endsWith(']') ||
-            raw.endsWith('}') ||
-            raw.endsWith('"') ||
-            raw.endsWith("'"))) {
-      raw = raw.substring(0, raw.length - 1);
+  String? _cleanUrl(String raw) {
+    var value = raw;
+    while (value.isNotEmpty &&
+        (value.endsWith('.') ||
+            value.endsWith(',') ||
+            value.endsWith(';') ||
+            value.endsWith('!') ||
+            value.endsWith('?') ||
+            value.endsWith(')') ||
+            value.endsWith(']') ||
+            value.endsWith('}') ||
+            value.endsWith('"') ||
+            value.endsWith("'"))) {
+      value = value.substring(0, value.length - 1);
     }
 
-    final parsed = Uri.tryParse(raw);
+    final parsed = Uri.tryParse(value);
     if (parsed == null ||
         (parsed.scheme != 'http' && parsed.scheme != 'https') ||
         parsed.host.isEmpty) {
       return null;
     }
 
-    return raw;
+    return value;
   }
 
   Future<LinkPreview?> fetchMetadata(String url) async {

@@ -108,25 +108,27 @@ class NoteSearchController extends ChangeNotifier {
       switch (block.type) {
         case NoteBlockType.text:
           scanTarget(block.text, NoteSearchTargetType.text, block.id);
-          if (block.linkPreview != null && !block.linkPreview!.isDismissed) {
+          for (var i = 0; i < block.linkPreviews.length; i++) {
+            final preview = block.linkPreviews[i];
+            if (preview.isDismissed) continue;
             scanTarget(
-              block.linkPreview!.title,
+              preview.title,
               NoteSearchTargetType.linkPreview,
               block.id,
-              'preview_title',
+              'preview_${i}_title',
             );
             scanTarget(
-              block.linkPreview!.url,
+              preview.url,
               NoteSearchTargetType.linkPreview,
               block.id,
-              'preview_url',
+              'preview_${i}_url',
             );
-            if (block.linkPreview!.description != null) {
+            if (preview.description != null) {
               scanTarget(
-                block.linkPreview!.description!,
+                preview.description!,
                 NoteSearchTargetType.linkPreview,
                 block.id,
-                'preview_desc',
+                'preview_${i}_desc',
               );
             }
           }

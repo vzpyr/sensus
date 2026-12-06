@@ -134,9 +134,7 @@ class NoteEditorController extends ChangeNotifier {
 
     if (LinkPreviewService.previewsEnabled.value) {
       for (final block in _blocks) {
-        if (block.type == NoteBlockType.text &&
-            block.linkPreview == null &&
-            block.text.trim().isNotEmpty) {
+        if (block.type == NoteBlockType.text && block.text.trim().isNotEmpty) {
           checkLinkPreview(block.id, block.text);
         }
       }
@@ -311,13 +309,11 @@ class NoteEditorController extends ChangeNotifier {
       text: text,
       currentBlock: _blocks[index],
       immediate: immediate,
-      onApply: (preview) {
+      onApply: (previews) {
         if (_isDisposed) return;
         final idx = _blocks.indexWhere((b) => b.id == blockId);
         if (idx < 0) return;
-        _blocks[idx] = preview != null
-            ? _blocks[idx].copyWith(linkPreview: preview)
-            : _blocks[idx].copyWith(clearLinkPreview: true);
+        _blocks[idx] = _blocks[idx].copyWith(linkPreviews: previews);
         scheduleAutoSave();
         notifyListeners();
       },
@@ -996,7 +992,7 @@ class NoteEditorController extends ChangeNotifier {
     final isSimpleTextUpdate =
         prev.type == NoteBlockType.text &&
         updated.type == NoteBlockType.text &&
-        prev.linkPreview == updated.linkPreview;
+        listEquals(prev.linkPreviews, updated.linkPreviews);
 
     _history.capture(() {
       _blocks[index] = updated;

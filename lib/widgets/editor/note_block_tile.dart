@@ -56,11 +56,14 @@ class NoteBlockTile extends StatelessWidget {
 
   Widget _buildContent(BuildContext context) {
     switch (block.content) {
-      case TextBlockContent(:final linkPreview):
+      case TextBlockContent(:final linkPreviews):
+        final activePreviewIndexes = <int>[
+          for (var i = 0; i < linkPreviews.length; i++)
+            if (!linkPreviews[i].isDismissed) i,
+        ];
         final hasActivePreview =
             LinkPreviewService.previewsEnabled.value &&
-            linkPreview != null &&
-            !linkPreview.isDismissed;
+            activePreviewIndexes.isNotEmpty;
         final isLastBlock = index == blockCount - 1;
         final minHeight =
             (isLastBlock && !hasActivePreview && viewportHeight != null)
@@ -87,6 +90,44 @@ class NoteBlockTile extends StatelessWidget {
           );
         }
 
+        final previewWidgets = <Widget>[];
+        if (hasActivePreview) {
+          for (
+            var position = 0;
+            position < activePreviewIndexes.length;
+            position++
+          ) {
+            final previewIndex = activePreviewIndexes[position];
+            final preview = linkPreviews[previewIndex];
+            if (position > 0) {
+              previewWidgets.add(const SizedBox(height: SensusSpacing.sm));
+            }
+            previewWidgets.add(
+              LinkPreviewCard(
+                preview: preview,
+                searchQuery: searchController?.searchQuery,
+                activeTitleMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_${previewIndex}_title',
+                ),
+                activeUrlMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_${previewIndex}_url',
+                ),
+                activeDescMatch: searchController?.activeMatchFor(
+                  block.id,
+                  'preview_${previewIndex}_desc',
+                ),
+                onDismiss: () {
+                  final updated = List.of(linkPreviews);
+                  updated[previewIndex] = preview.copyWith(isDismissed: true);
+                  onBlockChanged(block.copyWith(linkPreviews: updated));
+                },
+              ),
+            );
+          }
+        }
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -94,29 +135,7 @@ class NoteBlockTile extends StatelessWidget {
             field,
             if (hasActivePreview) ...[
               const SizedBox(height: SensusSpacing.sm),
-              LinkPreviewCard(
-                preview: linkPreview,
-                searchQuery: searchController?.searchQuery,
-                activeTitleMatch: searchController?.activeMatchFor(
-                  block.id,
-                  'preview_title',
-                ),
-                activeUrlMatch: searchController?.activeMatchFor(
-                  block.id,
-                  'preview_url',
-                ),
-                activeDescMatch: searchController?.activeMatchFor(
-                  block.id,
-                  'preview_desc',
-                ),
-                onDismiss: () {
-                  onBlockChanged(
-                    block.copyWith(
-                      linkPreview: linkPreview.copyWith(isDismissed: true),
-                    ),
-                  );
-                },
-              ),
+              ...previewWidgets,
             ],
           ],
         );
