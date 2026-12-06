@@ -209,91 +209,24 @@ class RichMarkdownEditingController extends TextEditingController {
     TextEditingValue processedValue = newValue;
 
     if (oldText != processedValue.text) {
-      int prefixLen = 0;
-      final maxPrefix = oldText.length < processedValue.text.length
-          ? oldText.length
-          : processedValue.text.length;
-      while (prefixLen < maxPrefix &&
-          oldText[prefixLen] == processedValue.text[prefixLen]) {
-        prefixLen++;
-      }
-
-      int suffixLen = 0;
-      final maxSuffix =
-          (oldText.length - prefixLen) <
-              (processedValue.text.length - prefixLen)
-          ? (oldText.length - prefixLen)
-          : (processedValue.text.length - prefixLen);
-      while (suffixLen < maxSuffix &&
-          oldText[oldText.length - 1 - suffixLen] ==
-              processedValue.text[processedValue.text.length - 1 - suffixLen]) {
-        suffixLen++;
-      }
-
-      final deletedStart = prefixLen;
-      final deletedEnd = oldText.length - suffixLen;
-      final insertedStart = prefixLen;
-      final insertedEnd = processedValue.text.length - suffixLen;
-      final insertedText = processedValue.text.substring(
-        insertedStart,
-        insertedEnd,
-      );
-
-      if (insertedText == '\n' && deletedStart == deletedEnd) {
-        final lineStart = oldText.lastIndexOf(
-          '\n',
-          deletedStart == 0 ? 0 : deletedStart - 1,
-        );
-        final actualLineStart = lineStart == -1 ? 0 : lineStart + 1;
-        final currentLineBeforeCursor = oldText.substring(
-          actualLineStart,
-          deletedStart,
-        );
-
-        if (currentLineBeforeCursor == '- ') {
-          final before = oldText.substring(0, actualLineStart);
-          final after = oldText.substring(deletedEnd);
-          final updatedText = '$before$after';
-          final newOffset = actualLineStart;
-          processedValue = TextEditingValue(
-            text: updatedText,
-            selection: TextSelection.collapsed(offset: newOffset),
+      final selection = processedValue.selection;
+      if (selection.isCollapsed && selection.baseOffset > 0) {
+        final insertPos = selection.baseOffset - 1;
+        if (insertPos <= oldText.length &&
+            processedValue.text ==
+                '${oldText.substring(0, insertPos)}\n${oldText.substring(insertPos)}') {
+          final lineStart = oldText.lastIndexOf(
+            '\n',
+            insertPos == 0 ? 0 : insertPos - 1,
           );
-        } else if (currentLineBeforeCursor.startsWith('- ')) {
-          final before = oldText.substring(0, deletedStart);
-          final after = oldText.substring(deletedEnd);
-          final updatedText = '$before\n- $after';
-          final newOffset = deletedStart + 3;
-          processedValue = TextEditingValue(
-            text: updatedText,
-            selection: TextSelection.collapsed(offset: newOffset),
+          final actualLineStart = lineStart == -1 ? 0 : lineStart + 1;
+          final continuation = _continueList(
+            oldText: oldText,
+            lineStart: actualLineStart,
+            cursor: insertPos,
           );
-        } else {
-          final olMatch = RegExp(r'^(\d+)\. ')
-              .firstMatch(currentLineBeforeCursor);
-          if (olMatch != null) {
-            final num = int.parse(olMatch.group(1)!);
-            final prefix = currentLineBeforeCursor.substring(olMatch.end);
-            if (prefix.isEmpty) {
-              final before = oldText.substring(0, actualLineStart);
-              final after = oldText.substring(deletedEnd);
-              final updatedText = '$before$after';
-              final newOffset = actualLineStart;
-              processedValue = TextEditingValue(
-                text: updatedText,
-                selection: TextSelection.collapsed(offset: newOffset),
-              );
-            } else {
-              final nextPrefix = '${num + 1}. ';
-              final before = oldText.substring(0, deletedStart);
-              final after = oldText.substring(deletedEnd);
-              final updatedText = '$before\n$nextPrefix$after';
-              final newOffset = deletedStart + 1 + nextPrefix.length;
-              processedValue = TextEditingValue(
-                text: updatedText,
-                selection: TextSelection.collapsed(offset: newOffset),
-              );
-            }
+          if (continuation != null) {
+            processedValue = continuation;
           }
         }
       }
@@ -370,6 +303,60 @@ class RichMarkdownEditingController extends TextEditingController {
       _redoStack.clear();
     }
     super.value = processedValue;
+  }
+
+  TextEditingValue? _continueList({
+    required String oldText,
+    required int lineStart,
+    required int cursor,
+  }) {
+    final lineEnd = oldText.indexOf('\n', cursor);
+    final actualLineEnd = lineEnd == -1 ? oldText.length : lineEnd;
+    final lineText = oldText.substring(lineStart, actualLineEnd);
+
+    final bulletMatch = RegExp(r'^([ \t]*)([-*+•])([ \t]+)')
+        .firstMatch(lineText);
+    if (bulletMatch != null && cursor >= lineStart + bulletMatch.end) {
+      final prefix = bulletMatch.group(0)!;
+      final content = lineText.substring(bulletMatch.end);
+      if (content.trim().isEmpty) {
+        return TextEditingValue(
+          text:
+              '${oldText.substring(0, lineStart)}${oldText.substring(actualLineEnd)}',
+          selection: TextSelection.collapsed(offset: lineStart),
+        );
+      }
+      return TextEditingValue(
+        text:
+            '${oldText.substring(0, cursor)}\n$prefix${oldText.substring(cursor)}',
+        selection: TextSelection.collapsed(offset: cursor + 1 + prefix.length),
+      );
+    }
+
+    final orderedMatch = RegExp(r'^([ \t]*)(\d+)([.)])([ \t]+)')
+        .firstMatch(lineText);
+    if (orderedMatch != null && cursor >= lineStart + orderedMatch.end) {
+      final number = int.parse(orderedMatch.group(2)!);
+      final delimiter = orderedMatch.group(3)!;
+      final spacing = orderedMatch.group(4)!;
+      final indent = orderedMatch.group(1)!;
+      final content = lineText.substring(orderedMatch.end);
+      if (content.trim().isEmpty) {
+        return TextEditingValue(
+          text:
+              '${oldText.substring(0, lineStart)}${oldText.substring(actualLineEnd)}',
+          selection: TextSelection.collapsed(offset: lineStart),
+        );
+      }
+      final prefix = '$indent${number + 1}$delimiter$spacing';
+      return TextEditingValue(
+        text:
+            '${oldText.substring(0, cursor)}\n$prefix${oldText.substring(cursor)}',
+        selection: TextSelection.collapsed(offset: cursor + 1 + prefix.length),
+      );
+    }
+
+    return null;
   }
 
   int _getLineIndexForOffset(int offset) {

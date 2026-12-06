@@ -1,5 +1,8 @@
 import '../models/format_state.dart';
 
+bool _isHorizontalWhitespace(int codeUnit) =>
+    codeUnit == 0x20 || codeUnit == 0x09;
+
 class ParsedDocument {
   final String cleanText;
   final List<Set<InlineFormat>> charFormats;
@@ -63,7 +66,17 @@ class RichMarkdownCodec {
                 line.codeUnitAt(i + 2) == 0x75) &&
             line.codeUnitAt(i + 3) == 0x3E;
 
-        if (hasNext && line.codeUnitAt(i + 1) == 0x2A && char == 0x2A) {
+        final isBulletMarker =
+            char == 0x2A &&
+            hasNext &&
+            _isHorizontalWhitespace(line.codeUnitAt(i + 1)) &&
+            line.substring(0, i).trim().isEmpty;
+
+        if (isBulletMarker) {
+          cleanBuffer.writeCharCode(char);
+          charFormats.add(Set<InlineFormat>.from(active));
+          i += 1;
+        } else if (hasNext && line.codeUnitAt(i + 1) == 0x2A && char == 0x2A) {
           if (active.contains(InlineFormat.bold)) {
             active.remove(InlineFormat.bold);
           } else {
