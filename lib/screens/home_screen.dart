@@ -44,6 +44,8 @@ class _HomeScreenState extends State<HomeScreen>
 
   final Set<String> _selectedNoteIds = {};
   final Set<String> _selectedLabels = {};
+  String? _selectionAnchorId;
+  Set<String> _selectionBeforeAnchor = {};
   bool _filterUnlabeled = false;
   bool _isSelectionMode = false;
   NoteFolder _currentFolder = NoteFolder.notes;
@@ -173,21 +175,58 @@ class _HomeScreenState extends State<HomeScreen>
     HapticFeedback.selectionClick();
     setState(() {
       _isSelectionMode = true;
-      if (_selectedNoteIds.contains(id)) {
-        _selectedNoteIds.remove(id);
-      } else {
-        _selectedNoteIds.add(id);
+      if (_selectedNoteIds.remove(id)) {
+        if (_selectionAnchorId == id) {
+          _selectionAnchorId = null;
+          _selectionBeforeAnchor = Set.of(_selectedNoteIds);
+        }
+        return;
       }
+      _selectedNoteIds.add(id);
+      _selectionAnchorId = id;
+      _selectionBeforeAnchor = Set.of(_selectedNoteIds);
     });
   }
 
   void _onNoteToggle(String id) {
     HapticFeedback.selectionClick();
     setState(() {
-      if (_selectedNoteIds.contains(id)) {
-        _selectedNoteIds.remove(id);
-      } else {
+      if (_selectedNoteIds.remove(id)) {
+        if (_selectionAnchorId == id) {
+          _selectionAnchorId = null;
+          _selectionBeforeAnchor = Set.of(_selectedNoteIds);
+        }
+        return;
+      }
+      _selectedNoteIds.add(id);
+      _selectionAnchorId = id;
+      _selectionBeforeAnchor = Set.of(_selectedNoteIds);
+    });
+  }
+
+  void _onNoteShiftSelect(String id, List<Note> notes) {
+    final ordered = orderedNotesForGrid(notes);
+    final targetIndex = ordered.indexWhere((note) => note.id == id);
+    if (targetIndex < 0) return;
+    final anchorIndex = _selectionAnchorId == null
+        ? -1
+        : ordered.indexWhere((note) => note.id == _selectionAnchorId);
+    HapticFeedback.selectionClick();
+    setState(() {
+      _isSelectionMode = true;
+      if (anchorIndex < 0) {
         _selectedNoteIds.add(id);
+        _selectionAnchorId = id;
+        _selectionBeforeAnchor = Set.of(_selectedNoteIds);
+        return;
+      }
+      final start = targetIndex < anchorIndex ? targetIndex : anchorIndex;
+      final end = targetIndex < anchorIndex ? anchorIndex : targetIndex;
+      _selectedNoteIds
+        ..clear()
+        ..addAll(_selectionBeforeAnchor);
+      for (var index = start; index <= end; index++) {
+        _selectedNoteIds.add(ordered[index].id);
       }
     });
   }
@@ -196,6 +235,8 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _isSelectionMode = false;
       _selectedNoteIds.clear();
+      _selectionAnchorId = null;
+      _selectionBeforeAnchor = {};
     });
   }
 
@@ -207,6 +248,8 @@ class _HomeScreenState extends State<HomeScreen>
       } else {
         _selectedNoteIds.addAll(notes.map((e) => e.id));
       }
+      _selectionAnchorId = null;
+      _selectionBeforeAnchor = Set.of(_selectedNoteIds);
     });
   }
 
@@ -360,6 +403,7 @@ class _HomeScreenState extends State<HomeScreen>
       isSelectionMode: _isSelectionMode,
       onToggleSelect: _onNoteToggle,
       onLongPressSelect: _onNoteLongPress,
+      onShiftSelect: (id) => _onNoteShiftSelect(id, notes),
       padding: EdgeInsets.fromLTRB(
         SensusSpacing.lg,
         SensusSpacing.sm,

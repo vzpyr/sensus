@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/note.dart';
 import '../../models/note_color_presets.dart';
@@ -9,6 +10,11 @@ import '../../screens/note_editor_screen.dart';
 import '../cards/note_card.dart';
 import '../../theme/sensus_tokens.dart';
 
+List<Note> orderedNotesForGrid(List<Note> notes) => [
+  ...notes.where((note) => note.isPinned),
+  ...notes.where((note) => !note.isPinned),
+];
+
 class NoteMasonryGrid extends StatelessWidget {
   final List<Note> notes;
   final NotesRepository repository;
@@ -17,6 +23,7 @@ class NoteMasonryGrid extends StatelessWidget {
   final bool isSelectionMode;
   final ValueChanged<String>? onToggleSelect;
   final ValueChanged<String>? onLongPressSelect;
+  final ValueChanged<String>? onShiftSelect;
   final ScrollController? controller;
 
   const NoteMasonryGrid({
@@ -31,6 +38,7 @@ class NoteMasonryGrid extends StatelessWidget {
     this.isSelectionMode = false,
     this.onToggleSelect,
     this.onLongPressSelect,
+    this.onShiftSelect,
     this.controller,
   });
 
@@ -84,7 +92,10 @@ class NoteMasonryGrid extends StatelessWidget {
               isSelected: isSelected,
               isSelectionMode: isSelectionMode,
               onTap: () {
-                if (isSelectionMode) {
+                if (HardwareKeyboard.instance.isShiftPressed &&
+                    onShiftSelect != null) {
+                  onShiftSelect!(note.id);
+                } else if (isSelectionMode) {
                   onToggleSelect?.call(note.id);
                 } else {
                   _openNote(context, note);
@@ -161,8 +172,9 @@ class NoteMasonryGrid extends StatelessWidget {
     }
 
     final theme = Theme.of(context);
-    final pinnedNotes = notes.where((n) => n.isPinned).toList();
-    final unpinnedNotes = notes.where((n) => !n.isPinned).toList();
+    final orderedNotes = orderedNotesForGrid(notes);
+    final pinnedNotes = orderedNotes.where((n) => n.isPinned).toList();
+    final unpinnedNotes = orderedNotes.where((n) => !n.isPinned).toList();
     final hasPinned = pinnedNotes.isNotEmpty;
     final resolvedPadding = padding.resolve(Directionality.of(context));
 
