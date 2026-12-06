@@ -9,6 +9,7 @@ import 'platform/blob_storage/blob_storage_platform.dart';
 import 'services/blob_storage_service.dart';
 import 'services/encryption_service.dart';
 import 'services/link_preview_service.dart';
+import 'services/snack_bar_settings.dart';
 import 'theme/sensus_theme.dart';
 import 'theme/system_dynamic_color_service.dart';
 
@@ -23,6 +24,7 @@ void main() {
     ),
   );
   unawaited(LinkPreviewService.init());
+  unawaited(SnackBarSettings.init());
   final database = AppDatabase();
   final encryptionService = EncryptionService();
   final blobStorage = createBlobStorage();

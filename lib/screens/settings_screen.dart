@@ -4,9 +4,11 @@ import '../repositories/encrypted_notes_repository.dart';
 import '../repositories/notes_repository.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/link_preview_service.dart';
+import '../services/snack_bar_settings.dart';
 import '../services/sync_service.dart';
 import '../services/trash_auto_delete_service.dart';
 import '../theme/sensus_tokens.dart';
+import '../widgets/common/sensus_snack_bar.dart';
 
 class SettingsScreen extends StatefulWidget {
   final NotesRepository repository;
@@ -38,6 +40,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _obscureToken = true;
   bool _trashAutoDeleteEnabled = false;
   TrashRetention _trashRetention = TrashAutoDeleteSettings.defaultRetention;
+  bool _autoDismissSnackBars = false;
+  int _snackBarDurationSeconds = SnackBarSettings.defaultDurationSeconds;
   int _autoDownloadThreshold = 10 * 1024 * 1024;
   int _maxCacheBytes = 1024 * 1024 * 1024;
   int _mediaCacheBytes = 0;
@@ -78,6 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .isBiometricUnlockEnabled();
     final previewsEnabled = await widget.linkPreviewService.isEnabled();
     await TrashAutoDeleteSettings.init();
+    await SnackBarSettings.init();
 
     var autoDownload = 10 * 1024 * 1024;
     var maxCache = 1024 * 1024 * 1024;
@@ -102,6 +107,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _linkPreviewsEnabled = previewsEnabled;
       _trashAutoDeleteEnabled = TrashAutoDeleteSettings.enabled.value;
       _trashRetention = TrashAutoDeleteSettings.retention.value;
+      _autoDismissSnackBars = SnackBarSettings.autoDismiss.value;
+      _snackBarDurationSeconds = SnackBarSettings.durationSeconds.value;
       _autoDownloadThreshold = autoDownload;
       _maxCacheBytes = maxCache;
       _mediaCacheBytes = cacheUsage;
@@ -173,7 +180,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       });
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Media cache cleared')));
+          .showSnackBar(SensusSnackBar(content: Text('Media cache cleared')));
     }
   }
 
@@ -189,7 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       if (!success) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Biometric authentication failed')),
+          SensusSnackBar(content: Text('Biometric authentication failed')),
         );
         return;
       }
@@ -203,7 +210,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _isBiometricEnabled = true;
         });
         messenger.showSnackBar(
-          const SnackBar(content: Text('Biometric unlock enabled')),
+          SensusSnackBar(content: Text('Biometric unlock enabled')),
         );
       }
     } else {
@@ -213,7 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _isBiometricEnabled = false;
       });
       messenger.showSnackBar(
-        const SnackBar(content: Text('Biometric unlock disabled')),
+        SensusSnackBar(content: Text('Biometric unlock disabled')),
       );
     }
   }
@@ -243,6 +250,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await TrashAutoDeleteService.run(widget.repository);
   }
 
+  Future<void> _onAutoDismissSnackBarsToggled(bool value) async {
+    setState(() {
+      _autoDismissSnackBars = value;
+    });
+    await SnackBarSettings.setAutoDismiss(value);
+  }
+
+  Future<void> _onSnackBarDurationChanged(int? value) async {
+    if (value == null) return;
+    setState(() {
+      _snackBarDurationSeconds = value;
+    });
+    await SnackBarSettings.setDurationSeconds(value);
+  }
+
   Future<void> _testBiometrics() async {
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
@@ -253,7 +275,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
 
     messenger.showSnackBar(
-      SnackBar(
+      SensusSnackBar(
         content: Text(
           success
               ? 'Biometric authentication succeeded'
@@ -276,7 +298,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Sync settings saved')));
+        .showSnackBar(SensusSnackBar(content: Text('Sync settings saved')));
   }
 
   Future<void> _syncNow() async {
@@ -420,6 +442,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             (value) => DropdownMenuItem<TrashRetention>(
                               value: value,
                               child: Text(value.label),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Notifications',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Auto-dismiss snackbars'),
+                  subtitle: const Text(
+                    'Hide snackbars automatically after a set time',
+                  ),
+                  value: _autoDismissSnackBars,
+                  onChanged: _onAutoDismissSnackBarsToggled,
+                ),
+                if (_autoDismissSnackBars)
+                  ListTile(
+                    leading: const Icon(Icons.timer_outlined),
+                    title: const Text('Dismiss after'),
+                    trailing: DropdownButton<int>(
+                      value: _snackBarDurationSeconds,
+                      onChanged: _onSnackBarDurationChanged,
+                      items: SnackBarSettings.durationOptions
+                          .map(
+                            (value) => DropdownMenuItem<int>(
+                              value: value,
+                              child: Text('$value seconds'),
                             ),
                           )
                           .toList(),

@@ -11,6 +11,7 @@ import '../../services/blob_cache_service.dart';
 import '../../theme/sensus_tokens.dart';
 import '../../utils/media_utils.dart';
 import '../../utils/search_highlight_helper.dart';
+import '../common/sensus_snack_bar.dart';
 
 class NoteAudioCard extends StatefulWidget {
   final NoteAttachment attachment;
@@ -212,7 +213,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       if (!hasPerm) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Microphone permission denied')),
+          SensusSnackBar(content: Text('Microphone permission denied')),
         );
         widget.onDeleted();
         return;
@@ -242,7 +243,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not start recording: $error')),
+        SensusSnackBar(content: Text('Could not start recording: $error')),
       );
       widget.onDeleted();
     }
@@ -256,7 +257,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not stop recording: $error')),
+          SensusSnackBar(content: Text('Could not stop recording: $error')),
         );
       }
     }
@@ -268,7 +269,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Nothing was recorded')));
+        ).showSnackBar(SensusSnackBar(content: Text('Nothing was recorded')));
       }
       return;
     }
@@ -286,7 +287,7 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       } catch (error) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not save audio: $error')),
+            SensusSnackBar(content: Text('Could not save audio: $error')),
           );
         }
         return;
@@ -332,9 +333,9 @@ class _NoteAudioCardState extends State<NoteAudioCard> {
       });
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not play audio: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SensusSnackBar(content: Text('Could not play audio: $error')),
+      );
     }
   }
 

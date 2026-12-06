@@ -271,7 +271,7 @@ class _HomeScreenState extends State<HomeScreen>
     final singular = allPinned ? 'Note unpinned' : 'Note pinned';
     final plural = allPinned ? 'notes unpinned' : 'notes pinned';
     messenger.showSnackBar(
-      SnackBar(
+      SensusSnackBar(
         content: Text(
           targetIds.length == 1 ? singular : '${targetIds.length} $plural',
         ),
@@ -312,7 +312,7 @@ class _HomeScreenState extends State<HomeScreen>
     widget.repository.updateNotesFolder(targetIds, destination);
     _exitSelectionMode();
     messenger.showSnackBar(
-      SnackBar(
+      SensusSnackBar(
         persist: false,
         content: Text(
           targetIds.length == 1 ? singular : '${targetIds.length} $plural',
@@ -338,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen>
       widget.repository.deleteNotes(targetIds);
       _exitSelectionMode();
       messenger.showSnackBar(
-        SnackBar(
+        SensusSnackBar(
           content: Text(
             targetIds.length == 1
                 ? 'Note deleted forever'
@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen>
       _exitSelectionMode();
       unawaited(_runTrashAutoDelete());
       messenger.showSnackBar(
-        SnackBar(
+        SensusSnackBar(
           persist: false,
           content: Text(
             targetIds.length == 1

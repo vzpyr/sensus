@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../models/note_color_presets.dart';
+import '../../theme/sensus_tokens.dart';
 import '../../utils/image_utils.dart';
 import '../cards/note_image_attachment.dart';
-import '../../theme/sensus_tokens.dart';
+import '../common/sensus_snack_bar.dart';
 
 class NoteBackgroundBottomSheet extends StatefulWidget {
   final int? selectedColorValue;
@@ -85,9 +86,9 @@ class _NoteBackgroundBottomSheetState extends State<NoteBackgroundBottomSheet> {
       widget.onImageSelected(blobId);
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not add image: $error')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SensusSnackBar(content: Text('Could not add image: $error')),
+        );
       }
     }
   }

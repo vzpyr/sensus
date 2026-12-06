@@ -64,20 +64,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+          .showSnackBar(SensusSnackBar(content: Text(message)));
     };
     _controller.onAttachmentError = (kind, error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not add $kind: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SensusSnackBar(content: Text('Could not add $kind: $error')),
+      );
     };
     _controller.onRemoteDelete = () {
       if (!mounted || _isPopping) return;
       _isPopping = true;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Note deleted remotely')));
+          .showSnackBar(SensusSnackBar(content: Text('Note deleted remotely')));
       Navigator.of(context).pop();
     };
   }
@@ -195,7 +196,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          SensusSnackBar(
             content: Text(isArchived ? 'Note unarchived' : 'Note archived'),
             action: SnackBarAction(
               label: 'Undo',
@@ -226,7 +227,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (!isTrash) {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
+            SensusSnackBar(
               content: const Text('Note moved to trash'),
               action: SnackBarAction(
                 label: 'Undo',
@@ -247,7 +248,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+      SensusSnackBar(
         content: Text(_controller.isPinned ? 'Note pinned' : 'Note unpinned'),
         action: SnackBarAction(label: 'Undo', onPressed: _togglePin),
       ),
@@ -266,7 +267,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       onExport: () {
         if (!_controller.hasContent) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Cannot export empty note')),
+            SensusSnackBar(content: Text('Cannot export empty note')),
           );
           return;
         }
@@ -280,7 +281,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           onShowMessage: (msg) {
             if (!mounted) return;
             ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(msg)));
+                .showSnackBar(SensusSnackBar(content: Text(msg)));
           },
         );
       },

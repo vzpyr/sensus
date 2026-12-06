@@ -10,6 +10,7 @@ import '../../utils/image_utils.dart' show attachmentImageCacheWidth;
 import '../../utils/media_utils.dart';
 import '../cards/note_audio_card.dart';
 import '../cards/note_image_attachment.dart';
+import '../common/sensus_snack_bar.dart';
 import 'note_video_card.dart';
 import '../../theme/sensus_tokens.dart';
 import '../../utils/search_highlight_helper.dart';
@@ -104,13 +105,13 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
       });
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('File downloaded')));
+          .showSnackBar(SensusSnackBar(content: Text('File downloaded')));
     } catch (error) {
       if (!mounted) return;
       setState(() => _isDownloading = false);
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not download file: $error')),
+        SensusSnackBar(content: Text('Could not download file: $error')),
       );
     }
   }
@@ -141,7 +142,7 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
     });
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Removed local download')));
+        .showSnackBar(SensusSnackBar(content: Text('Removed local download')));
   }
 
   Future<void> _shareFile(BuildContext context) async {
@@ -173,7 +174,7 @@ class _NoteAttachmentCardState extends State<NoteAttachmentCard> {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not export file: $error')),
+          SensusSnackBar(content: Text('Could not export file: $error')),
         );
       }
     }

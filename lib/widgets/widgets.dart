@@ -6,6 +6,7 @@ export 'cards/note_card.dart';
 export 'cards/note_image_attachment.dart';
 export 'cards/note_video_card.dart';
 export 'common/floating_toolbar.dart';
+export 'common/sensus_snack_bar.dart';
 export 'common/sync_indicator_button.dart';
 export 'common/sync_settings_dialog.dart';
 export 'editor/drawing_editor_bottom_bar.dart';

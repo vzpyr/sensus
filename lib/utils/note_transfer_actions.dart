@@ -7,6 +7,7 @@ import 'package:share_plus_platform_interface/share_plus_platform_interface.dart
 
 import '../models/models.dart';
 import '../repositories/notes_repository.dart';
+import '../widgets/common/sensus_snack_bar.dart';
 import 'markdown_importer.dart';
 import 'note_exporter.dart';
 
@@ -53,7 +54,7 @@ abstract final class NoteTransferActions {
     if (notes.isEmpty) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('No notes to export')));
+          .showSnackBar(SensusSnackBar(content: Text('No notes to export')));
       return;
     }
 
@@ -75,9 +76,9 @@ abstract final class NoteTransferActions {
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to export notes: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SensusSnackBar(content: Text('Failed to export notes: $error')),
+      );
     }
   }
 
@@ -115,11 +116,11 @@ abstract final class NoteTransferActions {
       if (importedCount == 0) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('Failed to import notes')));
+        ).showSnackBar(SensusSnackBar(content: Text('Failed to import notes')));
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        SensusSnackBar(
           content: Text(
             importedCount == 1
                 ? 'Imported 1 note'
@@ -129,9 +130,9 @@ abstract final class NoteTransferActions {
       );
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to import notes: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SensusSnackBar(content: Text('Failed to import notes: $error')),
+      );
     }
   }
 }
