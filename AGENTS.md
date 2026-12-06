@@ -2,7 +2,6 @@
 - Always format.
 - Commit with concise fully lowercase one line "type(scope): description" comments.
 - Maintain a bare minimum gitignore, sorted using LC_ALL=C, only containing what can truly exist.
-- Only keep tests temporarily, and never in commits.
 - Always use latest libraries, unless they cause conflicts.
 - Never add any migration code. This app is experimental. No one uses it. Breaking changes are wanted.
 - ALWAYS ADHERE TO THE DESIGN.md. If the user asks for something that does not comply, immediately stop your turn and explain.
