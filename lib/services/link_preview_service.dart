@@ -5,15 +5,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/link_preview.dart';
+import '../utils/link_detector.dart';
 
 class LinkPreviewService {
   static const String _linkPreviewsEnabledKey = 'sensus_link_previews_enabled';
   static final ValueNotifier<bool> previewsEnabled = ValueNotifier<bool>(false);
-
-  static final RegExp _urlRegex = RegExp(
-    r'https?://[^\s]+',
-    caseSensitive: false,
-  );
 
   final http.Client _client;
   final FlutterSecureStorage _storage;
@@ -50,39 +46,12 @@ class LinkPreviewService {
   List<String> extractUrls(String text) {
     final urls = <String>[];
     final seen = <String>{};
-    for (final match in _urlRegex.allMatches(text)) {
-      final url = _cleanUrl(match.group(0)!);
-      if (url != null && seen.add(url)) {
-        urls.add(url);
+    for (final link in LinkDetector.findLinks(text)) {
+      if (seen.add(link.url)) {
+        urls.add(link.url);
       }
     }
     return urls;
-  }
-
-  String? _cleanUrl(String raw) {
-    var value = raw;
-    while (value.isNotEmpty &&
-        (value.endsWith('.') ||
-            value.endsWith(',') ||
-            value.endsWith(';') ||
-            value.endsWith('!') ||
-            value.endsWith('?') ||
-            value.endsWith(')') ||
-            value.endsWith(']') ||
-            value.endsWith('}') ||
-            value.endsWith('"') ||
-            value.endsWith("'"))) {
-      value = value.substring(0, value.length - 1);
-    }
-
-    final parsed = Uri.tryParse(value);
-    if (parsed == null ||
-        (parsed.scheme != 'http' && parsed.scheme != 'https') ||
-        parsed.host.isEmpty) {
-      return null;
-    }
-
-    return value;
   }
 
   Future<LinkPreview?> fetchMetadata(String url) async {

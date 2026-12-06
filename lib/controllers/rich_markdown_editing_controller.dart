@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/format_state.dart';
 import '../models/note_editor_snapshot.dart';
+import '../utils/link_detector.dart';
 import '../utils/rich_markdown_codec.dart';
 
 bool isWhitespaceChar(int codeUnit) =>
@@ -654,6 +655,17 @@ class RichMarkdownEditingController extends TextEditingController {
 
     final theme = Theme.of(context);
     final baseStyle = style ?? theme.textTheme.bodyLarge ?? const TextStyle();
+    final links = LinkDetector.findLinks(text);
+    final linkMask = List<bool>.filled(text.length, false);
+    for (final link in links) {
+      for (
+        var linkIndex = link.start;
+        linkIndex < link.end && linkIndex < text.length;
+        linkIndex++
+      ) {
+        linkMask[linkIndex] = true;
+      }
+    }
     final lines = text.split('\n');
     final lineSpans = <InlineSpan>[];
     int charIdx = 0;
@@ -688,6 +700,8 @@ class RichMarkdownEditingController extends TextEditingController {
             ? _charFormats[currentGlobalIdx]
             : <InlineFormat>{};
         final currentMatchStatus = _getSearchMatchStatus(currentGlobalIdx);
+        final currentIsLink =
+            currentGlobalIdx < linkMask.length && linkMask[currentGlobalIdx];
 
         int end = start + 1;
         while (end < line.length) {
@@ -696,9 +710,12 @@ class RichMarkdownEditingController extends TextEditingController {
               ? _charFormats[nextGlobalIdx]
               : <InlineFormat>{};
           final nextMatchStatus = _getSearchMatchStatus(nextGlobalIdx);
+          final nextIsLink =
+              nextGlobalIdx < linkMask.length && linkMask[nextGlobalIdx];
 
           if (!_areFormatSetsEqual(currentFormats, nextFormats) ||
-              currentMatchStatus != nextMatchStatus) {
+              currentMatchStatus != nextMatchStatus ||
+              currentIsLink != nextIsLink) {
             break;
           }
           end++;
@@ -710,17 +727,13 @@ class RichMarkdownEditingController extends TextEditingController {
         final u = currentFormats.contains(InlineFormat.underline);
         final s = currentFormats.contains(InlineFormat.strikethrough);
 
-        TextDecoration? decoration;
-        if (u && s) {
-          decoration = TextDecoration.combine([
-            TextDecoration.underline,
-            TextDecoration.lineThrough,
-          ]);
-        } else if (u) {
-          decoration = TextDecoration.underline;
-        } else if (s) {
-          decoration = TextDecoration.lineThrough;
-        }
+        final decorations = <TextDecoration>[
+          if (u || currentIsLink) TextDecoration.underline,
+          if (s) TextDecoration.lineThrough,
+        ];
+        final decoration = decorations.isEmpty
+            ? null
+            : TextDecoration.combine(decorations);
 
         Color? highlightBg;
         Color? highlightFg;
@@ -737,7 +750,9 @@ class RichMarkdownEditingController extends TextEditingController {
           fontStyle: it ? FontStyle.italic : lineStyle.fontStyle,
           decoration: decoration,
           backgroundColor: highlightBg ?? lineStyle.backgroundColor,
-          color: highlightFg ?? lineStyle.color,
+          color:
+              highlightFg ??
+              (currentIsLink ? theme.colorScheme.primary : lineStyle.color),
         );
 
         lineSpans.add(TextSpan(text: chunk, style: chunkStyle));

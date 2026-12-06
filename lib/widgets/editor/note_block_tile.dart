@@ -8,6 +8,7 @@ import '../../models/note_attachment.dart';
 import '../../models/note_block.dart';
 import '../../services/link_preview_service.dart';
 import 'editor_content_width.dart';
+import 'link_text_field.dart';
 import '../cards/link_preview_card.dart';
 import '../cards/note_attachment_card.dart';
 import '../cards/note_audio_card.dart';
@@ -70,15 +71,10 @@ class NoteBlockTile extends StatelessWidget {
             ? viewportHeight
             : null;
 
-        Widget field = TextField(
+        Widget field = LinkTextField(
           controller: textController,
           focusNode: textFocusNode,
-          maxLines: null,
-          textAlignVertical: TextAlignVertical.top,
-          keyboardType: TextInputType.multiline,
-          decoration: InputDecoration.collapsed(
-            hintText: isOnlyBlock && !hasBackgroundImage ? 'Note' : null,
-          ),
+          hintText: isOnlyBlock && !hasBackgroundImage ? 'Note' : null,
           onChanged: (value) => onBlockChanged(block.copyWith(text: value)),
           contentInsertionConfiguration: contentInsertionConfiguration,
         );
