@@ -760,7 +760,7 @@ class RichMarkdownEditingController extends TextEditingController {
       charIdx += line.length;
 
       if (lineIdx < lines.length - 1) {
-        lineSpans.add(const TextSpan(text: '\n'));
+        lineSpans.add(TextSpan(text: '\n', style: lineStyle));
         charIdx++;
       }
     }
