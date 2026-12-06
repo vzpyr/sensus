@@ -344,14 +344,6 @@ class RichMarkdownEditingController extends TextEditingController {
         .firstMatch(lineText);
     if (bulletMatch != null && cursor >= lineStart + bulletMatch.end) {
       final prefix = bulletMatch.group(0)!;
-      final content = lineText.substring(bulletMatch.end);
-      if (content.trim().isEmpty) {
-        return TextEditingValue(
-          text:
-              '${oldText.substring(0, lineStart)}${oldText.substring(actualLineEnd)}',
-          selection: TextSelection.collapsed(offset: lineStart),
-        );
-      }
       return TextEditingValue(
         text:
             '${oldText.substring(0, cursor)}\n$prefix${oldText.substring(cursor)}',
@@ -366,14 +358,6 @@ class RichMarkdownEditingController extends TextEditingController {
       final delimiter = orderedMatch.group(3)!;
       final spacing = orderedMatch.group(4)!;
       final indent = orderedMatch.group(1)!;
-      final content = lineText.substring(orderedMatch.end);
-      if (content.trim().isEmpty) {
-        return TextEditingValue(
-          text:
-              '${oldText.substring(0, lineStart)}${oldText.substring(actualLineEnd)}',
-          selection: TextSelection.collapsed(offset: lineStart),
-        );
-      }
       final prefix = '$indent${number + 1}$delimiter$spacing';
       return TextEditingValue(
         text:
