@@ -215,6 +215,7 @@ class NoteEditorController extends ChangeNotifier {
   }
 
   bool _isPasteShortcut(KeyEvent event) {
+    if (kIsWeb) return false;
     if (event.logicalKey != LogicalKeyboardKey.keyV) return false;
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isAltPressed) return false;

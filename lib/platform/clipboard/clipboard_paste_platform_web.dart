@@ -51,9 +51,9 @@ class ClipboardPasteBridge {
     final text = data.getData('text/plain');
     payload.text = text.isEmpty ? null : text;
 
-    final count = data.files.length;
-    for (var i = 0; i < count; i++) {
-      final file = data.files.item(i);
+    final files = data.files;
+    for (var i = 0; i < files.length; i++) {
+      final file = files.item(i);
       if (file == null) continue;
       payload.addFile(
         name: file.name.isEmpty ? null : file.name,
@@ -65,7 +65,29 @@ class ClipboardPasteBridge {
       );
     }
 
-    if (payload.text == null && !payload.hasFiles) return;
+    if (!payload.hasFiles) {
+      final items = data.items;
+      for (var i = 0; i < items.length; i++) {
+        final item = items[i];
+        if (item.kind != 'file') continue;
+        final file = item.getAsFile();
+        if (file == null) continue;
+        payload.addFile(
+          name: file.name.isEmpty ? null : file.name,
+          mimeType: file.type.isEmpty ? null : file.type,
+          read: () async {
+            final buffer = await file.arrayBuffer().toDart;
+            return buffer.toDart.asUint8List();
+          },
+        );
+      }
+    }
+
+    if (!payload.hasFiles) return;
+    if (_listeners.isEmpty) return;
+
+    clipboardEvent.preventDefault();
+    clipboardEvent.stopImmediatePropagation();
     _pending = payload;
     for (final listener in _listeners) {
       listener();

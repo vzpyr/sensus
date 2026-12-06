@@ -115,13 +115,13 @@ class ClipboardPasteService {
     final payload = await _readPayload();
     if (payload == null) return const ClipboardPasteEmpty();
 
-    if (prefersLinkPreservation(payload.text)) {
-      return ClipboardPasteText(normalizeUrl(payload.text!));
-    }
-
     final attachments = await _readAttachments(payload);
     if (attachments.isNotEmpty) {
       return ClipboardPasteAttachments(attachments);
+    }
+
+    if (prefersLinkPreservation(payload.text)) {
+      return ClipboardPasteText(normalizeUrl(payload.text!));
     }
 
     final text = payload.text;
