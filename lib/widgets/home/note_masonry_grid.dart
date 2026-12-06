@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../../models/note.dart';
 import '../../models/note_color_presets.dart';
@@ -101,6 +100,60 @@ class NoteMasonryGrid extends StatelessWidget {
     );
   }
 
+  Widget _buildSequentialGrid(List<Note> sectionNotes) {
+    if (sectionNotes.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        const maxCrossAxisExtent = 240.0;
+        const spacing = SensusSpacing.md;
+        final crossAxisExtent = constraints.crossAxisExtent;
+        final columnCount = (crossAxisExtent / (maxCrossAxisExtent + spacing))
+            .ceil()
+            .clamp(1, 12);
+        final columnWidth =
+            (crossAxisExtent - spacing * (columnCount - 1)) / columnCount;
+
+        final slivers = <Widget>[];
+        for (int column = 0; column < columnCount; column++) {
+          if (column > 0) {
+            slivers.add(
+              SliverConstrainedCrossAxis(
+                maxExtent: spacing,
+                sliver: const SliverToBoxAdapter(child: SizedBox.shrink()),
+              ),
+            );
+          }
+
+          final itemCount = sectionNotes.length <= column
+              ? 0
+              : ((sectionNotes.length - column - 1) ~/ columnCount) + 1;
+          slivers.add(
+            SliverConstrainedCrossAxis(
+              maxExtent: columnWidth,
+              sliver: SliverList.builder(
+                itemCount: itemCount,
+                itemBuilder: (context, index) {
+                  final note = sectionNotes[column + index * columnCount];
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index < itemCount - 1 ? spacing : 0,
+                    ),
+                    child: _buildCard(context, note),
+                  );
+                },
+              ),
+            ),
+          );
+        }
+
+        return SliverCrossAxisGroup(slivers: slivers);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (notes.isEmpty) {
@@ -112,9 +165,6 @@ class NoteMasonryGrid extends StatelessWidget {
     final unpinnedNotes = notes.where((n) => !n.isPinned).toList();
     final hasPinned = pinnedNotes.isNotEmpty;
     final resolvedPadding = padding.resolve(Directionality.of(context));
-
-    const maxCrossAxisExtent = 240.0;
-    const spacing = SensusSpacing.md;
 
     final slivers = <Widget>[];
 
@@ -133,16 +183,7 @@ class NoteMasonryGrid extends StatelessWidget {
           ),
         ),
       );
-      slivers.add(
-        SliverMasonryGrid.extent(
-          maxCrossAxisExtent: maxCrossAxisExtent,
-          mainAxisSpacing: spacing,
-          crossAxisSpacing: spacing,
-          childCount: pinnedNotes.length,
-          itemBuilder: (context, index) =>
-              _buildCard(context, pinnedNotes[index]),
-        ),
-      );
+      slivers.add(_buildSequentialGrid(pinnedNotes));
 
       if (unpinnedNotes.isNotEmpty) {
         slivers.add(
@@ -162,27 +203,10 @@ class NoteMasonryGrid extends StatelessWidget {
             ),
           ),
         );
-        slivers.add(
-          SliverMasonryGrid.extent(
-            maxCrossAxisExtent: maxCrossAxisExtent,
-            mainAxisSpacing: spacing,
-            crossAxisSpacing: spacing,
-            childCount: unpinnedNotes.length,
-            itemBuilder: (context, index) =>
-                _buildCard(context, unpinnedNotes[index]),
-          ),
-        );
+        slivers.add(_buildSequentialGrid(unpinnedNotes));
       }
     } else {
-      slivers.add(
-        SliverMasonryGrid.extent(
-          maxCrossAxisExtent: maxCrossAxisExtent,
-          mainAxisSpacing: spacing,
-          crossAxisSpacing: spacing,
-          childCount: notes.length,
-          itemBuilder: (context, index) => _buildCard(context, notes[index]),
-        ),
-      );
+      slivers.add(_buildSequentialGrid(notes));
     }
 
     return CustomScrollView(
