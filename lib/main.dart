@@ -10,6 +10,7 @@ import 'services/blob_storage_service.dart';
 import 'services/encryption_service.dart';
 import 'services/link_preview_service.dart';
 import 'services/snack_bar_settings.dart';
+import 'services/theme_settings.dart';
 import 'theme/sensus_theme.dart';
 import 'theme/system_dynamic_color_service.dart';
 
@@ -25,6 +26,7 @@ void main() {
   );
   unawaited(LinkPreviewService.init());
   unawaited(SnackBarSettings.init());
+  unawaited(ThemeSettings.init());
   final database = AppDatabase();
   final encryptionService = EncryptionService();
   final blobStorage = createBlobStorage();
@@ -89,17 +91,22 @@ class _SensusAppState extends State<SensusApp> {
       brightness: Brightness.dark,
     );
 
-    return MaterialApp(
-      title: 'Sensus',
-      debugShowCheckedModeBanner: false,
-      theme: SensusTheme.createTheme(lightScheme),
-      darkTheme: SensusTheme.createTheme(darkScheme),
-      themeMode: ThemeMode.system,
-      home: VaultLockScreen(
-        database: widget.database,
-        encryptionService: widget.encryptionService,
-        blobStorage: widget.blobStorage,
-      ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeSettings.themeMode,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          title: 'Sensus',
+          debugShowCheckedModeBanner: false,
+          theme: SensusTheme.createTheme(lightScheme),
+          darkTheme: SensusTheme.createTheme(darkScheme),
+          themeMode: themeMode,
+          home: VaultLockScreen(
+            database: widget.database,
+            encryptionService: widget.encryptionService,
+            blobStorage: widget.blobStorage,
+          ),
+        );
+      },
     );
   }
 }

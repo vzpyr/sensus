@@ -6,6 +6,7 @@ import '../services/biometric_auth_service.dart';
 import '../services/link_preview_service.dart';
 import '../services/snack_bar_settings.dart';
 import '../services/sync_service.dart';
+import '../services/theme_settings.dart';
 import '../services/trash_auto_delete_service.dart';
 import '../theme/sensus_tokens.dart';
 import '../widgets/common/sensus_snack_bar.dart';
@@ -38,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _linkPreviewsEnabled = false;
   bool _syncEnabled = false;
   bool _obscureToken = true;
+  ThemeMode _themeMode = ThemeSettings.defaultThemeMode;
   bool _trashAutoDeleteEnabled = false;
   TrashRetention _trashRetention = TrashAutoDeleteSettings.defaultRetention;
   bool _autoDismissSnackBars = false;
@@ -83,6 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final previewsEnabled = await widget.linkPreviewService.isEnabled();
     await TrashAutoDeleteSettings.init();
     await SnackBarSettings.init();
+    await ThemeSettings.init();
 
     var autoDownload = 10 * 1024 * 1024;
     var maxCache = 1024 * 1024 * 1024;
@@ -105,6 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _canAuthenticate = canAuth;
       _isBiometricEnabled = biometricEnabled;
       _linkPreviewsEnabled = previewsEnabled;
+      _themeMode = ThemeSettings.themeMode.value;
       _trashAutoDeleteEnabled = TrashAutoDeleteSettings.enabled.value;
       _trashRetention = TrashAutoDeleteSettings.retention.value;
       _autoDismissSnackBars = SnackBarSettings.autoDismiss.value;
@@ -250,6 +254,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await TrashAutoDeleteService.run(widget.repository);
   }
 
+  Future<void> _onThemeModeChanged(ThemeMode? value) async {
+    if (value == null) return;
+    setState(() {
+      _themeMode = value;
+    });
+    await ThemeSettings.setThemeMode(value);
+  }
+
   Future<void> _onAutoDismissSnackBarsToggled(bool value) async {
     setState(() {
       _autoDismissSnackBars = value;
@@ -365,6 +377,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             child: ListView(
               children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.lg,
+                    SensusSpacing.sm,
+                  ),
+                  child: Text(
+                    'Appearance',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.brightness_6_outlined),
+                  title: const Text('Theme'),
+                  subtitle: const Text(
+                    'Follow the system setting or choose a mode',
+                  ),
+                  trailing: DropdownButton<ThemeMode>(
+                    value: _themeMode,
+                    onChanged: _onThemeModeChanged,
+                    items: ThemeMode.values
+                        .map(
+                          (value) => DropdownMenuItem<ThemeMode>(
+                            value: value,
+                            child: Text(ThemeSettings.labelFor(value)),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+                const Divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     SensusSpacing.lg,
