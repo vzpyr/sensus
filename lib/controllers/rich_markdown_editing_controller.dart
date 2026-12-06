@@ -188,6 +188,31 @@ class RichMarkdownEditingController extends TextEditingController {
     return _cachedMarkdown!;
   }
 
+  void loadMarkdown(String markdown) {
+    final doc = RichMarkdownCodec.decode(markdown);
+    _charFormats
+      ..clear()
+      ..addAll(doc.charFormats.map(_canonicalFormat));
+    _lineHeadings
+      ..clear()
+      ..addAll(doc.lineHeadings);
+    final offset =
+        (selection.isValid ? selection.baseOffset : doc.cleanText.length).clamp(
+          0,
+          doc.cleanText.length,
+        );
+    _isSettingInternal = true;
+    super.value = TextEditingValue(
+      text: doc.cleanText,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+    _isSettingInternal = false;
+    _syncLineHeadings();
+    _updateFormatState();
+    _invalidateMarkdownCache();
+    notifyListeners();
+  }
+
   void _syncLineHeadings() {
     final lineCount = text.split('\n').length;
     while (_lineHeadings.length < lineCount) {

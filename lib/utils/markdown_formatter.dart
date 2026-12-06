@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/format_state.dart';
+import 'rich_markdown_codec.dart';
 
 class MarkdownFormatter {
   static final RegExp _boldRegex = RegExp(r'\*\*(.+?)\*\*', dotAll: true);
@@ -433,42 +434,89 @@ class MarkdownFormatter {
       return cached;
     }
 
+    final document = RichMarkdownCodec.decode(text);
     final baseStyle =
         defaultStyle ?? theme.textTheme.bodyMedium ?? const TextStyle();
-    final lines = text.split('\n');
+    final lines = document.cleanText.split('\n');
     final lineSpans = <InlineSpan>[];
+    int charIdx = 0;
 
     for (int lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       final line = lines[lineIndex];
+      final heading = lineIndex < document.lineHeadings.length
+          ? document.lineHeadings[lineIndex]
+          : HeadingLevel.normal;
 
-      TextStyle currentLineBaseStyle = baseStyle;
-      int prefixLen = 0;
-      if (line.startsWith('## ')) {
-        prefixLen = 3;
-        currentLineBaseStyle = (theme.textTheme.titleMedium ?? baseStyle)
-            .copyWith(color: theme.colorScheme.onSurface);
-      } else if (line.startsWith('# ')) {
-        prefixLen = 2;
-        currentLineBaseStyle = (theme.textTheme.titleLarge ?? baseStyle)
-            .copyWith(color: theme.colorScheme.onSurface);
+      TextStyle lineStyle = baseStyle;
+      switch (heading) {
+        case HeadingLevel.normal:
+          lineStyle = baseStyle;
+          break;
+        case HeadingLevel.h1:
+          lineStyle = (theme.textTheme.titleLarge ?? baseStyle).copyWith(
+            color: theme.colorScheme.onSurface,
+          );
+          break;
+        case HeadingLevel.h2:
+          lineStyle = (theme.textTheme.titleMedium ?? baseStyle).copyWith(
+            color: theme.colorScheme.onSurface,
+          );
+          break;
       }
 
-      final content = line.substring(prefixLen);
-      if (content.isNotEmpty) {
-        final parsed = _parseLineContent(
-          content,
-          currentLineBaseStyle,
-          const TextStyle(),
-        );
-        for (final span in parsed) {
-          if (span is TextSpan && span.style != const TextStyle()) {
-            lineSpans.add(span);
+      int start = 0;
+      while (start < line.length) {
+        final currentFormats = charIdx + start < document.charFormats.length
+            ? document.charFormats[charIdx + start]
+            : <InlineFormat>{};
+
+        int end = start + 1;
+        while (end < line.length) {
+          final nextFormats = charIdx + end < document.charFormats.length
+              ? document.charFormats[charIdx + end]
+              : <InlineFormat>{};
+          if (!_setsEqual(currentFormats, nextFormats)) {
+            break;
           }
+          end++;
         }
+
+        final chunk = line.substring(start, end);
+        final b = currentFormats.contains(InlineFormat.bold);
+        final it = currentFormats.contains(InlineFormat.italic);
+        final u = currentFormats.contains(InlineFormat.underline);
+        final s = currentFormats.contains(InlineFormat.strikethrough);
+
+        TextDecoration? decoration;
+        if (u && s) {
+          decoration = TextDecoration.combine([
+            TextDecoration.underline,
+            TextDecoration.lineThrough,
+          ]);
+        } else if (u) {
+          decoration = TextDecoration.underline;
+        } else if (s) {
+          decoration = TextDecoration.lineThrough;
+        }
+
+        lineSpans.add(
+          TextSpan(
+            text: chunk,
+            style: lineStyle.copyWith(
+              fontWeight: b ? FontWeight.bold : lineStyle.fontWeight,
+              fontStyle: it ? FontStyle.italic : lineStyle.fontStyle,
+              decoration: decoration,
+            ),
+          ),
+        );
+        start = end;
       }
+
+      charIdx += line.length;
 
       if (lineIndex < lines.length - 1) {
-        lineSpans.add(const TextSpan(text: '\n'));
+        lineSpans.add(TextSpan(text: '\n', style: lineStyle));
+        charIdx++;
       }
     }
 
@@ -478,5 +526,11 @@ class MarkdownFormatter {
     }
     _previewCache[cacheKey] = result;
     return result;
+  }
+
+  static bool _setsEqual(Set<InlineFormat> a, Set<InlineFormat> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    return a.containsAll(b);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/note_block.dart';
+import '../utils/rich_markdown_codec.dart';
 
 enum NoteSearchTargetType {
   title,
@@ -107,7 +108,11 @@ class NoteSearchController extends ChangeNotifier {
     for (final block in blocks) {
       switch (block.type) {
         case NoteBlockType.text:
-          scanTarget(block.text, NoteSearchTargetType.text, block.id);
+          scanTarget(
+            RichMarkdownCodec.decode(block.text).cleanText,
+            NoteSearchTargetType.text,
+            block.id,
+          );
           for (var i = 0; i < block.linkPreviews.length; i++) {
             final preview = block.linkPreviews[i];
             if (preview.isDismissed) continue;

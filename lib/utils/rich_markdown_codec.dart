@@ -72,7 +72,17 @@ class RichMarkdownCodec {
             _isHorizontalWhitespace(line.codeUnitAt(i + 1)) &&
             line.substring(0, i).trim().isEmpty;
 
-        if (isBulletMarker) {
+        if (char == 0x5C) {
+          if (hasNext) {
+            cleanBuffer.writeCharCode(line.codeUnitAt(i + 1));
+            charFormats.add(Set<InlineFormat>.from(active));
+            i += 2;
+          } else {
+            cleanBuffer.writeCharCode(char);
+            charFormats.add(Set<InlineFormat>.from(active));
+            i += 1;
+          }
+        } else if (isBulletMarker) {
           cleanBuffer.writeCharCode(char);
           charFormats.add(Set<InlineFormat>.from(active));
           i += 1;
@@ -173,7 +183,12 @@ class RichMarkdownCodec {
           }
         }
 
-        out.write(line[i]);
+        _writeLiteral(
+          out,
+          line[i],
+          lineStart: i == 0,
+          isBulletMarker: _isBulletMarker(line, i),
+        );
         charIdx++;
       }
 
@@ -189,5 +204,51 @@ class RichMarkdownCodec {
     }
 
     return out.toString();
+  }
+
+  static String escapeText(String text) {
+    if (text.isEmpty) return '';
+    final out = StringBuffer();
+    final lines = text.split('\n');
+    for (var lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+      final line = lines[lineIdx];
+      for (var i = 0; i < line.length; i++) {
+        _writeLiteral(
+          out,
+          line[i],
+          lineStart: i == 0,
+          isBulletMarker: _isBulletMarker(line, i),
+        );
+      }
+      if (lineIdx < lines.length - 1) {
+        out.write('\n');
+      }
+    }
+    return out.toString();
+  }
+
+  static bool _isBulletMarker(String line, int index) {
+    if (index >= line.length || line[index] != '*') return false;
+    if (index + 1 >= line.length ||
+        !_isHorizontalWhitespace(line.codeUnitAt(index + 1))) {
+      return false;
+    }
+    return line.substring(0, index).trim().isEmpty;
+  }
+
+  static void _writeLiteral(
+    StringBuffer out,
+    String char, {
+    required bool lineStart,
+    required bool isBulletMarker,
+  }) {
+    if (char == '\\' ||
+        (char == '*' && !isBulletMarker) ||
+        char == '~' ||
+        char == '<' ||
+        (lineStart && char == '#')) {
+      out.write('\\');
+    }
+    out.write(char);
   }
 }

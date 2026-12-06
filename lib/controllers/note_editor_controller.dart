@@ -10,6 +10,7 @@ import '../platform/clipboard/clipboard_paste_platform.dart';
 import '../repositories/notes_repository.dart';
 import '../services/clipboard_paste_service.dart';
 import '../services/link_preview_service.dart';
+import '../utils/rich_markdown_codec.dart';
 import '../utils/search_highlight_helper.dart';
 import '../widgets/widgets.dart';
 import 'editor_block_mutator.dart';
@@ -135,7 +136,10 @@ class NoteEditorController extends ChangeNotifier {
     if (LinkPreviewService.previewsEnabled.value) {
       for (final block in _blocks) {
         if (block.type == NoteBlockType.text && block.text.trim().isNotEmpty) {
-          checkLinkPreview(block.id, block.text);
+          checkLinkPreview(
+            block.id,
+            RichMarkdownCodec.decode(block.text).cleanText,
+          );
         }
       }
     }
@@ -294,7 +298,8 @@ class NoteEditorController extends ChangeNotifier {
       text: text,
       controller: getTextController(block),
       onTextChanged: (updated) {
-        _blocks[index] = block.copyWith(text: updated);
+        final ctrl = getTextController(block);
+        _blocks[index] = block.copyWith(text: ctrl.toMarkdown());
         checkLinkPreview(block.id, updated, immediate: true);
         notifyListeners();
       },
@@ -613,8 +618,8 @@ class NoteEditorController extends ChangeNotifier {
           for (final b in _blocks) {
             if (b.type == NoteBlockType.text) {
               final ctrl = _textControllers[b.id];
-              if (ctrl != null && ctrl.text != b.text) {
-                ctrl.text = b.text;
+              if (ctrl != null && ctrl.toMarkdown() != b.text) {
+                ctrl.loadMarkdown(b.text);
               }
             }
           }
@@ -826,6 +831,7 @@ class NoteEditorController extends ChangeNotifier {
   void removeBlockAt(int index) {
     if (index < 0 || index >= _blocks.length) return;
     _history.capture(() {
+      syncTextControllersToBlocks();
       final (updatedBlocks, newActiveId, _) = EditorBlockMutator.removeBlockAt(
         blocks: _blocks,
         index: index,
@@ -989,21 +995,28 @@ class NoteEditorController extends ChangeNotifier {
 
   void updateBlock(int index, NoteBlock updated) {
     final prev = _blocks[index];
+    final ctrl = _textControllers[updated.id];
+    final normalized = updated.type == NoteBlockType.text && ctrl != null
+        ? updated.copyWith(text: ctrl.toMarkdown())
+        : updated;
     final isSimpleTextUpdate =
         prev.type == NoteBlockType.text &&
-        updated.type == NoteBlockType.text &&
-        listEquals(prev.linkPreviews, updated.linkPreviews);
+        normalized.type == NoteBlockType.text &&
+        listEquals(prev.linkPreviews, normalized.linkPreviews);
 
     _history.capture(() {
-      _blocks[index] = updated;
+      _blocks[index] = normalized;
       scheduleAutoSave();
       if (!isSimpleTextUpdate) {
         notifyListeners();
       }
     });
 
-    if (updated.type == NoteBlockType.text && updated.text != prev.text) {
-      checkLinkPreview(updated.id, updated.text);
+    if (normalized.type == NoteBlockType.text && normalized.text != prev.text) {
+      checkLinkPreview(
+        normalized.id,
+        ctrl?.text ?? RichMarkdownCodec.decode(normalized.text).cleanText,
+      );
     }
   }
 

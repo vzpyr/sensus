@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/rich_markdown_codec.dart';
 import 'note_attachment.dart';
 import 'note_block.dart';
 import 'note_checklist_item.dart';
@@ -135,7 +136,7 @@ class Note {
     title,
     ...labels,
     for (final block in blocks) ...[
-      block.text,
+      RichMarkdownCodec.decode(block.text).cleanText,
       for (final item in block.checklist) item.text,
       for (final row in block.table?.rows ?? const <List<String>>[]) ...row,
       ...?block.table?.headers,

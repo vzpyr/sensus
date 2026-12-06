@@ -1,6 +1,7 @@
 import 'package:uuid/uuid.dart';
 
 import '../models/models.dart';
+import '../utils/rich_markdown_codec.dart';
 import 'rich_markdown_editing_controller.dart';
 
 abstract final class EditorBlockMutator {
@@ -26,7 +27,8 @@ abstract final class EditorBlockMutator {
         list[targetIndex].type == NoteBlockType.text) {
       final currentBlock = list[targetIndex];
       final ctrl = getTextController(currentBlock.id);
-      final text = ctrl?.text ?? currentBlock.text;
+      final text =
+          ctrl?.text ?? RichMarkdownCodec.decode(currentBlock.text).cleanText;
 
       if (text.trim().isEmpty) {
         onDisposeController(currentBlock.id);
@@ -41,20 +43,26 @@ abstract final class EditorBlockMutator {
         final after = text.substring(clamped);
 
         if (before.isEmpty) {
-          list[targetIndex] = currentBlock.copyWith(text: after);
+          list[targetIndex] = currentBlock.copyWith(
+            text: RichMarkdownCodec.escapeText(after),
+          );
           ctrl?.text = after;
           list.insert(targetIndex, newBlock);
         } else if (after.isEmpty) {
-          list[targetIndex] = currentBlock.copyWith(text: before);
+          list[targetIndex] = currentBlock.copyWith(
+            text: RichMarkdownCodec.escapeText(before),
+          );
           ctrl?.text = before;
           list.insert(targetIndex + 1, newBlock);
         } else {
-          list[targetIndex] = currentBlock.copyWith(text: before);
+          list[targetIndex] = currentBlock.copyWith(
+            text: RichMarkdownCodec.escapeText(before),
+          );
           ctrl?.text = before;
           final afterBlock = NoteBlock(
             id: const Uuid().v4(),
             type: NoteBlockType.text,
-            text: after,
+            text: RichMarkdownCodec.escapeText(after),
           );
           list.insert(targetIndex + 1, newBlock);
           list.insert(targetIndex + 2, afterBlock);
@@ -97,10 +105,14 @@ abstract final class EditorBlockMutator {
           !list[i - 1].hasActiveLinkPreviews) {
         final prev = list[i - 1];
         final curr = list[i];
-        final mergedText = prev.text.isEmpty
-            ? curr.text
-            : (curr.text.isEmpty ? prev.text : '${prev.text}\n${curr.text}');
-        list[i - 1] = prev.copyWith(text: mergedText);
+        final prevText = RichMarkdownCodec.decode(prev.text).cleanText;
+        final currText = RichMarkdownCodec.decode(curr.text).cleanText;
+        final mergedText = prevText.isEmpty
+            ? currText
+            : (currText.isEmpty ? prevText : '$prevText\n$currText');
+        list[i - 1] = prev.copyWith(
+          text: RichMarkdownCodec.escapeText(mergedText),
+        );
         final oldCurr = list.removeAt(i);
         onDisposeController(oldCurr.id);
         onUpdateControllerText(prev.id, mergedText);
@@ -125,10 +137,14 @@ abstract final class EditorBlockMutator {
           !list[i - 1].hasActiveLinkPreviews) {
         final prev = list[i - 1];
         final curr = list[i];
-        final mergedText = prev.text.isEmpty
-            ? curr.text
-            : (curr.text.isEmpty ? prev.text : '${prev.text}\n${curr.text}');
-        list[i - 1] = prev.copyWith(text: mergedText);
+        final prevText = RichMarkdownCodec.decode(prev.text).cleanText;
+        final currText = RichMarkdownCodec.decode(curr.text).cleanText;
+        final mergedText = prevText.isEmpty
+            ? currText
+            : (currText.isEmpty ? prevText : '$prevText\n$currText');
+        list[i - 1] = prev.copyWith(
+          text: RichMarkdownCodec.escapeText(mergedText),
+        );
         final removed = list.removeAt(i);
         onDisposeController(removed.id);
         onUpdateControllerText(prev.id, mergedText);
