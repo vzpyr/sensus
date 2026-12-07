@@ -8,5 +8,5 @@ services:
     restart: unless-stopped
     env_file: .env
     volumes:
-      - ./data:/data
       - ./backups:/backups
+      - ./data:/data
