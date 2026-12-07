@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/note.dart';
 import '../../models/note_block.dart';
+import '../../models/note_code_block.dart';
 import '../../models/note_color_presets.dart';
 import '../../services/link_preview_service.dart';
+import '../../utils/code_languages.dart';
 import '../../utils/image_utils.dart';
 import '../../utils/markdown_formatter.dart';
 import '../editor/note_drawing_canvas.dart';
@@ -176,6 +178,19 @@ class NoteCard extends StatelessWidget {
             Chip(
               avatar: const Icon(Icons.table_chart_outlined),
               label: Text('Table', style: theme.textTheme.labelSmall),
+            ),
+          );
+
+        case CodeBlockContent(:final codeBlock):
+          remainingBadges.add(
+            Chip(
+              avatar: const Icon(Icons.code_rounded),
+              label: Text(
+                codeBlock.language != NoteCodeBlock.defaultLanguage
+                    ? CodeLanguages.labelFor(codeBlock.language)
+                    : 'Code block',
+                style: theme.textTheme.labelSmall,
+              ),
             ),
           );
 

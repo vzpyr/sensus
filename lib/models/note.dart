@@ -5,6 +5,7 @@ import '../utils/rich_markdown_codec.dart';
 import 'note_attachment.dart';
 import 'note_block.dart';
 import 'note_checklist_item.dart';
+import 'note_code_block.dart';
 import 'note_drawing.dart';
 import 'note_table.dart';
 
@@ -141,6 +142,7 @@ class Note {
       for (final row in block.table?.rows ?? const <List<String>>[]) ...row,
       ...?block.table?.headers,
       block.attachment?.name ?? '',
+      block.codeBlock?.code ?? '',
       for (final preview in block.linkPreviews) ...[
         if (!preview.isDismissed) ...[
           preview.title,
@@ -169,6 +171,11 @@ class Note {
   List<NoteAttachment> get attachments => blocks
       .where((b) => b.type == NoteBlockType.attachment && b.attachment != null)
       .map((b) => b.attachment!)
+      .toList();
+
+  List<NoteCodeBlock> get codeBlocks => blocks
+      .where((b) => b.type == NoteBlockType.code && b.codeBlock != null)
+      .map((b) => b.codeBlock!)
       .toList();
 
   Note copyWith({

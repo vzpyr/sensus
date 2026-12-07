@@ -9,6 +9,7 @@ enum NoteSearchTargetType {
   checklist,
   tableHeader,
   tableCell,
+  code,
   attachment,
   linkPreview,
 }
@@ -182,6 +183,16 @@ class NoteSearchController extends ChangeNotifier {
           }
           break;
         case NoteBlockType.drawing:
+          break;
+        case NoteBlockType.code:
+          if (block.codeBlock != null) {
+            scanTarget(
+              block.codeBlock!.code,
+              NoteSearchTargetType.code,
+              block.id,
+              block.codeBlock!.id,
+            );
+          }
           break;
       }
     }

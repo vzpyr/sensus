@@ -7,6 +7,7 @@
 > 2. **ZERO WIDGET STYLING OVERRIDES.** Never pass visual override parameters (`style`, `shape`, `padding`, `margin`, `elevation`, `visualDensity`, `constraints`, `clipBehavior`, `width`, `height`, `size`, `iconSize`) to standard Flutter Material 3 widgets.
 > 3. **CLOSED SPATIAL & BREAKPOINT SCALE.** The entire codebase may only use the 6 canonical Material 3 even spacing values (`4, 8, 12, 16, 24, 32`) and the 2 canonical Material 3 window size breakpoints (`600, 840`). Creating new design tokens or using raw numbers (like `5`, `10`, `15`) is strictly forbidden.
 > 4. **PRESERVE BEHAVIOR, STRIP VISUAL OVERRIDES.** Never delete custom app mechanics, custom route/coordinate animations, custom painters, or layout algorithms. Instead, preserve their behavioral logic while stripping any hardcoded visual overrides inside them.
+> 5. **CODE BLOCK EXCEPTIONS (EXPLICIT USER AUTHORIZATION).** Code blocks are explicitly authorized to: (a) bundle and apply `'Google Sans Code'` (`fontFamily: SensusTheme.codeFontFamily`) via `textTheme.<role>.copyWith(fontFamily: SensusTheme.codeFontFamily)` while keeping native `fontSize`/`height`/`letterSpacing`; (b) use adaptive light/dark semantic syntax-highlighting token colors (with container surfaces still using native `ColorScheme` roles); and (c) enforce a bounded internal scroll viewport (`maxHeight`) with synchronized vertical/horizontal scrolling and 1:1 aligned line numbers, language picker, and copy button. Do not strip or flatten these features.
 
 ---
 
@@ -86,7 +87,7 @@ When inspecting any file in the codebase, classify every custom class using the 
 Any custom class, widget, delegate, or route that implements **behavior, spatial math, or interaction mechanics not natively provided by a single M3 widget** must be preserved:
 * **Custom Route & Coordinate Transitions:** Any transition that interpolates geometry dynamically (e.g., reading `RenderBox` positions/sizes, using `Rect.lerp`, or animating between different origin and destination elements).
 * **Custom Layout Algorithms:** Multi-column/masonry grids, responsive wrappers, or custom `RenderObject` / `CustomMultiChildLayout` / `Sliver` implementations.
-* **Custom Interactive Surfaces & Canvases:** Freehand drawing (`CustomPainter` / gesture canvases), expandable action menus, or floating contextual toolbars.
+* **Custom Interactive Surfaces & Canvases:** Freehand drawing (`CustomPainter` / gesture canvases), expandable action menus, floating contextual toolbars, or interactive code block editors (`NoteCodeBlockView` with bounded vertical scroll viewport `maxHeight`, horizontal scroll, 1:1 aligned line numbers, language selector, copy button, `Google Sans Code` monospace font, and adaptive syntax highlighting).
 
 **How to refactor Category A without breaking behavior:**
 Keep all structural math, dynamic runtime calculations (`Rect`, `Offset`, `Size`, matrix transforms, aspect ratios), gesture handlers, and state logic 100% intact. Only replace hardcoded styling tokens inside them (such as replacing custom durations with native `Durations.*`, custom opacities with `ColorScheme` roles, and arbitrary paddings with the 6 canonical spacing tokens).

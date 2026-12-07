@@ -3,10 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'link_preview.dart';
 import 'note_attachment.dart';
 import 'note_checklist_item.dart';
+import 'note_code_block.dart';
 import 'note_drawing.dart';
 import 'note_table.dart';
 
-enum NoteBlockType { text, checklist, table, drawing, attachment }
+enum NoteBlockType { text, checklist, table, drawing, attachment, code }
 
 sealed class NoteBlockContent {
   const NoteBlockContent();
@@ -156,6 +157,33 @@ class AttachmentBlockContent extends NoteBlockContent {
   int get hashCode => attachment.hashCode;
 }
 
+class CodeBlockContent extends NoteBlockContent {
+  final NoteCodeBlock codeBlock;
+
+  const CodeBlockContent({required this.codeBlock});
+
+  @override
+  NoteBlockType get type => NoteBlockType.code;
+
+  CodeBlockContent copyWith({NoteCodeBlock? codeBlock}) {
+    return CodeBlockContent(codeBlock: codeBlock ?? this.codeBlock);
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': type.name,
+    'codeBlock': codeBlock.toJson(),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CodeBlockContent && codeBlock == other.codeBlock;
+
+  @override
+  int get hashCode => codeBlock.hashCode;
+}
+
 class NoteBlock {
   final String id;
   final NoteBlockContent content;
@@ -171,6 +199,7 @@ class NoteBlock {
     NoteTable? table,
     NoteDrawing? drawing,
     NoteAttachment? attachment,
+    NoteCodeBlock? codeBlock,
     List<LinkPreview> linkPreviews = const [],
   }) {
     if (content != null) {
@@ -178,15 +207,17 @@ class NoteBlock {
     }
     final effectiveType =
         type ??
-        (table != null
-            ? NoteBlockType.table
-            : (drawing != null
-                  ? NoteBlockType.drawing
-                  : (attachment != null
-                        ? NoteBlockType.attachment
-                        : (checklist.isNotEmpty
-                              ? NoteBlockType.checklist
-                              : NoteBlockType.text))));
+        (codeBlock != null
+            ? NoteBlockType.code
+            : (table != null
+                  ? NoteBlockType.table
+                  : (drawing != null
+                        ? NoteBlockType.drawing
+                        : (attachment != null
+                              ? NoteBlockType.attachment
+                              : (checklist.isNotEmpty
+                                    ? NoteBlockType.checklist
+                                    : NoteBlockType.text)))));
 
     return switch (effectiveType) {
       NoteBlockType.text => NoteBlock.text(
@@ -214,6 +245,10 @@ class NoteBlock {
               type: AttachmentType.file,
               mimeType: '',
             ),
+      ),
+      NoteBlockType.code => NoteBlock.code(
+        id: id,
+        codeBlock: codeBlock ?? const NoteCodeBlock(id: ''),
       ),
     };
   }
@@ -257,6 +292,14 @@ class NoteBlock {
     content: AttachmentBlockContent(attachment: attachment),
   );
 
+  factory NoteBlock.code({
+    required String id,
+    required NoteCodeBlock codeBlock,
+  }) => NoteBlock._(
+    id: id,
+    content: CodeBlockContent(codeBlock: codeBlock),
+  );
+
   NoteBlockType get type => content.type;
 
   String get text =>
@@ -278,6 +321,10 @@ class NoteBlock {
       ? (content as AttachmentBlockContent).attachment
       : null;
 
+  NoteCodeBlock? get codeBlock => content is CodeBlockContent
+      ? (content as CodeBlockContent).codeBlock
+      : null;
+
   List<LinkPreview> get linkPreviews => content is TextBlockContent
       ? (content as TextBlockContent).linkPreviews
       : const [];
@@ -294,6 +341,7 @@ class NoteBlock {
     NoteTable? table,
     NoteDrawing? drawing,
     NoteAttachment? attachment,
+    NoteCodeBlock? codeBlock,
     List<LinkPreview>? linkPreviews,
   }) {
     final nextId = id ?? this.id;
@@ -324,6 +372,10 @@ class NoteBlock {
         id: nextId,
         attachment: attachment ?? this.attachment!,
       ),
+      NoteBlockType.code => NoteBlock.code(
+        id: nextId,
+        codeBlock: codeBlock ?? this.codeBlock!,
+      ),
     };
   }
 
@@ -335,6 +387,7 @@ class NoteBlock {
     'table': table?.toJson(),
     'drawing': drawing?.toJson(),
     'attachment': attachment?.toJson(),
+    if (codeBlock != null) 'codeBlock': codeBlock!.toJson(),
     if (linkPreviews.isNotEmpty)
       'linkPreviews': linkPreviews.map((preview) => preview.toJson()).toList(),
   };
@@ -390,6 +443,12 @@ class NoteBlock {
                 type: AttachmentType.file,
                 mimeType: '',
               ),
+      ),
+      NoteBlockType.code => NoteBlock.code(
+        id: id,
+        codeBlock: json['codeBlock'] != null
+            ? NoteCodeBlock.fromJson(json['codeBlock'] as Map<String, dynamic>)
+            : NoteCodeBlock(id: id),
       ),
     };
   }

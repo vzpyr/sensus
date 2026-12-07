@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import '../models/note_attachment.dart';
 import '../models/note_block.dart';
 import '../models/note_drawing.dart';
+import 'code_languages.dart';
 import 'file_name_sanitizer.dart';
 import 'media_utils.dart';
 
@@ -204,6 +205,22 @@ class NoteExporter {
     return buffer.toString().trimRight();
   }
 
+  static String _codeFenceFor(String code) {
+    var maxRun = 0;
+    var currentRun = 0;
+    for (var i = 0; i < code.length; i++) {
+      if (code.codeUnitAt(i) == 0x60) {
+        currentRun++;
+        if (currentRun > maxRun) {
+          maxRun = currentRun;
+        }
+      } else {
+        currentRun = 0;
+      }
+    }
+    return '`' * math.max(3, maxRun + 1);
+  }
+
   static Future<ExportedNotePayload> exportNote({
     required String title,
     required List<NoteBlock> blocks,
@@ -361,6 +378,20 @@ class NoteExporter {
             final fallback = att.name.isNotEmpty ? att.name : 'Attachment';
             buffer.writeln('*[$fallback]*');
           }
+          buffer.writeln();
+          break;
+
+        case NoteBlockType.code:
+          final codeBlock = block.codeBlock;
+          if (codeBlock == null) break;
+          final lang = CodeLanguages.normalize(codeBlock.language);
+          final info = lang == CodeLanguages.defaultId ? '' : lang;
+          final fence = _codeFenceFor(codeBlock.code);
+          buffer.writeln('$fence$info');
+          if (codeBlock.code.isNotEmpty) {
+            buffer.writeln(codeBlock.code);
+          }
+          buffer.writeln(fence);
           buffer.writeln();
           break;
       }

@@ -1,3 +1,4 @@
+export 'code_editing_controller.dart';
 export 'editor_block_mutator.dart';
 export 'editor_clipboard_handler.dart';
 export 'editor_link_preview_coordinator.dart';

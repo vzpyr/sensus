@@ -13,6 +13,7 @@ import '../cards/link_preview_card.dart';
 import '../cards/note_attachment_card.dart';
 import '../cards/note_audio_card.dart';
 import 'note_checklist_view.dart';
+import 'note_code_block_view.dart';
 import '../editor/note_drawing_canvas.dart';
 import 'note_table_view.dart';
 import '../../theme/sensus_tokens.dart';
@@ -204,6 +205,17 @@ class NoteBlockTile extends StatelessWidget {
           searchQuery: searchController?.searchQuery,
           activeMatchRange: activeRange,
           isTargetActive: isTargetActive,
+        );
+
+      case CodeBlockContent(:final codeBlock):
+        return NoteCodeBlockView(
+          codeBlock: codeBlock,
+          searchController: searchController,
+          blockId: block.id,
+          onChanged: (updated) =>
+              onBlockChanged(block.copyWith(codeBlock: updated)),
+          onDeleted: () => onBlockDeleted(index),
+          showDeleteAction: false,
         );
     }
   }

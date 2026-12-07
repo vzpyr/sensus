@@ -4,6 +4,7 @@ export 'note.dart';
 export 'note_attachment.dart';
 export 'note_block.dart';
 export 'note_checklist_item.dart';
+export 'note_code_block.dart';
 export 'note_color_presets.dart';
 export 'note_drawing.dart';
 export 'note_editor_snapshot.dart';

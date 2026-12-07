@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' as f;
 
 class SensusTheme {
   static const String fontFamily = 'Google Sans';
+  static const String codeFontFamily = 'Google Sans Code';
 
   static const f.ColorScheme lightMonochrome = f.ColorScheme(
     brightness: f.Brightness.light,

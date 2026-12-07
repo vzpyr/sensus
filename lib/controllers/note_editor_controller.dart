@@ -399,6 +399,7 @@ class NoteEditorController extends ChangeNotifier {
           if (b.type == NoteBlockType.text) return b.text.trim().isNotEmpty;
           if (b.type == NoteBlockType.checklist) return b.checklist.isNotEmpty;
           if (b.type == NoteBlockType.table) return b.table != null;
+          if (b.type == NoteBlockType.code) return b.codeBlock != null;
           if (b.type == NoteBlockType.drawing) {
             return b.drawing != null && b.drawing!.strokes.isNotEmpty;
           }
@@ -880,6 +881,9 @@ class NoteEditorController extends ChangeNotifier {
       case NoteAddOption.checklist:
         addChecklistItem();
         break;
+      case NoteAddOption.code:
+        addCodeBlock();
+        break;
       case NoteAddOption.table:
         addTable();
         break;
@@ -919,6 +923,16 @@ class NoteEditorController extends ChangeNotifier {
             ['', ''],
           ],
         ),
+      ),
+    );
+  }
+
+  void addCodeBlock() {
+    insertBlock(
+      NoteBlock(
+        id: const Uuid().v4(),
+        type: NoteBlockType.code,
+        codeBlock: NoteCodeBlock(id: const Uuid().v4()),
       ),
     );
   }
