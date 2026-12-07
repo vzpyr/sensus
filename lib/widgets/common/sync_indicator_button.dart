@@ -132,11 +132,7 @@ class _SyncIndicatorButtonState extends State<SyncIndicatorButton>
         final service = widget.syncService;
         if (service == null) return;
         if (service.state == SyncState.unconfigured) {
-          SyncSettingsDialog.show(
-            context: context,
-            syncService: service,
-            database: service.database,
-          );
+          SyncSettingsDialog.show(context: context, syncService: service);
         } else {
           await widget.onPreSync?.call();
           await service.syncNow();

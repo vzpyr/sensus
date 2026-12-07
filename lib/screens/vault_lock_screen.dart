@@ -12,6 +12,7 @@ import '../platform/blob_storage/blob_storage_platform.dart';
 import '../services/blob_storage_service.dart';
 import '../services/encryption_service.dart';
 import '../services/sync_service.dart';
+import '../services/vault_identity_service.dart';
 import '../scope/vault_scope.dart';
 import '../services/trash_auto_delete_service.dart';
 import '../theme/sensus_tokens.dart';
@@ -156,17 +157,21 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   }
 
   Future<EncryptedNotesRepository> _initializeRepository(SecretKey key) async {
+    final keyBundle = await VaultKeyBundle.derive(key);
+    await widget.blobStorage.initialize(vaultId: keyBundle.vaultId);
+
     final repository = await EncryptedNotesRepository.load(
       database: widget.database,
       encryptionService: widget.encryptionService,
       secretKey: key,
+      keyBundle: keyBundle,
       blobStorage: widget.blobStorage,
     );
 
     final syncService = SyncService(
       database: widget.database,
       encryptionService: widget.encryptionService,
-      secretKey: key,
+      keyBundle: keyBundle,
       blobStorage: widget.blobStorage,
       onRemoteChangesApplied: () async {
         await _applyRemoteChanges(repository);
@@ -311,6 +316,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   }
 
   void _lockVault() {
+    _unlockedRepository?.syncService?.dispose();
     _passphraseController.clear();
     _confirmController.clear();
     setState(() {
@@ -324,6 +330,7 @@ class _VaultLockScreenState extends State<VaultLockScreen> {
   }
 
   Future<void> _resetVault() async {
+    _unlockedRepository?.syncService?.dispose();
     setState(() {
       _isProcessing = true;
     });

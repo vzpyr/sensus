@@ -89,16 +89,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     var autoDownload = 10 * 1024 * 1024;
     var maxCache = 1024 * 1024 * 1024;
-    final repo = widget.repository;
-    if (repo is EncryptedNotesRepository) {
-      final syncSettings = await repo.database.getSyncSettings();
-      if (syncSettings != null) {
-        _syncUrlController.text = syncSettings.serverUrl;
-        _syncTokenController.text = syncSettings.serverToken;
-        _syncEnabled = syncSettings.isEnabled;
-        autoDownload = syncSettings.autoDownloadThresholdBytes;
-        maxCache = syncSettings.maxCacheBytes;
-      }
+    final syncService = _syncService;
+    if (syncService != null) {
+      final syncSettings = await syncService.loadSettings();
+      _syncUrlController.text = syncSettings.serverUrl;
+      _syncTokenController.text = syncSettings.serverToken;
+      _syncEnabled = syncSettings.isEnabled;
+      autoDownload = syncSettings.autoDownloadThresholdBytes;
+      maxCache = syncSettings.maxCacheBytes;
     }
     final cacheUsage = await widget.repository.getMediaCacheUsage();
 

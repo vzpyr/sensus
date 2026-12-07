@@ -1,28 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../database/app_database.dart';
 import '../../services/sync_service.dart';
 import '../../theme/sensus_tokens.dart';
 
 class SyncSettingsDialog extends StatefulWidget {
   final SyncService syncService;
-  final AppDatabase database;
 
-  const SyncSettingsDialog({
-    super.key,
-    required this.syncService,
-    required this.database,
-  });
+  const SyncSettingsDialog({super.key, required this.syncService});
 
   static Future<void> show({
     required BuildContext context,
     required SyncService syncService,
-    required AppDatabase database,
   }) {
     return showDialog<void>(
       context: context,
-      builder: (_) =>
-          SyncSettingsDialog(syncService: syncService, database: database),
+      builder: (_) => SyncSettingsDialog(syncService: syncService),
     );
   }
 
@@ -59,14 +51,12 @@ class _SyncSettingsDialogState extends State<SyncSettingsDialog> {
   }
 
   Future<void> _loadSettings() async {
-    final settings = await widget.database.getSyncSettings();
+    final settings = await widget.syncService.loadSettings();
     if (!mounted) return;
     setState(() {
-      if (settings != null) {
-        _urlController.text = settings.serverUrl;
-        _tokenController.text = settings.serverToken;
-        _isEnabled = settings.isEnabled;
-      }
+      _urlController.text = settings.serverUrl;
+      _tokenController.text = settings.serverToken;
+      _isEnabled = settings.isEnabled;
       _isLoading = false;
     });
   }

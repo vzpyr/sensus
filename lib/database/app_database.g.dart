@@ -401,117 +401,17 @@ class $EncryptedNotesTable extends EncryptedNotes
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _folderMeta = const VerificationMeta('folder');
-  @override
-  late final GeneratedColumn<String> folder = GeneratedColumn<String>(
-    'folder',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
   );
   @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _versionMeta = const VerificationMeta(
-    'version',
-  );
-  @override
-  late final GeneratedColumn<int> version = GeneratedColumn<int>(
-    'version',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(1),
-  );
-  static const VerificationMeta _deletedMeta = const VerificationMeta(
-    'deleted',
-  );
-  @override
-  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
-    'deleted',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("deleted" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _nonceMeta = const VerificationMeta('nonce');
-  @override
-  late final GeneratedColumn<Uint8List> nonce = GeneratedColumn<Uint8List>(
-    'nonce',
+  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
+    'payload',
     aliasedName,
     false,
     type: DriftSqlType.blob,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _ciphertextMeta = const VerificationMeta(
-    'ciphertext',
-  );
-  @override
-  late final GeneratedColumn<Uint8List> ciphertext = GeneratedColumn<Uint8List>(
-    'ciphertext',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _macMeta = const VerificationMeta('mac');
-  @override
-  late final GeneratedColumn<Uint8List> mac = GeneratedColumn<Uint8List>(
-    'mac',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _blockOrderMeta = const VerificationMeta(
-    'blockOrder',
-  );
-  @override
-  late final GeneratedColumn<String> blockOrder = GeneratedColumn<String>(
-    'block_order',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('[]'),
-  );
-  static const VerificationMeta _blockOrderUpdatedAtMeta =
-      const VerificationMeta('blockOrderUpdatedAt');
-  @override
-  late final GeneratedColumn<DateTime> blockOrderUpdatedAt =
-      GeneratedColumn<DateTime>(
-        'block_order_updated_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-        defaultValue: currentDateAndTime,
-      );
   static const VerificationMeta _isDirtyMeta = const VerificationMeta(
     'isDirty',
   );
@@ -527,32 +427,78 @@ class $EncryptedNotesTable extends EncryptedNotes
     ),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _trashedAtMeta = const VerificationMeta(
-    'trashedAt',
+  static const VerificationMeta _remoteEtagMeta = const VerificationMeta(
+    'remoteEtag',
   );
   @override
-  late final GeneratedColumn<DateTime> trashedAt = GeneratedColumn<DateTime>(
-    'trashed_at',
+  late final GeneratedColumn<String> remoteEtag = GeneratedColumn<String>(
+    'remote_etag',
     aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
+    false,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<String> orderId = GeneratedColumn<String>(
+    'order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _orderPayloadMeta = const VerificationMeta(
+    'orderPayload',
+  );
+  @override
+  late final GeneratedColumn<Uint8List> orderPayload =
+      GeneratedColumn<Uint8List>(
+        'order_payload',
+        aliasedName,
+        false,
+        type: DriftSqlType.blob,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _orderIsDirtyMeta = const VerificationMeta(
+    'orderIsDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> orderIsDirty = GeneratedColumn<bool>(
+    'order_is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("order_is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _orderRemoteEtagMeta = const VerificationMeta(
+    'orderRemoteEtag',
+  );
+  @override
+  late final GeneratedColumn<String> orderRemoteEtag = GeneratedColumn<String>(
+    'order_remote_etag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    folder,
-    createdAt,
-    updatedAt,
-    version,
-    deleted,
-    nonce,
-    ciphertext,
-    mac,
-    blockOrder,
-    blockOrderUpdatedAt,
+    payload,
     isDirty,
-    trashedAt,
+    remoteEtag,
+    orderId,
+    orderPayload,
+    orderIsDirty,
+    orderRemoteEtag,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -571,80 +517,13 @@ class $EncryptedNotesTable extends EncryptedNotes
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('folder')) {
+    if (data.containsKey('payload')) {
       context.handle(
-        _folderMeta,
-        folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
       );
     } else if (isInserting) {
-      context.missing(_folderMeta);
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('version')) {
-      context.handle(
-        _versionMeta,
-        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
-      );
-    }
-    if (data.containsKey('deleted')) {
-      context.handle(
-        _deletedMeta,
-        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
-      );
-    }
-    if (data.containsKey('nonce')) {
-      context.handle(
-        _nonceMeta,
-        nonce.isAcceptableOrUnknown(data['nonce']!, _nonceMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nonceMeta);
-    }
-    if (data.containsKey('ciphertext')) {
-      context.handle(
-        _ciphertextMeta,
-        ciphertext.isAcceptableOrUnknown(data['ciphertext']!, _ciphertextMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_ciphertextMeta);
-    }
-    if (data.containsKey('mac')) {
-      context.handle(
-        _macMeta,
-        mac.isAcceptableOrUnknown(data['mac']!, _macMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_macMeta);
-    }
-    if (data.containsKey('block_order')) {
-      context.handle(
-        _blockOrderMeta,
-        blockOrder.isAcceptableOrUnknown(data['block_order']!, _blockOrderMeta),
-      );
-    }
-    if (data.containsKey('block_order_updated_at')) {
-      context.handle(
-        _blockOrderUpdatedAtMeta,
-        blockOrderUpdatedAt.isAcceptableOrUnknown(
-          data['block_order_updated_at']!,
-          _blockOrderUpdatedAtMeta,
-        ),
-      );
+      context.missing(_payloadMeta);
     }
     if (data.containsKey('is_dirty')) {
       context.handle(
@@ -652,10 +531,47 @@ class $EncryptedNotesTable extends EncryptedNotes
         isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
       );
     }
-    if (data.containsKey('trashed_at')) {
+    if (data.containsKey('remote_etag')) {
       context.handle(
-        _trashedAtMeta,
-        trashedAt.isAcceptableOrUnknown(data['trashed_at']!, _trashedAtMeta),
+        _remoteEtagMeta,
+        remoteEtag.isAcceptableOrUnknown(data['remote_etag']!, _remoteEtagMeta),
+      );
+    }
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orderIdMeta);
+    }
+    if (data.containsKey('order_payload')) {
+      context.handle(
+        _orderPayloadMeta,
+        orderPayload.isAcceptableOrUnknown(
+          data['order_payload']!,
+          _orderPayloadMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_orderPayloadMeta);
+    }
+    if (data.containsKey('order_is_dirty')) {
+      context.handle(
+        _orderIsDirtyMeta,
+        orderIsDirty.isAcceptableOrUnknown(
+          data['order_is_dirty']!,
+          _orderIsDirtyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('order_remote_etag')) {
+      context.handle(
+        _orderRemoteEtagMeta,
+        orderRemoteEtag.isAcceptableOrUnknown(
+          data['order_remote_etag']!,
+          _orderRemoteEtagMeta,
+        ),
       );
     }
     return context;
@@ -671,54 +587,34 @@ class $EncryptedNotesTable extends EncryptedNotes
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      folder: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}folder'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      version: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}version'],
-      )!,
-      deleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}deleted'],
-      )!,
-      nonce: attachedDatabase.typeMapping.read(
+      payload: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
-        data['${effectivePrefix}nonce'],
-      )!,
-      ciphertext: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}ciphertext'],
-      )!,
-      mac: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}mac'],
-      )!,
-      blockOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}block_order'],
-      )!,
-      blockOrderUpdatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}block_order_updated_at'],
+        data['${effectivePrefix}payload'],
       )!,
       isDirty: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_dirty'],
       )!,
-      trashedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}trashed_at'],
-      ),
+      remoteEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_etag'],
+      )!,
+      orderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}order_id'],
+      )!,
+      orderPayload: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}order_payload'],
+      )!,
+      orderIsDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}order_is_dirty'],
+      )!,
+      orderRemoteEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}order_remote_etag'],
+      )!,
     );
   }
 
@@ -730,71 +626,47 @@ class $EncryptedNotesTable extends EncryptedNotes
 
 class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
   final String id;
-  final String folder;
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final int version;
-  final bool deleted;
-  final Uint8List nonce;
-  final Uint8List ciphertext;
-  final Uint8List mac;
-  final String blockOrder;
-  final DateTime blockOrderUpdatedAt;
+  final Uint8List payload;
   final bool isDirty;
-  final DateTime? trashedAt;
+  final String remoteEtag;
+  final String orderId;
+  final Uint8List orderPayload;
+  final bool orderIsDirty;
+  final String orderRemoteEtag;
   const EncryptedNote({
     required this.id,
-    required this.folder,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.version,
-    required this.deleted,
-    required this.nonce,
-    required this.ciphertext,
-    required this.mac,
-    required this.blockOrder,
-    required this.blockOrderUpdatedAt,
+    required this.payload,
     required this.isDirty,
-    this.trashedAt,
+    required this.remoteEtag,
+    required this.orderId,
+    required this.orderPayload,
+    required this.orderIsDirty,
+    required this.orderRemoteEtag,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['folder'] = Variable<String>(folder);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    map['version'] = Variable<int>(version);
-    map['deleted'] = Variable<bool>(deleted);
-    map['nonce'] = Variable<Uint8List>(nonce);
-    map['ciphertext'] = Variable<Uint8List>(ciphertext);
-    map['mac'] = Variable<Uint8List>(mac);
-    map['block_order'] = Variable<String>(blockOrder);
-    map['block_order_updated_at'] = Variable<DateTime>(blockOrderUpdatedAt);
+    map['payload'] = Variable<Uint8List>(payload);
     map['is_dirty'] = Variable<bool>(isDirty);
-    if (!nullToAbsent || trashedAt != null) {
-      map['trashed_at'] = Variable<DateTime>(trashedAt);
-    }
+    map['remote_etag'] = Variable<String>(remoteEtag);
+    map['order_id'] = Variable<String>(orderId);
+    map['order_payload'] = Variable<Uint8List>(orderPayload);
+    map['order_is_dirty'] = Variable<bool>(orderIsDirty);
+    map['order_remote_etag'] = Variable<String>(orderRemoteEtag);
     return map;
   }
 
   EncryptedNotesCompanion toCompanion(bool nullToAbsent) {
     return EncryptedNotesCompanion(
       id: Value(id),
-      folder: Value(folder),
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      version: Value(version),
-      deleted: Value(deleted),
-      nonce: Value(nonce),
-      ciphertext: Value(ciphertext),
-      mac: Value(mac),
-      blockOrder: Value(blockOrder),
-      blockOrderUpdatedAt: Value(blockOrderUpdatedAt),
+      payload: Value(payload),
       isDirty: Value(isDirty),
-      trashedAt: trashedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(trashedAt),
+      remoteEtag: Value(remoteEtag),
+      orderId: Value(orderId),
+      orderPayload: Value(orderPayload),
+      orderIsDirty: Value(orderIsDirty),
+      orderRemoteEtag: Value(orderRemoteEtag),
     );
   }
 
@@ -805,20 +677,13 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EncryptedNote(
       id: serializer.fromJson<String>(json['id']),
-      folder: serializer.fromJson<String>(json['folder']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      version: serializer.fromJson<int>(json['version']),
-      deleted: serializer.fromJson<bool>(json['deleted']),
-      nonce: serializer.fromJson<Uint8List>(json['nonce']),
-      ciphertext: serializer.fromJson<Uint8List>(json['ciphertext']),
-      mac: serializer.fromJson<Uint8List>(json['mac']),
-      blockOrder: serializer.fromJson<String>(json['blockOrder']),
-      blockOrderUpdatedAt: serializer.fromJson<DateTime>(
-        json['blockOrderUpdatedAt'],
-      ),
+      payload: serializer.fromJson<Uint8List>(json['payload']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
-      trashedAt: serializer.fromJson<DateTime?>(json['trashedAt']),
+      remoteEtag: serializer.fromJson<String>(json['remoteEtag']),
+      orderId: serializer.fromJson<String>(json['orderId']),
+      orderPayload: serializer.fromJson<Uint8List>(json['orderPayload']),
+      orderIsDirty: serializer.fromJson<bool>(json['orderIsDirty']),
+      orderRemoteEtag: serializer.fromJson<String>(json['orderRemoteEtag']),
     );
   }
   @override
@@ -826,71 +691,53 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'folder': serializer.toJson<String>(folder),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'version': serializer.toJson<int>(version),
-      'deleted': serializer.toJson<bool>(deleted),
-      'nonce': serializer.toJson<Uint8List>(nonce),
-      'ciphertext': serializer.toJson<Uint8List>(ciphertext),
-      'mac': serializer.toJson<Uint8List>(mac),
-      'blockOrder': serializer.toJson<String>(blockOrder),
-      'blockOrderUpdatedAt': serializer.toJson<DateTime>(blockOrderUpdatedAt),
+      'payload': serializer.toJson<Uint8List>(payload),
       'isDirty': serializer.toJson<bool>(isDirty),
-      'trashedAt': serializer.toJson<DateTime?>(trashedAt),
+      'remoteEtag': serializer.toJson<String>(remoteEtag),
+      'orderId': serializer.toJson<String>(orderId),
+      'orderPayload': serializer.toJson<Uint8List>(orderPayload),
+      'orderIsDirty': serializer.toJson<bool>(orderIsDirty),
+      'orderRemoteEtag': serializer.toJson<String>(orderRemoteEtag),
     };
   }
 
   EncryptedNote copyWith({
     String? id,
-    String? folder,
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    int? version,
-    bool? deleted,
-    Uint8List? nonce,
-    Uint8List? ciphertext,
-    Uint8List? mac,
-    String? blockOrder,
-    DateTime? blockOrderUpdatedAt,
+    Uint8List? payload,
     bool? isDirty,
-    Value<DateTime?> trashedAt = const Value.absent(),
+    String? remoteEtag,
+    String? orderId,
+    Uint8List? orderPayload,
+    bool? orderIsDirty,
+    String? orderRemoteEtag,
   }) => EncryptedNote(
     id: id ?? this.id,
-    folder: folder ?? this.folder,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    version: version ?? this.version,
-    deleted: deleted ?? this.deleted,
-    nonce: nonce ?? this.nonce,
-    ciphertext: ciphertext ?? this.ciphertext,
-    mac: mac ?? this.mac,
-    blockOrder: blockOrder ?? this.blockOrder,
-    blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
+    payload: payload ?? this.payload,
     isDirty: isDirty ?? this.isDirty,
-    trashedAt: trashedAt.present ? trashedAt.value : this.trashedAt,
+    remoteEtag: remoteEtag ?? this.remoteEtag,
+    orderId: orderId ?? this.orderId,
+    orderPayload: orderPayload ?? this.orderPayload,
+    orderIsDirty: orderIsDirty ?? this.orderIsDirty,
+    orderRemoteEtag: orderRemoteEtag ?? this.orderRemoteEtag,
   );
   EncryptedNote copyWithCompanion(EncryptedNotesCompanion data) {
     return EncryptedNote(
       id: data.id.present ? data.id.value : this.id,
-      folder: data.folder.present ? data.folder.value : this.folder,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      version: data.version.present ? data.version.value : this.version,
-      deleted: data.deleted.present ? data.deleted.value : this.deleted,
-      nonce: data.nonce.present ? data.nonce.value : this.nonce,
-      ciphertext: data.ciphertext.present
-          ? data.ciphertext.value
-          : this.ciphertext,
-      mac: data.mac.present ? data.mac.value : this.mac,
-      blockOrder: data.blockOrder.present
-          ? data.blockOrder.value
-          : this.blockOrder,
-      blockOrderUpdatedAt: data.blockOrderUpdatedAt.present
-          ? data.blockOrderUpdatedAt.value
-          : this.blockOrderUpdatedAt,
+      payload: data.payload.present ? data.payload.value : this.payload,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
-      trashedAt: data.trashedAt.present ? data.trashedAt.value : this.trashedAt,
+      remoteEtag: data.remoteEtag.present
+          ? data.remoteEtag.value
+          : this.remoteEtag,
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      orderPayload: data.orderPayload.present
+          ? data.orderPayload.value
+          : this.orderPayload,
+      orderIsDirty: data.orderIsDirty.present
+          ? data.orderIsDirty.value
+          : this.orderIsDirty,
+      orderRemoteEtag: data.orderRemoteEtag.present
+          ? data.orderRemoteEtag.value
+          : this.orderRemoteEtag,
     );
   }
 
@@ -898,18 +745,13 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
   String toString() {
     return (StringBuffer('EncryptedNote(')
           ..write('id: $id, ')
-          ..write('folder: $folder, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('version: $version, ')
-          ..write('deleted: $deleted, ')
-          ..write('nonce: $nonce, ')
-          ..write('ciphertext: $ciphertext, ')
-          ..write('mac: $mac, ')
-          ..write('blockOrder: $blockOrder, ')
-          ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
+          ..write('payload: $payload, ')
           ..write('isDirty: $isDirty, ')
-          ..write('trashedAt: $trashedAt')
+          ..write('remoteEtag: $remoteEtag, ')
+          ..write('orderId: $orderId, ')
+          ..write('orderPayload: $orderPayload, ')
+          ..write('orderIsDirty: $orderIsDirty, ')
+          ..write('orderRemoteEtag: $orderRemoteEtag')
           ..write(')'))
         .toString();
   }
@@ -917,156 +759,107 @@ class EncryptedNote extends DataClass implements Insertable<EncryptedNote> {
   @override
   int get hashCode => Object.hash(
     id,
-    folder,
-    createdAt,
-    updatedAt,
-    version,
-    deleted,
-    $driftBlobEquality.hash(nonce),
-    $driftBlobEquality.hash(ciphertext),
-    $driftBlobEquality.hash(mac),
-    blockOrder,
-    blockOrderUpdatedAt,
+    $driftBlobEquality.hash(payload),
     isDirty,
-    trashedAt,
+    remoteEtag,
+    orderId,
+    $driftBlobEquality.hash(orderPayload),
+    orderIsDirty,
+    orderRemoteEtag,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EncryptedNote &&
           other.id == this.id &&
-          other.folder == this.folder &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.version == this.version &&
-          other.deleted == this.deleted &&
-          $driftBlobEquality.equals(other.nonce, this.nonce) &&
-          $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
-          $driftBlobEquality.equals(other.mac, this.mac) &&
-          other.blockOrder == this.blockOrder &&
-          other.blockOrderUpdatedAt == this.blockOrderUpdatedAt &&
+          $driftBlobEquality.equals(other.payload, this.payload) &&
           other.isDirty == this.isDirty &&
-          other.trashedAt == this.trashedAt);
+          other.remoteEtag == this.remoteEtag &&
+          other.orderId == this.orderId &&
+          $driftBlobEquality.equals(other.orderPayload, this.orderPayload) &&
+          other.orderIsDirty == this.orderIsDirty &&
+          other.orderRemoteEtag == this.orderRemoteEtag);
 }
 
 class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
   final Value<String> id;
-  final Value<String> folder;
-  final Value<DateTime> createdAt;
-  final Value<DateTime> updatedAt;
-  final Value<int> version;
-  final Value<bool> deleted;
-  final Value<Uint8List> nonce;
-  final Value<Uint8List> ciphertext;
-  final Value<Uint8List> mac;
-  final Value<String> blockOrder;
-  final Value<DateTime> blockOrderUpdatedAt;
+  final Value<Uint8List> payload;
   final Value<bool> isDirty;
-  final Value<DateTime?> trashedAt;
+  final Value<String> remoteEtag;
+  final Value<String> orderId;
+  final Value<Uint8List> orderPayload;
+  final Value<bool> orderIsDirty;
+  final Value<String> orderRemoteEtag;
   final Value<int> rowid;
   const EncryptedNotesCompanion({
     this.id = const Value.absent(),
-    this.folder = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.version = const Value.absent(),
-    this.deleted = const Value.absent(),
-    this.nonce = const Value.absent(),
-    this.ciphertext = const Value.absent(),
-    this.mac = const Value.absent(),
-    this.blockOrder = const Value.absent(),
-    this.blockOrderUpdatedAt = const Value.absent(),
+    this.payload = const Value.absent(),
     this.isDirty = const Value.absent(),
-    this.trashedAt = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.orderPayload = const Value.absent(),
+    this.orderIsDirty = const Value.absent(),
+    this.orderRemoteEtag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EncryptedNotesCompanion.insert({
     required String id,
-    required String folder,
-    required DateTime createdAt,
-    required DateTime updatedAt,
-    this.version = const Value.absent(),
-    this.deleted = const Value.absent(),
-    required Uint8List nonce,
-    required Uint8List ciphertext,
-    required Uint8List mac,
-    this.blockOrder = const Value.absent(),
-    this.blockOrderUpdatedAt = const Value.absent(),
+    required Uint8List payload,
     this.isDirty = const Value.absent(),
-    this.trashedAt = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
+    required String orderId,
+    required Uint8List orderPayload,
+    this.orderIsDirty = const Value.absent(),
+    this.orderRemoteEtag = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       folder = Value(folder),
-       createdAt = Value(createdAt),
-       updatedAt = Value(updatedAt),
-       nonce = Value(nonce),
-       ciphertext = Value(ciphertext),
-       mac = Value(mac);
+       payload = Value(payload),
+       orderId = Value(orderId),
+       orderPayload = Value(orderPayload);
   static Insertable<EncryptedNote> custom({
     Expression<String>? id,
-    Expression<String>? folder,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? updatedAt,
-    Expression<int>? version,
-    Expression<bool>? deleted,
-    Expression<Uint8List>? nonce,
-    Expression<Uint8List>? ciphertext,
-    Expression<Uint8List>? mac,
-    Expression<String>? blockOrder,
-    Expression<DateTime>? blockOrderUpdatedAt,
+    Expression<Uint8List>? payload,
     Expression<bool>? isDirty,
-    Expression<DateTime>? trashedAt,
+    Expression<String>? remoteEtag,
+    Expression<String>? orderId,
+    Expression<Uint8List>? orderPayload,
+    Expression<bool>? orderIsDirty,
+    Expression<String>? orderRemoteEtag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (folder != null) 'folder': folder,
-      if (createdAt != null) 'created_at': createdAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (version != null) 'version': version,
-      if (deleted != null) 'deleted': deleted,
-      if (nonce != null) 'nonce': nonce,
-      if (ciphertext != null) 'ciphertext': ciphertext,
-      if (mac != null) 'mac': mac,
-      if (blockOrder != null) 'block_order': blockOrder,
-      if (blockOrderUpdatedAt != null)
-        'block_order_updated_at': blockOrderUpdatedAt,
+      if (payload != null) 'payload': payload,
       if (isDirty != null) 'is_dirty': isDirty,
-      if (trashedAt != null) 'trashed_at': trashedAt,
+      if (remoteEtag != null) 'remote_etag': remoteEtag,
+      if (orderId != null) 'order_id': orderId,
+      if (orderPayload != null) 'order_payload': orderPayload,
+      if (orderIsDirty != null) 'order_is_dirty': orderIsDirty,
+      if (orderRemoteEtag != null) 'order_remote_etag': orderRemoteEtag,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   EncryptedNotesCompanion copyWith({
     Value<String>? id,
-    Value<String>? folder,
-    Value<DateTime>? createdAt,
-    Value<DateTime>? updatedAt,
-    Value<int>? version,
-    Value<bool>? deleted,
-    Value<Uint8List>? nonce,
-    Value<Uint8List>? ciphertext,
-    Value<Uint8List>? mac,
-    Value<String>? blockOrder,
-    Value<DateTime>? blockOrderUpdatedAt,
+    Value<Uint8List>? payload,
     Value<bool>? isDirty,
-    Value<DateTime?>? trashedAt,
+    Value<String>? remoteEtag,
+    Value<String>? orderId,
+    Value<Uint8List>? orderPayload,
+    Value<bool>? orderIsDirty,
+    Value<String>? orderRemoteEtag,
     Value<int>? rowid,
   }) {
     return EncryptedNotesCompanion(
       id: id ?? this.id,
-      folder: folder ?? this.folder,
-      createdAt: createdAt ?? this.createdAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-      version: version ?? this.version,
-      deleted: deleted ?? this.deleted,
-      nonce: nonce ?? this.nonce,
-      ciphertext: ciphertext ?? this.ciphertext,
-      mac: mac ?? this.mac,
-      blockOrder: blockOrder ?? this.blockOrder,
-      blockOrderUpdatedAt: blockOrderUpdatedAt ?? this.blockOrderUpdatedAt,
+      payload: payload ?? this.payload,
       isDirty: isDirty ?? this.isDirty,
-      trashedAt: trashedAt ?? this.trashedAt,
+      remoteEtag: remoteEtag ?? this.remoteEtag,
+      orderId: orderId ?? this.orderId,
+      orderPayload: orderPayload ?? this.orderPayload,
+      orderIsDirty: orderIsDirty ?? this.orderIsDirty,
+      orderRemoteEtag: orderRemoteEtag ?? this.orderRemoteEtag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1077,43 +870,26 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (folder.present) {
-      map['folder'] = Variable<String>(folder.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (version.present) {
-      map['version'] = Variable<int>(version.value);
-    }
-    if (deleted.present) {
-      map['deleted'] = Variable<bool>(deleted.value);
-    }
-    if (nonce.present) {
-      map['nonce'] = Variable<Uint8List>(nonce.value);
-    }
-    if (ciphertext.present) {
-      map['ciphertext'] = Variable<Uint8List>(ciphertext.value);
-    }
-    if (mac.present) {
-      map['mac'] = Variable<Uint8List>(mac.value);
-    }
-    if (blockOrder.present) {
-      map['block_order'] = Variable<String>(blockOrder.value);
-    }
-    if (blockOrderUpdatedAt.present) {
-      map['block_order_updated_at'] = Variable<DateTime>(
-        blockOrderUpdatedAt.value,
-      );
+    if (payload.present) {
+      map['payload'] = Variable<Uint8List>(payload.value);
     }
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
     }
-    if (trashedAt.present) {
-      map['trashed_at'] = Variable<DateTime>(trashedAt.value);
+    if (remoteEtag.present) {
+      map['remote_etag'] = Variable<String>(remoteEtag.value);
+    }
+    if (orderId.present) {
+      map['order_id'] = Variable<String>(orderId.value);
+    }
+    if (orderPayload.present) {
+      map['order_payload'] = Variable<Uint8List>(orderPayload.value);
+    }
+    if (orderIsDirty.present) {
+      map['order_is_dirty'] = Variable<bool>(orderIsDirty.value);
+    }
+    if (orderRemoteEtag.present) {
+      map['order_remote_etag'] = Variable<String>(orderRemoteEtag.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1125,18 +901,13 @@ class EncryptedNotesCompanion extends UpdateCompanion<EncryptedNote> {
   String toString() {
     return (StringBuffer('EncryptedNotesCompanion(')
           ..write('id: $id, ')
-          ..write('folder: $folder, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('version: $version, ')
-          ..write('deleted: $deleted, ')
-          ..write('nonce: $nonce, ')
-          ..write('ciphertext: $ciphertext, ')
-          ..write('mac: $mac, ')
-          ..write('blockOrder: $blockOrder, ')
-          ..write('blockOrderUpdatedAt: $blockOrderUpdatedAt, ')
+          ..write('payload: $payload, ')
           ..write('isDirty: $isDirty, ')
-          ..write('trashedAt: $trashedAt, ')
+          ..write('remoteEtag: $remoteEtag, ')
+          ..write('orderId: $orderId, ')
+          ..write('orderPayload: $orderPayload, ')
+          ..write('orderIsDirty: $orderIsDirty, ')
+          ..write('orderRemoteEtag: $orderRemoteEtag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1158,65 +929,23 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _noteIdMeta = const VerificationMeta('noteId');
+  static const VerificationMeta _noteIdHashMeta = const VerificationMeta(
+    'noteIdHash',
+  );
   @override
-  late final GeneratedColumn<String> noteId = GeneratedColumn<String>(
-    'note_id',
+  late final GeneratedColumn<String> noteIdHash = GeneratedColumn<String>(
+    'note_id_hash',
     aliasedName,
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
   );
   @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _deletedMeta = const VerificationMeta(
-    'deleted',
-  );
-  @override
-  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
-    'deleted',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("deleted" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _nonceMeta = const VerificationMeta('nonce');
-  @override
-  late final GeneratedColumn<Uint8List> nonce = GeneratedColumn<Uint8List>(
-    'nonce',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _ciphertextMeta = const VerificationMeta(
-    'ciphertext',
-  );
-  @override
-  late final GeneratedColumn<Uint8List> ciphertext = GeneratedColumn<Uint8List>(
-    'ciphertext',
-    aliasedName,
-    false,
-    type: DriftSqlType.blob,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _macMeta = const VerificationMeta('mac');
-  @override
-  late final GeneratedColumn<Uint8List> mac = GeneratedColumn<Uint8List>(
-    'mac',
+  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
+    'payload',
     aliasedName,
     false,
     type: DriftSqlType.blob,
@@ -1237,16 +966,25 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _remoteEtagMeta = const VerificationMeta(
+    'remoteEtag',
+  );
+  @override
+  late final GeneratedColumn<String> remoteEtag = GeneratedColumn<String>(
+    'remote_etag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    noteId,
-    updatedAt,
-    deleted,
-    nonce,
-    ciphertext,
-    mac,
+    noteIdHash,
+    payload,
     isDirty,
+    remoteEtag,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1265,56 +1003,35 @@ class $EncryptedBlocksTable extends EncryptedBlocks
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('note_id')) {
+    if (data.containsKey('note_id_hash')) {
       context.handle(
-        _noteIdMeta,
-        noteId.isAcceptableOrUnknown(data['note_id']!, _noteIdMeta),
+        _noteIdHashMeta,
+        noteIdHash.isAcceptableOrUnknown(
+          data['note_id_hash']!,
+          _noteIdHashMeta,
+        ),
       );
     } else if (isInserting) {
-      context.missing(_noteIdMeta);
+      context.missing(_noteIdHashMeta);
     }
-    if (data.containsKey('updated_at')) {
+    if (data.containsKey('payload')) {
       context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
       );
     } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    if (data.containsKey('deleted')) {
-      context.handle(
-        _deletedMeta,
-        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
-      );
-    }
-    if (data.containsKey('nonce')) {
-      context.handle(
-        _nonceMeta,
-        nonce.isAcceptableOrUnknown(data['nonce']!, _nonceMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nonceMeta);
-    }
-    if (data.containsKey('ciphertext')) {
-      context.handle(
-        _ciphertextMeta,
-        ciphertext.isAcceptableOrUnknown(data['ciphertext']!, _ciphertextMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_ciphertextMeta);
-    }
-    if (data.containsKey('mac')) {
-      context.handle(
-        _macMeta,
-        mac.isAcceptableOrUnknown(data['mac']!, _macMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_macMeta);
+      context.missing(_payloadMeta);
     }
     if (data.containsKey('is_dirty')) {
       context.handle(
         _isDirtyMeta,
         isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('remote_etag')) {
+      context.handle(
+        _remoteEtagMeta,
+        remoteEtag.isAcceptableOrUnknown(data['remote_etag']!, _remoteEtagMeta),
       );
     }
     return context;
@@ -1330,33 +1047,21 @@ class $EncryptedBlocksTable extends EncryptedBlocks
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      noteId: attachedDatabase.typeMapping.read(
+      noteIdHash: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}note_id'],
+        data['${effectivePrefix}note_id_hash'],
       )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deleted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}deleted'],
-      )!,
-      nonce: attachedDatabase.typeMapping.read(
+      payload: attachedDatabase.typeMapping.read(
         DriftSqlType.blob,
-        data['${effectivePrefix}nonce'],
-      )!,
-      ciphertext: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}ciphertext'],
-      )!,
-      mac: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}mac'],
+        data['${effectivePrefix}payload'],
       )!,
       isDirty: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_dirty'],
+      )!,
+      remoteEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_etag'],
       )!,
     );
   }
@@ -1369,47 +1074,35 @@ class $EncryptedBlocksTable extends EncryptedBlocks
 
 class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
   final String id;
-  final String noteId;
-  final DateTime updatedAt;
-  final bool deleted;
-  final Uint8List nonce;
-  final Uint8List ciphertext;
-  final Uint8List mac;
+  final String noteIdHash;
+  final Uint8List payload;
   final bool isDirty;
+  final String remoteEtag;
   const EncryptedBlock({
     required this.id,
-    required this.noteId,
-    required this.updatedAt,
-    required this.deleted,
-    required this.nonce,
-    required this.ciphertext,
-    required this.mac,
+    required this.noteIdHash,
+    required this.payload,
     required this.isDirty,
+    required this.remoteEtag,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['note_id'] = Variable<String>(noteId);
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    map['deleted'] = Variable<bool>(deleted);
-    map['nonce'] = Variable<Uint8List>(nonce);
-    map['ciphertext'] = Variable<Uint8List>(ciphertext);
-    map['mac'] = Variable<Uint8List>(mac);
+    map['note_id_hash'] = Variable<String>(noteIdHash);
+    map['payload'] = Variable<Uint8List>(payload);
     map['is_dirty'] = Variable<bool>(isDirty);
+    map['remote_etag'] = Variable<String>(remoteEtag);
     return map;
   }
 
   EncryptedBlocksCompanion toCompanion(bool nullToAbsent) {
     return EncryptedBlocksCompanion(
       id: Value(id),
-      noteId: Value(noteId),
-      updatedAt: Value(updatedAt),
-      deleted: Value(deleted),
-      nonce: Value(nonce),
-      ciphertext: Value(ciphertext),
-      mac: Value(mac),
+      noteIdHash: Value(noteIdHash),
+      payload: Value(payload),
       isDirty: Value(isDirty),
+      remoteEtag: Value(remoteEtag),
     );
   }
 
@@ -1420,13 +1113,10 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EncryptedBlock(
       id: serializer.fromJson<String>(json['id']),
-      noteId: serializer.fromJson<String>(json['noteId']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deleted: serializer.fromJson<bool>(json['deleted']),
-      nonce: serializer.fromJson<Uint8List>(json['nonce']),
-      ciphertext: serializer.fromJson<Uint8List>(json['ciphertext']),
-      mac: serializer.fromJson<Uint8List>(json['mac']),
+      noteIdHash: serializer.fromJson<String>(json['noteIdHash']),
+      payload: serializer.fromJson<Uint8List>(json['payload']),
       isDirty: serializer.fromJson<bool>(json['isDirty']),
+      remoteEtag: serializer.fromJson<String>(json['remoteEtag']),
     );
   }
   @override
@@ -1434,47 +1124,37 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'noteId': serializer.toJson<String>(noteId),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deleted': serializer.toJson<bool>(deleted),
-      'nonce': serializer.toJson<Uint8List>(nonce),
-      'ciphertext': serializer.toJson<Uint8List>(ciphertext),
-      'mac': serializer.toJson<Uint8List>(mac),
+      'noteIdHash': serializer.toJson<String>(noteIdHash),
+      'payload': serializer.toJson<Uint8List>(payload),
       'isDirty': serializer.toJson<bool>(isDirty),
+      'remoteEtag': serializer.toJson<String>(remoteEtag),
     };
   }
 
   EncryptedBlock copyWith({
     String? id,
-    String? noteId,
-    DateTime? updatedAt,
-    bool? deleted,
-    Uint8List? nonce,
-    Uint8List? ciphertext,
-    Uint8List? mac,
+    String? noteIdHash,
+    Uint8List? payload,
     bool? isDirty,
+    String? remoteEtag,
   }) => EncryptedBlock(
     id: id ?? this.id,
-    noteId: noteId ?? this.noteId,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deleted: deleted ?? this.deleted,
-    nonce: nonce ?? this.nonce,
-    ciphertext: ciphertext ?? this.ciphertext,
-    mac: mac ?? this.mac,
+    noteIdHash: noteIdHash ?? this.noteIdHash,
+    payload: payload ?? this.payload,
     isDirty: isDirty ?? this.isDirty,
+    remoteEtag: remoteEtag ?? this.remoteEtag,
   );
   EncryptedBlock copyWithCompanion(EncryptedBlocksCompanion data) {
     return EncryptedBlock(
       id: data.id.present ? data.id.value : this.id,
-      noteId: data.noteId.present ? data.noteId.value : this.noteId,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deleted: data.deleted.present ? data.deleted.value : this.deleted,
-      nonce: data.nonce.present ? data.nonce.value : this.nonce,
-      ciphertext: data.ciphertext.present
-          ? data.ciphertext.value
-          : this.ciphertext,
-      mac: data.mac.present ? data.mac.value : this.mac,
+      noteIdHash: data.noteIdHash.present
+          ? data.noteIdHash.value
+          : this.noteIdHash,
+      payload: data.payload.present ? data.payload.value : this.payload,
       isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      remoteEtag: data.remoteEtag.present
+          ? data.remoteEtag.value
+          : this.remoteEtag,
     );
   }
 
@@ -1482,13 +1162,10 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
   String toString() {
     return (StringBuffer('EncryptedBlock(')
           ..write('id: $id, ')
-          ..write('noteId: $noteId, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deleted: $deleted, ')
-          ..write('nonce: $nonce, ')
-          ..write('ciphertext: $ciphertext, ')
-          ..write('mac: $mac, ')
-          ..write('isDirty: $isDirty')
+          ..write('noteIdHash: $noteIdHash, ')
+          ..write('payload: $payload, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('remoteEtag: $remoteEtag')
           ..write(')'))
         .toString();
   }
@@ -1496,109 +1173,79 @@ class EncryptedBlock extends DataClass implements Insertable<EncryptedBlock> {
   @override
   int get hashCode => Object.hash(
     id,
-    noteId,
-    updatedAt,
-    deleted,
-    $driftBlobEquality.hash(nonce),
-    $driftBlobEquality.hash(ciphertext),
-    $driftBlobEquality.hash(mac),
+    noteIdHash,
+    $driftBlobEquality.hash(payload),
     isDirty,
+    remoteEtag,
   );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EncryptedBlock &&
           other.id == this.id &&
-          other.noteId == this.noteId &&
-          other.updatedAt == this.updatedAt &&
-          other.deleted == this.deleted &&
-          $driftBlobEquality.equals(other.nonce, this.nonce) &&
-          $driftBlobEquality.equals(other.ciphertext, this.ciphertext) &&
-          $driftBlobEquality.equals(other.mac, this.mac) &&
-          other.isDirty == this.isDirty);
+          other.noteIdHash == this.noteIdHash &&
+          $driftBlobEquality.equals(other.payload, this.payload) &&
+          other.isDirty == this.isDirty &&
+          other.remoteEtag == this.remoteEtag);
 }
 
 class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
   final Value<String> id;
-  final Value<String> noteId;
-  final Value<DateTime> updatedAt;
-  final Value<bool> deleted;
-  final Value<Uint8List> nonce;
-  final Value<Uint8List> ciphertext;
-  final Value<Uint8List> mac;
+  final Value<String> noteIdHash;
+  final Value<Uint8List> payload;
   final Value<bool> isDirty;
+  final Value<String> remoteEtag;
   final Value<int> rowid;
   const EncryptedBlocksCompanion({
     this.id = const Value.absent(),
-    this.noteId = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.deleted = const Value.absent(),
-    this.nonce = const Value.absent(),
-    this.ciphertext = const Value.absent(),
-    this.mac = const Value.absent(),
+    this.noteIdHash = const Value.absent(),
+    this.payload = const Value.absent(),
     this.isDirty = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EncryptedBlocksCompanion.insert({
     required String id,
-    required String noteId,
-    required DateTime updatedAt,
-    this.deleted = const Value.absent(),
-    required Uint8List nonce,
-    required Uint8List ciphertext,
-    required Uint8List mac,
+    required String noteIdHash,
+    required Uint8List payload,
     this.isDirty = const Value.absent(),
+    this.remoteEtag = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       noteId = Value(noteId),
-       updatedAt = Value(updatedAt),
-       nonce = Value(nonce),
-       ciphertext = Value(ciphertext),
-       mac = Value(mac);
+       noteIdHash = Value(noteIdHash),
+       payload = Value(payload);
   static Insertable<EncryptedBlock> custom({
     Expression<String>? id,
-    Expression<String>? noteId,
-    Expression<DateTime>? updatedAt,
-    Expression<bool>? deleted,
-    Expression<Uint8List>? nonce,
-    Expression<Uint8List>? ciphertext,
-    Expression<Uint8List>? mac,
+    Expression<String>? noteIdHash,
+    Expression<Uint8List>? payload,
     Expression<bool>? isDirty,
+    Expression<String>? remoteEtag,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (noteId != null) 'note_id': noteId,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (deleted != null) 'deleted': deleted,
-      if (nonce != null) 'nonce': nonce,
-      if (ciphertext != null) 'ciphertext': ciphertext,
-      if (mac != null) 'mac': mac,
+      if (noteIdHash != null) 'note_id_hash': noteIdHash,
+      if (payload != null) 'payload': payload,
       if (isDirty != null) 'is_dirty': isDirty,
+      if (remoteEtag != null) 'remote_etag': remoteEtag,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   EncryptedBlocksCompanion copyWith({
     Value<String>? id,
-    Value<String>? noteId,
-    Value<DateTime>? updatedAt,
-    Value<bool>? deleted,
-    Value<Uint8List>? nonce,
-    Value<Uint8List>? ciphertext,
-    Value<Uint8List>? mac,
+    Value<String>? noteIdHash,
+    Value<Uint8List>? payload,
     Value<bool>? isDirty,
+    Value<String>? remoteEtag,
     Value<int>? rowid,
   }) {
     return EncryptedBlocksCompanion(
       id: id ?? this.id,
-      noteId: noteId ?? this.noteId,
-      updatedAt: updatedAt ?? this.updatedAt,
-      deleted: deleted ?? this.deleted,
-      nonce: nonce ?? this.nonce,
-      ciphertext: ciphertext ?? this.ciphertext,
-      mac: mac ?? this.mac,
+      noteIdHash: noteIdHash ?? this.noteIdHash,
+      payload: payload ?? this.payload,
       isDirty: isDirty ?? this.isDirty,
+      remoteEtag: remoteEtag ?? this.remoteEtag,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1609,26 +1256,17 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (noteId.present) {
-      map['note_id'] = Variable<String>(noteId.value);
+    if (noteIdHash.present) {
+      map['note_id_hash'] = Variable<String>(noteIdHash.value);
     }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    if (deleted.present) {
-      map['deleted'] = Variable<bool>(deleted.value);
-    }
-    if (nonce.present) {
-      map['nonce'] = Variable<Uint8List>(nonce.value);
-    }
-    if (ciphertext.present) {
-      map['ciphertext'] = Variable<Uint8List>(ciphertext.value);
-    }
-    if (mac.present) {
-      map['mac'] = Variable<Uint8List>(mac.value);
+    if (payload.present) {
+      map['payload'] = Variable<Uint8List>(payload.value);
     }
     if (isDirty.present) {
       map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (remoteEtag.present) {
+      map['remote_etag'] = Variable<String>(remoteEtag.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -1640,13 +1278,10 @@ class EncryptedBlocksCompanion extends UpdateCompanion<EncryptedBlock> {
   String toString() {
     return (StringBuffer('EncryptedBlocksCompanion(')
           ..write('id: $id, ')
-          ..write('noteId: $noteId, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deleted: $deleted, ')
-          ..write('nonce: $nonce, ')
-          ..write('ciphertext: $ciphertext, ')
-          ..write('mac: $mac, ')
+          ..write('noteIdHash: $noteIdHash, ')
+          ..write('payload: $payload, ')
           ..write('isDirty: $isDirty, ')
+          ..write('remoteEtag: $remoteEtag, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1668,103 +1303,19 @@ class $SyncSettingsTable extends SyncSettings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _serverUrlMeta = const VerificationMeta(
-    'serverUrl',
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
   );
   @override
-  late final GeneratedColumn<String> serverUrl = GeneratedColumn<String>(
-    'server_url',
+  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
+    'payload',
     aliasedName,
     false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _serverTokenMeta = const VerificationMeta(
-    'serverToken',
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumn<String> serverToken = GeneratedColumn<String>(
-    'server_token',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _lastCursorMeta = const VerificationMeta(
-    'lastCursor',
-  );
-  @override
-  late final GeneratedColumn<int> lastCursor = GeneratedColumn<int>(
-    'last_cursor',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _isEnabledMeta = const VerificationMeta(
-    'isEnabled',
-  );
-  @override
-  late final GeneratedColumn<bool> isEnabled = GeneratedColumn<bool>(
-    'is_enabled',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_enabled" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _lastSyncedAtMeta = const VerificationMeta(
-    'lastSyncedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> lastSyncedAt = GeneratedColumn<DateTime>(
-    'last_synced_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _autoDownloadThresholdBytesMeta =
-      const VerificationMeta('autoDownloadThresholdBytes');
-  @override
-  late final GeneratedColumn<int> autoDownloadThresholdBytes =
-      GeneratedColumn<int>(
-        'auto_download_threshold_bytes',
-        aliasedName,
-        false,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(10 * 1024 * 1024),
-      );
-  static const VerificationMeta _maxCacheBytesMeta = const VerificationMeta(
-    'maxCacheBytes',
-  );
-  @override
-  late final GeneratedColumn<int> maxCacheBytes = GeneratedColumn<int>(
-    'max_cache_bytes',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(1024 * 1024 * 1024),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    serverUrl,
-    serverToken,
-    lastCursor,
-    isEnabled,
-    lastSyncedAt,
-    autoDownloadThresholdBytes,
-    maxCacheBytes,
-  ];
+  List<GeneratedColumn> get $columns => [id, payload];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1782,59 +1333,13 @@ class $SyncSettingsTable extends SyncSettings
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('server_url')) {
+    if (data.containsKey('payload')) {
       context.handle(
-        _serverUrlMeta,
-        serverUrl.isAcceptableOrUnknown(data['server_url']!, _serverUrlMeta),
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
       );
-    }
-    if (data.containsKey('server_token')) {
-      context.handle(
-        _serverTokenMeta,
-        serverToken.isAcceptableOrUnknown(
-          data['server_token']!,
-          _serverTokenMeta,
-        ),
-      );
-    }
-    if (data.containsKey('last_cursor')) {
-      context.handle(
-        _lastCursorMeta,
-        lastCursor.isAcceptableOrUnknown(data['last_cursor']!, _lastCursorMeta),
-      );
-    }
-    if (data.containsKey('is_enabled')) {
-      context.handle(
-        _isEnabledMeta,
-        isEnabled.isAcceptableOrUnknown(data['is_enabled']!, _isEnabledMeta),
-      );
-    }
-    if (data.containsKey('last_synced_at')) {
-      context.handle(
-        _lastSyncedAtMeta,
-        lastSyncedAt.isAcceptableOrUnknown(
-          data['last_synced_at']!,
-          _lastSyncedAtMeta,
-        ),
-      );
-    }
-    if (data.containsKey('auto_download_threshold_bytes')) {
-      context.handle(
-        _autoDownloadThresholdBytesMeta,
-        autoDownloadThresholdBytes.isAcceptableOrUnknown(
-          data['auto_download_threshold_bytes']!,
-          _autoDownloadThresholdBytesMeta,
-        ),
-      );
-    }
-    if (data.containsKey('max_cache_bytes')) {
-      context.handle(
-        _maxCacheBytesMeta,
-        maxCacheBytes.isAcceptableOrUnknown(
-          data['max_cache_bytes']!,
-          _maxCacheBytesMeta,
-        ),
-      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
     }
     return context;
   }
@@ -1849,33 +1354,9 @@ class $SyncSettingsTable extends SyncSettings
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      serverUrl: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}server_url'],
-      )!,
-      serverToken: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}server_token'],
-      )!,
-      lastCursor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_cursor'],
-      )!,
-      isEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_enabled'],
-      )!,
-      lastSyncedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_synced_at'],
-      ),
-      autoDownloadThresholdBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}auto_download_threshold_bytes'],
-      )!,
-      maxCacheBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}max_cache_bytes'],
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}payload'],
       )!,
     );
   }
@@ -1888,54 +1369,18 @@ class $SyncSettingsTable extends SyncSettings
 
 class SyncSetting extends DataClass implements Insertable<SyncSetting> {
   final String id;
-  final String serverUrl;
-  final String serverToken;
-  final int lastCursor;
-  final bool isEnabled;
-  final DateTime? lastSyncedAt;
-  final int autoDownloadThresholdBytes;
-  final int maxCacheBytes;
-  const SyncSetting({
-    required this.id,
-    required this.serverUrl,
-    required this.serverToken,
-    required this.lastCursor,
-    required this.isEnabled,
-    this.lastSyncedAt,
-    required this.autoDownloadThresholdBytes,
-    required this.maxCacheBytes,
-  });
+  final Uint8List payload;
+  const SyncSetting({required this.id, required this.payload});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['server_url'] = Variable<String>(serverUrl);
-    map['server_token'] = Variable<String>(serverToken);
-    map['last_cursor'] = Variable<int>(lastCursor);
-    map['is_enabled'] = Variable<bool>(isEnabled);
-    if (!nullToAbsent || lastSyncedAt != null) {
-      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt);
-    }
-    map['auto_download_threshold_bytes'] = Variable<int>(
-      autoDownloadThresholdBytes,
-    );
-    map['max_cache_bytes'] = Variable<int>(maxCacheBytes);
+    map['payload'] = Variable<Uint8List>(payload);
     return map;
   }
 
   SyncSettingsCompanion toCompanion(bool nullToAbsent) {
-    return SyncSettingsCompanion(
-      id: Value(id),
-      serverUrl: Value(serverUrl),
-      serverToken: Value(serverToken),
-      lastCursor: Value(lastCursor),
-      isEnabled: Value(isEnabled),
-      lastSyncedAt: lastSyncedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastSyncedAt),
-      autoDownloadThresholdBytes: Value(autoDownloadThresholdBytes),
-      maxCacheBytes: Value(maxCacheBytes),
-    );
+    return SyncSettingsCompanion(id: Value(id), payload: Value(payload));
   }
 
   factory SyncSetting.fromJson(
@@ -1945,15 +1390,7 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncSetting(
       id: serializer.fromJson<String>(json['id']),
-      serverUrl: serializer.fromJson<String>(json['serverUrl']),
-      serverToken: serializer.fromJson<String>(json['serverToken']),
-      lastCursor: serializer.fromJson<int>(json['lastCursor']),
-      isEnabled: serializer.fromJson<bool>(json['isEnabled']),
-      lastSyncedAt: serializer.fromJson<DateTime?>(json['lastSyncedAt']),
-      autoDownloadThresholdBytes: serializer.fromJson<int>(
-        json['autoDownloadThresholdBytes'],
-      ),
-      maxCacheBytes: serializer.fromJson<int>(json['maxCacheBytes']),
+      payload: serializer.fromJson<Uint8List>(json['payload']),
     );
   }
   @override
@@ -1961,58 +1398,16 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'serverUrl': serializer.toJson<String>(serverUrl),
-      'serverToken': serializer.toJson<String>(serverToken),
-      'lastCursor': serializer.toJson<int>(lastCursor),
-      'isEnabled': serializer.toJson<bool>(isEnabled),
-      'lastSyncedAt': serializer.toJson<DateTime?>(lastSyncedAt),
-      'autoDownloadThresholdBytes': serializer.toJson<int>(
-        autoDownloadThresholdBytes,
-      ),
-      'maxCacheBytes': serializer.toJson<int>(maxCacheBytes),
+      'payload': serializer.toJson<Uint8List>(payload),
     };
   }
 
-  SyncSetting copyWith({
-    String? id,
-    String? serverUrl,
-    String? serverToken,
-    int? lastCursor,
-    bool? isEnabled,
-    Value<DateTime?> lastSyncedAt = const Value.absent(),
-    int? autoDownloadThresholdBytes,
-    int? maxCacheBytes,
-  }) => SyncSetting(
-    id: id ?? this.id,
-    serverUrl: serverUrl ?? this.serverUrl,
-    serverToken: serverToken ?? this.serverToken,
-    lastCursor: lastCursor ?? this.lastCursor,
-    isEnabled: isEnabled ?? this.isEnabled,
-    lastSyncedAt: lastSyncedAt.present ? lastSyncedAt.value : this.lastSyncedAt,
-    autoDownloadThresholdBytes:
-        autoDownloadThresholdBytes ?? this.autoDownloadThresholdBytes,
-    maxCacheBytes: maxCacheBytes ?? this.maxCacheBytes,
-  );
+  SyncSetting copyWith({String? id, Uint8List? payload}) =>
+      SyncSetting(id: id ?? this.id, payload: payload ?? this.payload);
   SyncSetting copyWithCompanion(SyncSettingsCompanion data) {
     return SyncSetting(
       id: data.id.present ? data.id.value : this.id,
-      serverUrl: data.serverUrl.present ? data.serverUrl.value : this.serverUrl,
-      serverToken: data.serverToken.present
-          ? data.serverToken.value
-          : this.serverToken,
-      lastCursor: data.lastCursor.present
-          ? data.lastCursor.value
-          : this.lastCursor,
-      isEnabled: data.isEnabled.present ? data.isEnabled.value : this.isEnabled,
-      lastSyncedAt: data.lastSyncedAt.present
-          ? data.lastSyncedAt.value
-          : this.lastSyncedAt,
-      autoDownloadThresholdBytes: data.autoDownloadThresholdBytes.present
-          ? data.autoDownloadThresholdBytes.value
-          : this.autoDownloadThresholdBytes,
-      maxCacheBytes: data.maxCacheBytes.present
-          ? data.maxCacheBytes.value
-          : this.maxCacheBytes,
+      payload: data.payload.present ? data.payload.value : this.payload,
     );
   }
 
@@ -2020,120 +1415,56 @@ class SyncSetting extends DataClass implements Insertable<SyncSetting> {
   String toString() {
     return (StringBuffer('SyncSetting(')
           ..write('id: $id, ')
-          ..write('serverUrl: $serverUrl, ')
-          ..write('serverToken: $serverToken, ')
-          ..write('lastCursor: $lastCursor, ')
-          ..write('isEnabled: $isEnabled, ')
-          ..write('lastSyncedAt: $lastSyncedAt, ')
-          ..write('autoDownloadThresholdBytes: $autoDownloadThresholdBytes, ')
-          ..write('maxCacheBytes: $maxCacheBytes')
+          ..write('payload: $payload')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    serverUrl,
-    serverToken,
-    lastCursor,
-    isEnabled,
-    lastSyncedAt,
-    autoDownloadThresholdBytes,
-    maxCacheBytes,
-  );
+  int get hashCode => Object.hash(id, $driftBlobEquality.hash(payload));
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SyncSetting &&
           other.id == this.id &&
-          other.serverUrl == this.serverUrl &&
-          other.serverToken == this.serverToken &&
-          other.lastCursor == this.lastCursor &&
-          other.isEnabled == this.isEnabled &&
-          other.lastSyncedAt == this.lastSyncedAt &&
-          other.autoDownloadThresholdBytes == this.autoDownloadThresholdBytes &&
-          other.maxCacheBytes == this.maxCacheBytes);
+          $driftBlobEquality.equals(other.payload, this.payload));
 }
 
 class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
   final Value<String> id;
-  final Value<String> serverUrl;
-  final Value<String> serverToken;
-  final Value<int> lastCursor;
-  final Value<bool> isEnabled;
-  final Value<DateTime?> lastSyncedAt;
-  final Value<int> autoDownloadThresholdBytes;
-  final Value<int> maxCacheBytes;
+  final Value<Uint8List> payload;
   final Value<int> rowid;
   const SyncSettingsCompanion({
     this.id = const Value.absent(),
-    this.serverUrl = const Value.absent(),
-    this.serverToken = const Value.absent(),
-    this.lastCursor = const Value.absent(),
-    this.isEnabled = const Value.absent(),
-    this.lastSyncedAt = const Value.absent(),
-    this.autoDownloadThresholdBytes = const Value.absent(),
-    this.maxCacheBytes = const Value.absent(),
+    this.payload = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SyncSettingsCompanion.insert({
     required String id,
-    this.serverUrl = const Value.absent(),
-    this.serverToken = const Value.absent(),
-    this.lastCursor = const Value.absent(),
-    this.isEnabled = const Value.absent(),
-    this.lastSyncedAt = const Value.absent(),
-    this.autoDownloadThresholdBytes = const Value.absent(),
-    this.maxCacheBytes = const Value.absent(),
+    required Uint8List payload,
     this.rowid = const Value.absent(),
-  }) : id = Value(id);
+  }) : id = Value(id),
+       payload = Value(payload);
   static Insertable<SyncSetting> custom({
     Expression<String>? id,
-    Expression<String>? serverUrl,
-    Expression<String>? serverToken,
-    Expression<int>? lastCursor,
-    Expression<bool>? isEnabled,
-    Expression<DateTime>? lastSyncedAt,
-    Expression<int>? autoDownloadThresholdBytes,
-    Expression<int>? maxCacheBytes,
+    Expression<Uint8List>? payload,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (serverUrl != null) 'server_url': serverUrl,
-      if (serverToken != null) 'server_token': serverToken,
-      if (lastCursor != null) 'last_cursor': lastCursor,
-      if (isEnabled != null) 'is_enabled': isEnabled,
-      if (lastSyncedAt != null) 'last_synced_at': lastSyncedAt,
-      if (autoDownloadThresholdBytes != null)
-        'auto_download_threshold_bytes': autoDownloadThresholdBytes,
-      if (maxCacheBytes != null) 'max_cache_bytes': maxCacheBytes,
+      if (payload != null) 'payload': payload,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   SyncSettingsCompanion copyWith({
     Value<String>? id,
-    Value<String>? serverUrl,
-    Value<String>? serverToken,
-    Value<int>? lastCursor,
-    Value<bool>? isEnabled,
-    Value<DateTime?>? lastSyncedAt,
-    Value<int>? autoDownloadThresholdBytes,
-    Value<int>? maxCacheBytes,
+    Value<Uint8List>? payload,
     Value<int>? rowid,
   }) {
     return SyncSettingsCompanion(
       id: id ?? this.id,
-      serverUrl: serverUrl ?? this.serverUrl,
-      serverToken: serverToken ?? this.serverToken,
-      lastCursor: lastCursor ?? this.lastCursor,
-      isEnabled: isEnabled ?? this.isEnabled,
-      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
-      autoDownloadThresholdBytes:
-          autoDownloadThresholdBytes ?? this.autoDownloadThresholdBytes,
-      maxCacheBytes: maxCacheBytes ?? this.maxCacheBytes,
+      payload: payload ?? this.payload,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2144,28 +1475,8 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (serverUrl.present) {
-      map['server_url'] = Variable<String>(serverUrl.value);
-    }
-    if (serverToken.present) {
-      map['server_token'] = Variable<String>(serverToken.value);
-    }
-    if (lastCursor.present) {
-      map['last_cursor'] = Variable<int>(lastCursor.value);
-    }
-    if (isEnabled.present) {
-      map['is_enabled'] = Variable<bool>(isEnabled.value);
-    }
-    if (lastSyncedAt.present) {
-      map['last_synced_at'] = Variable<DateTime>(lastSyncedAt.value);
-    }
-    if (autoDownloadThresholdBytes.present) {
-      map['auto_download_threshold_bytes'] = Variable<int>(
-        autoDownloadThresholdBytes.value,
-      );
-    }
-    if (maxCacheBytes.present) {
-      map['max_cache_bytes'] = Variable<int>(maxCacheBytes.value);
+    if (payload.present) {
+      map['payload'] = Variable<Uint8List>(payload.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -2177,13 +1488,7 @@ class SyncSettingsCompanion extends UpdateCompanion<SyncSetting> {
   String toString() {
     return (StringBuffer('SyncSettingsCompanion(')
           ..write('id: $id, ')
-          ..write('serverUrl: $serverUrl, ')
-          ..write('serverToken: $serverToken, ')
-          ..write('lastCursor: $lastCursor, ')
-          ..write('isEnabled: $isEnabled, ')
-          ..write('lastSyncedAt: $lastSyncedAt, ')
-          ..write('autoDownloadThresholdBytes: $autoDownloadThresholdBytes, ')
-          ..write('maxCacheBytes: $maxCacheBytes, ')
+          ..write('payload: $payload, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2205,51 +1510,17 @@ class $LocalBlobsTable extends LocalBlobs
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
-    'sizeBytes',
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
   );
   @override
-  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
-    'size_bytes',
+  late final GeneratedColumn<Uint8List> payload = GeneratedColumn<Uint8List>(
+    'payload',
     aliasedName,
     false,
-    type: DriftSqlType.int,
+    type: DriftSqlType.blob,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
-    'mimeType',
-  );
-  @override
-  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
-    'mime_type',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _lastAccessedAtMeta = const VerificationMeta(
-    'lastAccessedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> lastAccessedAt =
-      GeneratedColumn<DateTime>(
-        'last_accessed_at',
-        aliasedName,
-        true,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-      );
   static const VerificationMeta _isUploadedMeta = const VerificationMeta(
     'isUploaded',
   );
@@ -2298,10 +1569,7 @@ class $LocalBlobsTable extends LocalBlobs
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    sizeBytes,
-    mimeType,
-    createdAt,
-    lastAccessedAt,
+    payload,
     isUploaded,
     isDownloaded,
     isPinned,
@@ -2323,36 +1591,13 @@ class $LocalBlobsTable extends LocalBlobs
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('size_bytes')) {
+    if (data.containsKey('payload')) {
       context.handle(
-        _sizeBytesMeta,
-        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
       );
     } else if (isInserting) {
-      context.missing(_sizeBytesMeta);
-    }
-    if (data.containsKey('mime_type')) {
-      context.handle(
-        _mimeTypeMeta,
-        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_createdAtMeta);
-    }
-    if (data.containsKey('last_accessed_at')) {
-      context.handle(
-        _lastAccessedAtMeta,
-        lastAccessedAt.isAcceptableOrUnknown(
-          data['last_accessed_at']!,
-          _lastAccessedAtMeta,
-        ),
-      );
+      context.missing(_payloadMeta);
     }
     if (data.containsKey('is_uploaded')) {
       context.handle(
@@ -2388,22 +1633,10 @@ class $LocalBlobsTable extends LocalBlobs
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      sizeBytes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}size_bytes'],
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}payload'],
       )!,
-      mimeType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mime_type'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      lastAccessedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_accessed_at'],
-      ),
       isUploaded: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_uploaded'],
@@ -2427,19 +1660,13 @@ class $LocalBlobsTable extends LocalBlobs
 
 class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   final String id;
-  final int sizeBytes;
-  final String? mimeType;
-  final DateTime createdAt;
-  final DateTime? lastAccessedAt;
+  final Uint8List payload;
   final bool isUploaded;
   final bool isDownloaded;
   final bool isPinned;
   const LocalBlob({
     required this.id,
-    required this.sizeBytes,
-    this.mimeType,
-    required this.createdAt,
-    this.lastAccessedAt,
+    required this.payload,
     required this.isUploaded,
     required this.isDownloaded,
     required this.isPinned,
@@ -2448,14 +1675,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['size_bytes'] = Variable<int>(sizeBytes);
-    if (!nullToAbsent || mimeType != null) {
-      map['mime_type'] = Variable<String>(mimeType);
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    if (!nullToAbsent || lastAccessedAt != null) {
-      map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt);
-    }
+    map['payload'] = Variable<Uint8List>(payload);
     map['is_uploaded'] = Variable<bool>(isUploaded);
     map['is_downloaded'] = Variable<bool>(isDownloaded);
     map['is_pinned'] = Variable<bool>(isPinned);
@@ -2465,14 +1685,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   LocalBlobsCompanion toCompanion(bool nullToAbsent) {
     return LocalBlobsCompanion(
       id: Value(id),
-      sizeBytes: Value(sizeBytes),
-      mimeType: mimeType == null && nullToAbsent
-          ? const Value.absent()
-          : Value(mimeType),
-      createdAt: Value(createdAt),
-      lastAccessedAt: lastAccessedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lastAccessedAt),
+      payload: Value(payload),
       isUploaded: Value(isUploaded),
       isDownloaded: Value(isDownloaded),
       isPinned: Value(isPinned),
@@ -2486,10 +1699,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return LocalBlob(
       id: serializer.fromJson<String>(json['id']),
-      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
-      mimeType: serializer.fromJson<String?>(json['mimeType']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      lastAccessedAt: serializer.fromJson<DateTime?>(json['lastAccessedAt']),
+      payload: serializer.fromJson<Uint8List>(json['payload']),
       isUploaded: serializer.fromJson<bool>(json['isUploaded']),
       isDownloaded: serializer.fromJson<bool>(json['isDownloaded']),
       isPinned: serializer.fromJson<bool>(json['isPinned']),
@@ -2500,10 +1710,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'sizeBytes': serializer.toJson<int>(sizeBytes),
-      'mimeType': serializer.toJson<String?>(mimeType),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'lastAccessedAt': serializer.toJson<DateTime?>(lastAccessedAt),
+      'payload': serializer.toJson<Uint8List>(payload),
       'isUploaded': serializer.toJson<bool>(isUploaded),
       'isDownloaded': serializer.toJson<bool>(isDownloaded),
       'isPinned': serializer.toJson<bool>(isPinned),
@@ -2512,21 +1719,13 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
 
   LocalBlob copyWith({
     String? id,
-    int? sizeBytes,
-    Value<String?> mimeType = const Value.absent(),
-    DateTime? createdAt,
-    Value<DateTime?> lastAccessedAt = const Value.absent(),
+    Uint8List? payload,
     bool? isUploaded,
     bool? isDownloaded,
     bool? isPinned,
   }) => LocalBlob(
     id: id ?? this.id,
-    sizeBytes: sizeBytes ?? this.sizeBytes,
-    mimeType: mimeType.present ? mimeType.value : this.mimeType,
-    createdAt: createdAt ?? this.createdAt,
-    lastAccessedAt: lastAccessedAt.present
-        ? lastAccessedAt.value
-        : this.lastAccessedAt,
+    payload: payload ?? this.payload,
     isUploaded: isUploaded ?? this.isUploaded,
     isDownloaded: isDownloaded ?? this.isDownloaded,
     isPinned: isPinned ?? this.isPinned,
@@ -2534,12 +1733,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   LocalBlob copyWithCompanion(LocalBlobsCompanion data) {
     return LocalBlob(
       id: data.id.present ? data.id.value : this.id,
-      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
-      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      lastAccessedAt: data.lastAccessedAt.present
-          ? data.lastAccessedAt.value
-          : this.lastAccessedAt,
+      payload: data.payload.present ? data.payload.value : this.payload,
       isUploaded: data.isUploaded.present
           ? data.isUploaded.value
           : this.isUploaded,
@@ -2554,10 +1748,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   String toString() {
     return (StringBuffer('LocalBlob(')
           ..write('id: $id, ')
-          ..write('sizeBytes: $sizeBytes, ')
-          ..write('mimeType: $mimeType, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('lastAccessedAt: $lastAccessedAt, ')
+          ..write('payload: $payload, ')
           ..write('isUploaded: $isUploaded, ')
           ..write('isDownloaded: $isDownloaded, ')
           ..write('isPinned: $isPinned')
@@ -2568,10 +1759,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
   @override
   int get hashCode => Object.hash(
     id,
-    sizeBytes,
-    mimeType,
-    createdAt,
-    lastAccessedAt,
+    $driftBlobEquality.hash(payload),
     isUploaded,
     isDownloaded,
     isPinned,
@@ -2581,10 +1769,7 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
       identical(this, other) ||
       (other is LocalBlob &&
           other.id == this.id &&
-          other.sizeBytes == this.sizeBytes &&
-          other.mimeType == this.mimeType &&
-          other.createdAt == this.createdAt &&
-          other.lastAccessedAt == this.lastAccessedAt &&
+          $driftBlobEquality.equals(other.payload, this.payload) &&
           other.isUploaded == this.isUploaded &&
           other.isDownloaded == this.isDownloaded &&
           other.isPinned == this.isPinned);
@@ -2592,20 +1777,14 @@ class LocalBlob extends DataClass implements Insertable<LocalBlob> {
 
 class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   final Value<String> id;
-  final Value<int> sizeBytes;
-  final Value<String?> mimeType;
-  final Value<DateTime> createdAt;
-  final Value<DateTime?> lastAccessedAt;
+  final Value<Uint8List> payload;
   final Value<bool> isUploaded;
   final Value<bool> isDownloaded;
   final Value<bool> isPinned;
   final Value<int> rowid;
   const LocalBlobsCompanion({
     this.id = const Value.absent(),
-    this.sizeBytes = const Value.absent(),
-    this.mimeType = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.lastAccessedAt = const Value.absent(),
+    this.payload = const Value.absent(),
     this.isUploaded = const Value.absent(),
     this.isDownloaded = const Value.absent(),
     this.isPinned = const Value.absent(),
@@ -2613,23 +1792,16 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   });
   LocalBlobsCompanion.insert({
     required String id,
-    required int sizeBytes,
-    this.mimeType = const Value.absent(),
-    required DateTime createdAt,
-    this.lastAccessedAt = const Value.absent(),
+    required Uint8List payload,
     this.isUploaded = const Value.absent(),
     this.isDownloaded = const Value.absent(),
     this.isPinned = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       sizeBytes = Value(sizeBytes),
-       createdAt = Value(createdAt);
+       payload = Value(payload);
   static Insertable<LocalBlob> custom({
     Expression<String>? id,
-    Expression<int>? sizeBytes,
-    Expression<String>? mimeType,
-    Expression<DateTime>? createdAt,
-    Expression<DateTime>? lastAccessedAt,
+    Expression<Uint8List>? payload,
     Expression<bool>? isUploaded,
     Expression<bool>? isDownloaded,
     Expression<bool>? isPinned,
@@ -2637,10 +1809,7 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (sizeBytes != null) 'size_bytes': sizeBytes,
-      if (mimeType != null) 'mime_type': mimeType,
-      if (createdAt != null) 'created_at': createdAt,
-      if (lastAccessedAt != null) 'last_accessed_at': lastAccessedAt,
+      if (payload != null) 'payload': payload,
       if (isUploaded != null) 'is_uploaded': isUploaded,
       if (isDownloaded != null) 'is_downloaded': isDownloaded,
       if (isPinned != null) 'is_pinned': isPinned,
@@ -2650,10 +1819,7 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
 
   LocalBlobsCompanion copyWith({
     Value<String>? id,
-    Value<int>? sizeBytes,
-    Value<String?>? mimeType,
-    Value<DateTime>? createdAt,
-    Value<DateTime?>? lastAccessedAt,
+    Value<Uint8List>? payload,
     Value<bool>? isUploaded,
     Value<bool>? isDownloaded,
     Value<bool>? isPinned,
@@ -2661,10 +1827,7 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   }) {
     return LocalBlobsCompanion(
       id: id ?? this.id,
-      sizeBytes: sizeBytes ?? this.sizeBytes,
-      mimeType: mimeType ?? this.mimeType,
-      createdAt: createdAt ?? this.createdAt,
-      lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+      payload: payload ?? this.payload,
       isUploaded: isUploaded ?? this.isUploaded,
       isDownloaded: isDownloaded ?? this.isDownloaded,
       isPinned: isPinned ?? this.isPinned,
@@ -2678,17 +1841,8 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (sizeBytes.present) {
-      map['size_bytes'] = Variable<int>(sizeBytes.value);
-    }
-    if (mimeType.present) {
-      map['mime_type'] = Variable<String>(mimeType.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (lastAccessedAt.present) {
-      map['last_accessed_at'] = Variable<DateTime>(lastAccessedAt.value);
+    if (payload.present) {
+      map['payload'] = Variable<Uint8List>(payload.value);
     }
     if (isUploaded.present) {
       map['is_uploaded'] = Variable<bool>(isUploaded.value);
@@ -2709,10 +1863,7 @@ class LocalBlobsCompanion extends UpdateCompanion<LocalBlob> {
   String toString() {
     return (StringBuffer('LocalBlobsCompanion(')
           ..write('id: $id, ')
-          ..write('sizeBytes: $sizeBytes, ')
-          ..write('mimeType: $mimeType, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('lastAccessedAt: $lastAccessedAt, ')
+          ..write('payload: $payload, ')
           ..write('isUploaded: $isUploaded, ')
           ..write('isDownloaded: $isDownloaded, ')
           ..write('isPinned: $isPinned, ')
@@ -2964,35 +2115,25 @@ typedef $$VaultConfigsTableProcessedTableManager =
 typedef $$EncryptedNotesTableCreateCompanionBuilder =
     EncryptedNotesCompanion Function({
       required String id,
-      required String folder,
-      required DateTime createdAt,
-      required DateTime updatedAt,
-      Value<int> version,
-      Value<bool> deleted,
-      required Uint8List nonce,
-      required Uint8List ciphertext,
-      required Uint8List mac,
-      Value<String> blockOrder,
-      Value<DateTime> blockOrderUpdatedAt,
+      required Uint8List payload,
       Value<bool> isDirty,
-      Value<DateTime?> trashedAt,
+      Value<String> remoteEtag,
+      required String orderId,
+      required Uint8List orderPayload,
+      Value<bool> orderIsDirty,
+      Value<String> orderRemoteEtag,
       Value<int> rowid,
     });
 typedef $$EncryptedNotesTableUpdateCompanionBuilder =
     EncryptedNotesCompanion Function({
       Value<String> id,
-      Value<String> folder,
-      Value<DateTime> createdAt,
-      Value<DateTime> updatedAt,
-      Value<int> version,
-      Value<bool> deleted,
-      Value<Uint8List> nonce,
-      Value<Uint8List> ciphertext,
-      Value<Uint8List> mac,
-      Value<String> blockOrder,
-      Value<DateTime> blockOrderUpdatedAt,
+      Value<Uint8List> payload,
       Value<bool> isDirty,
-      Value<DateTime?> trashedAt,
+      Value<String> remoteEtag,
+      Value<String> orderId,
+      Value<Uint8List> orderPayload,
+      Value<bool> orderIsDirty,
+      Value<String> orderRemoteEtag,
       Value<int> rowid,
     });
 
@@ -3010,53 +2151,8 @@ class $$EncryptedNotesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get folder => $composableBuilder(
-    column: $table.folder,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get version => $composableBuilder(
-    column: $table.version,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get nonce => $composableBuilder(
-    column: $table.nonce,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get mac => $composableBuilder(
-    column: $table.mac,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get blockOrder => $composableBuilder(
-    column: $table.blockOrder,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get blockOrderUpdatedAt => $composableBuilder(
-    column: $table.blockOrderUpdatedAt,
+  ColumnFilters<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3065,8 +2161,28 @@ class $$EncryptedNotesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get trashedAt => $composableBuilder(
-    column: $table.trashedAt,
+  ColumnFilters<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get orderPayload => $composableBuilder(
+    column: $table.orderPayload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get orderIsDirty => $composableBuilder(
+    column: $table.orderIsDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orderRemoteEtag => $composableBuilder(
+    column: $table.orderRemoteEtag,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3085,53 +2201,8 @@ class $$EncryptedNotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get folder => $composableBuilder(
-    column: $table.folder,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get version => $composableBuilder(
-    column: $table.version,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get nonce => $composableBuilder(
-    column: $table.nonce,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get mac => $composableBuilder(
-    column: $table.mac,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get blockOrder => $composableBuilder(
-    column: $table.blockOrder,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get blockOrderUpdatedAt => $composableBuilder(
-    column: $table.blockOrderUpdatedAt,
+  ColumnOrderings<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -3140,8 +2211,28 @@ class $$EncryptedNotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get trashedAt => $composableBuilder(
-    column: $table.trashedAt,
+  ColumnOrderings<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get orderPayload => $composableBuilder(
+    column: $table.orderPayload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get orderIsDirty => $composableBuilder(
+    column: $table.orderIsDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orderRemoteEtag => $composableBuilder(
+    column: $table.orderRemoteEtag,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3158,47 +2249,34 @@ class $$EncryptedNotesTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get folder =>
-      $composableBuilder(column: $table.folder, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get version =>
-      $composableBuilder(column: $table.version, builder: (column) => column);
-
-  GeneratedColumn<bool> get deleted =>
-      $composableBuilder(column: $table.deleted, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get nonce =>
-      $composableBuilder(column: $table.nonce, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<Uint8List> get mac =>
-      $composableBuilder(column: $table.mac, builder: (column) => column);
-
-  GeneratedColumn<String> get blockOrder => $composableBuilder(
-    column: $table.blockOrder,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get blockOrderUpdatedAt => $composableBuilder(
-    column: $table.blockOrderUpdatedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<Uint8List> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get trashedAt =>
-      $composableBuilder(column: $table.trashedAt, builder: (column) => column);
+  GeneratedColumn<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orderId =>
+      $composableBuilder(column: $table.orderId, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get orderPayload => $composableBuilder(
+    column: $table.orderPayload,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get orderIsDirty => $composableBuilder(
+    column: $table.orderIsDirty,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orderRemoteEtag => $composableBuilder(
+    column: $table.orderRemoteEtag,
+    builder: (column) => column,
+  );
 }
 
 class $$EncryptedNotesTableTableManager
@@ -3235,65 +2313,45 @@ class $$EncryptedNotesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> folder = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> version = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
-                Value<Uint8List> nonce = const Value.absent(),
-                Value<Uint8List> ciphertext = const Value.absent(),
-                Value<Uint8List> mac = const Value.absent(),
-                Value<String> blockOrder = const Value.absent(),
-                Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
+                Value<Uint8List> payload = const Value.absent(),
                 Value<bool> isDirty = const Value.absent(),
-                Value<DateTime?> trashedAt = const Value.absent(),
+                Value<String> remoteEtag = const Value.absent(),
+                Value<String> orderId = const Value.absent(),
+                Value<Uint8List> orderPayload = const Value.absent(),
+                Value<bool> orderIsDirty = const Value.absent(),
+                Value<String> orderRemoteEtag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion(
                 id: id,
-                folder: folder,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                version: version,
-                deleted: deleted,
-                nonce: nonce,
-                ciphertext: ciphertext,
-                mac: mac,
-                blockOrder: blockOrder,
-                blockOrderUpdatedAt: blockOrderUpdatedAt,
+                payload: payload,
                 isDirty: isDirty,
-                trashedAt: trashedAt,
+                remoteEtag: remoteEtag,
+                orderId: orderId,
+                orderPayload: orderPayload,
+                orderIsDirty: orderIsDirty,
+                orderRemoteEtag: orderRemoteEtag,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
-                required String folder,
-                required DateTime createdAt,
-                required DateTime updatedAt,
-                Value<int> version = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
-                required Uint8List nonce,
-                required Uint8List ciphertext,
-                required Uint8List mac,
-                Value<String> blockOrder = const Value.absent(),
-                Value<DateTime> blockOrderUpdatedAt = const Value.absent(),
+                required Uint8List payload,
                 Value<bool> isDirty = const Value.absent(),
-                Value<DateTime?> trashedAt = const Value.absent(),
+                Value<String> remoteEtag = const Value.absent(),
+                required String orderId,
+                required Uint8List orderPayload,
+                Value<bool> orderIsDirty = const Value.absent(),
+                Value<String> orderRemoteEtag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedNotesCompanion.insert(
                 id: id,
-                folder: folder,
-                createdAt: createdAt,
-                updatedAt: updatedAt,
-                version: version,
-                deleted: deleted,
-                nonce: nonce,
-                ciphertext: ciphertext,
-                mac: mac,
-                blockOrder: blockOrder,
-                blockOrderUpdatedAt: blockOrderUpdatedAt,
+                payload: payload,
                 isDirty: isDirty,
-                trashedAt: trashedAt,
+                remoteEtag: remoteEtag,
+                orderId: orderId,
+                orderPayload: orderPayload,
+                orderIsDirty: orderIsDirty,
+                orderRemoteEtag: orderRemoteEtag,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3333,25 +2391,19 @@ typedef $$EncryptedNotesTableProcessedTableManager =
 typedef $$EncryptedBlocksTableCreateCompanionBuilder =
     EncryptedBlocksCompanion Function({
       required String id,
-      required String noteId,
-      required DateTime updatedAt,
-      Value<bool> deleted,
-      required Uint8List nonce,
-      required Uint8List ciphertext,
-      required Uint8List mac,
+      required String noteIdHash,
+      required Uint8List payload,
       Value<bool> isDirty,
+      Value<String> remoteEtag,
       Value<int> rowid,
     });
 typedef $$EncryptedBlocksTableUpdateCompanionBuilder =
     EncryptedBlocksCompanion Function({
       Value<String> id,
-      Value<String> noteId,
-      Value<DateTime> updatedAt,
-      Value<bool> deleted,
-      Value<Uint8List> nonce,
-      Value<Uint8List> ciphertext,
-      Value<Uint8List> mac,
+      Value<String> noteIdHash,
+      Value<Uint8List> payload,
       Value<bool> isDirty,
+      Value<String> remoteEtag,
       Value<int> rowid,
     });
 
@@ -3369,38 +2421,23 @@ class $$EncryptedBlocksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get noteId => $composableBuilder(
-    column: $table.noteId,
+  ColumnFilters<String> get noteIdHash => $composableBuilder(
+    column: $table.noteIdHash,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get nonce => $composableBuilder(
-    column: $table.nonce,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<Uint8List> get mac => $composableBuilder(
-    column: $table.mac,
+  ColumnFilters<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<bool> get isDirty => $composableBuilder(
     column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3419,38 +2456,23 @@ class $$EncryptedBlocksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get noteId => $composableBuilder(
-    column: $table.noteId,
+  ColumnOrderings<String> get noteIdHash => $composableBuilder(
+    column: $table.noteIdHash,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get deleted => $composableBuilder(
-    column: $table.deleted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get nonce => $composableBuilder(
-    column: $table.nonce,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<Uint8List> get mac => $composableBuilder(
-    column: $table.mac,
+  ColumnOrderings<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
 
   ColumnOrderings<bool> get isDirty => $composableBuilder(
     column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3467,28 +2489,21 @@ class $$EncryptedBlocksTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get noteId =>
-      $composableBuilder(column: $table.noteId, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<bool> get deleted =>
-      $composableBuilder(column: $table.deleted, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get nonce =>
-      $composableBuilder(column: $table.nonce, builder: (column) => column);
-
-  GeneratedColumn<Uint8List> get ciphertext => $composableBuilder(
-    column: $table.ciphertext,
+  GeneratedColumn<String> get noteIdHash => $composableBuilder(
+    column: $table.noteIdHash,
     builder: (column) => column,
   );
 
-  GeneratedColumn<Uint8List> get mac =>
-      $composableBuilder(column: $table.mac, builder: (column) => column);
+  GeneratedColumn<Uint8List> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
 
   GeneratedColumn<bool> get isDirty =>
       $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteEtag => $composableBuilder(
+    column: $table.remoteEtag,
+    builder: (column) => column,
+  );
 }
 
 class $$EncryptedBlocksTableTableManager
@@ -3529,45 +2544,33 @@ class $$EncryptedBlocksTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> noteId = const Value.absent(),
-                Value<DateTime> updatedAt = const Value.absent(),
-                Value<bool> deleted = const Value.absent(),
-                Value<Uint8List> nonce = const Value.absent(),
-                Value<Uint8List> ciphertext = const Value.absent(),
-                Value<Uint8List> mac = const Value.absent(),
+                Value<String> noteIdHash = const Value.absent(),
+                Value<Uint8List> payload = const Value.absent(),
                 Value<bool> isDirty = const Value.absent(),
+                Value<String> remoteEtag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedBlocksCompanion(
                 id: id,
-                noteId: noteId,
-                updatedAt: updatedAt,
-                deleted: deleted,
-                nonce: nonce,
-                ciphertext: ciphertext,
-                mac: mac,
+                noteIdHash: noteIdHash,
+                payload: payload,
                 isDirty: isDirty,
+                remoteEtag: remoteEtag,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
-                required String noteId,
-                required DateTime updatedAt,
-                Value<bool> deleted = const Value.absent(),
-                required Uint8List nonce,
-                required Uint8List ciphertext,
-                required Uint8List mac,
+                required String noteIdHash,
+                required Uint8List payload,
                 Value<bool> isDirty = const Value.absent(),
+                Value<String> remoteEtag = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EncryptedBlocksCompanion.insert(
                 id: id,
-                noteId: noteId,
-                updatedAt: updatedAt,
-                deleted: deleted,
-                nonce: nonce,
-                ciphertext: ciphertext,
-                mac: mac,
+                noteIdHash: noteIdHash,
+                payload: payload,
                 isDirty: isDirty,
+                remoteEtag: remoteEtag,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3607,25 +2610,13 @@ typedef $$EncryptedBlocksTableProcessedTableManager =
 typedef $$SyncSettingsTableCreateCompanionBuilder =
     SyncSettingsCompanion Function({
       required String id,
-      Value<String> serverUrl,
-      Value<String> serverToken,
-      Value<int> lastCursor,
-      Value<bool> isEnabled,
-      Value<DateTime?> lastSyncedAt,
-      Value<int> autoDownloadThresholdBytes,
-      Value<int> maxCacheBytes,
+      required Uint8List payload,
       Value<int> rowid,
     });
 typedef $$SyncSettingsTableUpdateCompanionBuilder =
     SyncSettingsCompanion Function({
       Value<String> id,
-      Value<String> serverUrl,
-      Value<String> serverToken,
-      Value<int> lastCursor,
-      Value<bool> isEnabled,
-      Value<DateTime?> lastSyncedAt,
-      Value<int> autoDownloadThresholdBytes,
-      Value<int> maxCacheBytes,
+      Value<Uint8List> payload,
       Value<int> rowid,
     });
 
@@ -3643,38 +2634,8 @@ class $$SyncSettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get serverUrl => $composableBuilder(
-    column: $table.serverUrl,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get serverToken => $composableBuilder(
-    column: $table.serverToken,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get lastCursor => $composableBuilder(
-    column: $table.lastCursor,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isEnabled => $composableBuilder(
-    column: $table.isEnabled,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get lastSyncedAt => $composableBuilder(
-    column: $table.lastSyncedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get autoDownloadThresholdBytes => $composableBuilder(
-    column: $table.autoDownloadThresholdBytes,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get maxCacheBytes => $composableBuilder(
-    column: $table.maxCacheBytes,
+  ColumnFilters<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3693,38 +2654,8 @@ class $$SyncSettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get serverUrl => $composableBuilder(
-    column: $table.serverUrl,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get serverToken => $composableBuilder(
-    column: $table.serverToken,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get lastCursor => $composableBuilder(
-    column: $table.lastCursor,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isEnabled => $composableBuilder(
-    column: $table.isEnabled,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get lastSyncedAt => $composableBuilder(
-    column: $table.lastSyncedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get autoDownloadThresholdBytes => $composableBuilder(
-    column: $table.autoDownloadThresholdBytes,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get maxCacheBytes => $composableBuilder(
-    column: $table.maxCacheBytes,
+  ColumnOrderings<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -3741,36 +2672,8 @@ class $$SyncSettingsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get serverUrl =>
-      $composableBuilder(column: $table.serverUrl, builder: (column) => column);
-
-  GeneratedColumn<String> get serverToken => $composableBuilder(
-    column: $table.serverToken,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get lastCursor => $composableBuilder(
-    column: $table.lastCursor,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get isEnabled =>
-      $composableBuilder(column: $table.isEnabled, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastSyncedAt => $composableBuilder(
-    column: $table.lastSyncedAt,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get autoDownloadThresholdBytes => $composableBuilder(
-    column: $table.autoDownloadThresholdBytes,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get maxCacheBytes => $composableBuilder(
-    column: $table.maxCacheBytes,
-    builder: (column) => column,
-  );
+  GeneratedColumn<Uint8List> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
 }
 
 class $$SyncSettingsTableTableManager
@@ -3802,48 +2705,19 @@ class $$SyncSettingsTableTableManager
               $$SyncSettingsTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$SyncSettingsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> id = const Value.absent(),
-                Value<String> serverUrl = const Value.absent(),
-                Value<String> serverToken = const Value.absent(),
-                Value<int> lastCursor = const Value.absent(),
-                Value<bool> isEnabled = const Value.absent(),
-                Value<DateTime?> lastSyncedAt = const Value.absent(),
-                Value<int> autoDownloadThresholdBytes = const Value.absent(),
-                Value<int> maxCacheBytes = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => SyncSettingsCompanion(
-                id: id,
-                serverUrl: serverUrl,
-                serverToken: serverToken,
-                lastCursor: lastCursor,
-                isEnabled: isEnabled,
-                lastSyncedAt: lastSyncedAt,
-                autoDownloadThresholdBytes: autoDownloadThresholdBytes,
-                maxCacheBytes: maxCacheBytes,
-                rowid: rowid,
-              ),
+          updateCompanionCallback: ({
+            Value<String> id = const Value.absent(),
+            Value<Uint8List> payload = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => SyncSettingsCompanion(id: id, payload: payload, rowid: rowid),
           createCompanionCallback:
               ({
                 required String id,
-                Value<String> serverUrl = const Value.absent(),
-                Value<String> serverToken = const Value.absent(),
-                Value<int> lastCursor = const Value.absent(),
-                Value<bool> isEnabled = const Value.absent(),
-                Value<DateTime?> lastSyncedAt = const Value.absent(),
-                Value<int> autoDownloadThresholdBytes = const Value.absent(),
-                Value<int> maxCacheBytes = const Value.absent(),
+                required Uint8List payload,
                 Value<int> rowid = const Value.absent(),
               }) => SyncSettingsCompanion.insert(
                 id: id,
-                serverUrl: serverUrl,
-                serverToken: serverToken,
-                lastCursor: lastCursor,
-                isEnabled: isEnabled,
-                lastSyncedAt: lastSyncedAt,
-                autoDownloadThresholdBytes: autoDownloadThresholdBytes,
-                maxCacheBytes: maxCacheBytes,
+                payload: payload,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3882,10 +2756,7 @@ typedef $$SyncSettingsTableProcessedTableManager =
     >;
 typedef $$LocalBlobsTableCreateCompanionBuilder = LocalBlobsCompanion Function({
   required String id,
-  required int sizeBytes,
-  Value<String?> mimeType,
-  required DateTime createdAt,
-  Value<DateTime?> lastAccessedAt,
+  required Uint8List payload,
   Value<bool> isUploaded,
   Value<bool> isDownloaded,
   Value<bool> isPinned,
@@ -3893,10 +2764,7 @@ typedef $$LocalBlobsTableCreateCompanionBuilder = LocalBlobsCompanion Function({
 });
 typedef $$LocalBlobsTableUpdateCompanionBuilder = LocalBlobsCompanion Function({
   Value<String> id,
-  Value<int> sizeBytes,
-  Value<String?> mimeType,
-  Value<DateTime> createdAt,
-  Value<DateTime?> lastAccessedAt,
+  Value<Uint8List> payload,
   Value<bool> isUploaded,
   Value<bool> isDownloaded,
   Value<bool> isPinned,
@@ -3917,23 +2785,8 @@ class $$LocalBlobsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get sizeBytes => $composableBuilder(
-    column: $table.sizeBytes,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get mimeType => $composableBuilder(
-    column: $table.mimeType,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get lastAccessedAt => $composableBuilder(
-    column: $table.lastAccessedAt,
+  ColumnFilters<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3967,23 +2820,8 @@ class $$LocalBlobsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get sizeBytes => $composableBuilder(
-    column: $table.sizeBytes,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get mimeType => $composableBuilder(
-    column: $table.mimeType,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get lastAccessedAt => $composableBuilder(
-    column: $table.lastAccessedAt,
+  ColumnOrderings<Uint8List> get payload => $composableBuilder(
+    column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -4015,19 +2853,8 @@ class $$LocalBlobsTableAnnotationComposer
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<int> get sizeBytes =>
-      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
-
-  GeneratedColumn<String> get mimeType =>
-      $composableBuilder(column: $table.mimeType, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get lastAccessedAt => $composableBuilder(
-    column: $table.lastAccessedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<Uint8List> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
 
   GeneratedColumn<bool> get isUploaded => $composableBuilder(
     column: $table.isUploaded,
@@ -4075,20 +2902,14 @@ class $$LocalBlobsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<int> sizeBytes = const Value.absent(),
-                Value<String?> mimeType = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<DateTime?> lastAccessedAt = const Value.absent(),
+                Value<Uint8List> payload = const Value.absent(),
                 Value<bool> isUploaded = const Value.absent(),
                 Value<bool> isDownloaded = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalBlobsCompanion(
                 id: id,
-                sizeBytes: sizeBytes,
-                mimeType: mimeType,
-                createdAt: createdAt,
-                lastAccessedAt: lastAccessedAt,
+                payload: payload,
                 isUploaded: isUploaded,
                 isDownloaded: isDownloaded,
                 isPinned: isPinned,
@@ -4097,20 +2918,14 @@ class $$LocalBlobsTableTableManager
           createCompanionCallback:
               ({
                 required String id,
-                required int sizeBytes,
-                Value<String?> mimeType = const Value.absent(),
-                required DateTime createdAt,
-                Value<DateTime?> lastAccessedAt = const Value.absent(),
+                required Uint8List payload,
                 Value<bool> isUploaded = const Value.absent(),
                 Value<bool> isDownloaded = const Value.absent(),
                 Value<bool> isPinned = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalBlobsCompanion.insert(
                 id: id,
-                sizeBytes: sizeBytes,
-                mimeType: mimeType,
-                createdAt: createdAt,
-                lastAccessedAt: lastAccessedAt,
+                payload: payload,
                 isUploaded: isUploaded,
                 isDownloaded: isDownloaded,
                 isPinned: isPinned,

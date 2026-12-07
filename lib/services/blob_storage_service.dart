@@ -36,7 +36,7 @@ abstract class BlobStorageService {
 
   Future<bool> hasBlob(String blobId);
 
-  Future<int?> getBlobSize(String blobId);
+  Future<int?> getBlobSize(String blobId, {required SecretKey key});
 
   Future<void> deleteBlob(String blobId);
 

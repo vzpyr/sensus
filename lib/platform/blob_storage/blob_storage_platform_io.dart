@@ -123,7 +123,10 @@ class BlobStorageServiceIO implements BlobStorageService {
     final raf = await file.open(mode: FileMode.read);
     try {
       final headerBytes = await raf.read(ChunkedBlobHeader.headerSize);
-      final header = ChunkedBlobHeader.fromBytes(headerBytes);
+      final header = await ChunkedBlobHeader.fromEncryptedBytes(
+        headerBytes,
+        key: key,
+      );
 
       if (start < 0 || end <= start || start >= header.plaintextLength) {
         return Uint8List(0);
@@ -181,14 +184,17 @@ class BlobStorageServiceIO implements BlobStorageService {
   }
 
   @override
-  Future<int?> getBlobSize(String blobId) async {
+  Future<int?> getBlobSize(String blobId, {required SecretKey key}) async {
     final file = _getFile(blobId);
     if (!await file.exists()) return null;
 
     final raf = await file.open(mode: FileMode.read);
     try {
       final headerBytes = await raf.read(ChunkedBlobHeader.headerSize);
-      final header = ChunkedBlobHeader.fromBytes(headerBytes);
+      final header = await ChunkedBlobHeader.fromEncryptedBytes(
+        headerBytes,
+        key: key,
+      );
       return header.plaintextLength;
     } catch (_) {
       return null;

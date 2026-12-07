@@ -16,19 +16,13 @@ class VaultConfigs extends Table {
 
 class EncryptedNotes extends Table {
   TextColumn get id => text()();
-  TextColumn get folder => text()();
-  DateTimeColumn get createdAt => dateTime()();
-  DateTimeColumn get updatedAt => dateTime()();
-  IntColumn get version => integer().withDefault(const Constant(1))();
-  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
-  BlobColumn get nonce => blob()();
-  BlobColumn get ciphertext => blob()();
-  BlobColumn get mac => blob()();
-  TextColumn get blockOrder => text().withDefault(const Constant('[]'))();
-  DateTimeColumn get blockOrderUpdatedAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  BlobColumn get payload => blob()();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
-  DateTimeColumn get trashedAt => dateTime().nullable()();
+  TextColumn get remoteEtag => text().withDefault(const Constant(''))();
+  TextColumn get orderId => text()();
+  BlobColumn get orderPayload => blob()();
+  BoolColumn get orderIsDirty => boolean().withDefault(const Constant(true))();
+  TextColumn get orderRemoteEtag => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -36,13 +30,10 @@ class EncryptedNotes extends Table {
 
 class EncryptedBlocks extends Table {
   TextColumn get id => text()();
-  TextColumn get noteId => text()();
-  DateTimeColumn get updatedAt => dateTime()();
-  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
-  BlobColumn get nonce => blob()();
-  BlobColumn get ciphertext => blob()();
-  BlobColumn get mac => blob()();
+  TextColumn get noteIdHash => text()();
+  BlobColumn get payload => blob()();
   BoolColumn get isDirty => boolean().withDefault(const Constant(true))();
+  TextColumn get remoteEtag => text().withDefault(const Constant(''))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -50,15 +41,7 @@ class EncryptedBlocks extends Table {
 
 class SyncSettings extends Table {
   TextColumn get id => text()();
-  TextColumn get serverUrl => text().withDefault(const Constant(''))();
-  TextColumn get serverToken => text().withDefault(const Constant(''))();
-  IntColumn get lastCursor => integer().withDefault(const Constant(0))();
-  BoolColumn get isEnabled => boolean().withDefault(const Constant(false))();
-  DateTimeColumn get lastSyncedAt => dateTime().nullable()();
-  IntColumn get autoDownloadThresholdBytes =>
-      integer().withDefault(const Constant(10 * 1024 * 1024))();
-  IntColumn get maxCacheBytes =>
-      integer().withDefault(const Constant(1024 * 1024 * 1024))();
+  BlobColumn get payload => blob()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -66,10 +49,7 @@ class SyncSettings extends Table {
 
 class LocalBlobs extends Table {
   TextColumn get id => text()();
-  IntColumn get sizeBytes => integer()();
-  TextColumn get mimeType => text().nullable()();
-  DateTimeColumn get createdAt => dateTime()();
-  DateTimeColumn get lastAccessedAt => dateTime().nullable()();
+  BlobColumn get payload => blob()();
   BoolColumn get isUploaded => boolean().withDefault(const Constant(false))();
   BoolColumn get isDownloaded => boolean().withDefault(const Constant(true))();
   BoolColumn get isPinned => boolean().withDefault(const Constant(false))();
@@ -108,28 +88,25 @@ class AppDatabase extends _$AppDatabase {
     onCreate: (m) async {
       await m.createAll();
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_notes_folder ON encrypted_notes (folder, deleted);',
-      );
-      await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_notes_dirty ON encrypted_notes (is_dirty);',
       );
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_notes_updated ON encrypted_notes (updated_at);',
+        'CREATE INDEX IF NOT EXISTS idx_notes_order_dirty ON encrypted_notes (order_is_dirty);',
       );
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_notes_trashed ON encrypted_notes (trashed_at);',
+        'CREATE INDEX IF NOT EXISTS idx_notes_order_id ON encrypted_notes (order_id);',
       );
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_blocks_note ON encrypted_blocks (note_id, deleted);',
+        'CREATE INDEX IF NOT EXISTS idx_blocks_note_hash ON encrypted_blocks (note_id_hash);',
       );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_blocks_dirty ON encrypted_blocks (is_dirty);',
       );
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_blocks_updated ON encrypted_blocks (updated_at);',
+        'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
       );
       await customStatement(
-        'CREATE INDEX IF NOT EXISTS idx_blobs_uploaded ON local_blobs (is_uploaded);',
+        'CREATE INDEX IF NOT EXISTS idx_blobs_downloaded ON local_blobs (is_downloaded);',
       );
     },
     beforeOpen: (details) async {
@@ -160,152 +137,52 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<List<EncryptedNote>> getNotesByFolder(String folder) {
-    return (select(encryptedNotes)
-          ..where((t) => t.folder.equals(folder) & t.deleted.equals(false))
-          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
-        .get();
-  }
-
-  Future<List<EncryptedNote>> getAllNotes() {
-    return (select(encryptedNotes)
-          ..where((t) => t.deleted.equals(false))
-          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
-        .get();
-  }
-
   Future<List<EncryptedNote>> getAllNoteEntries() {
-    return (select(
-      encryptedNotes,
-    )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
+    return select(encryptedNotes).get();
   }
 
-  Future<List<EncryptedNote>> getDirtyNotes() {
-    return (select(encryptedNotes)..where((t) => t.isDirty.equals(true))).get();
+  Future<List<EncryptedNote>> getDirtyNoteEntries() {
+    return (select(encryptedNotes)
+          ..where((t) => t.isDirty.equals(true) | t.orderIsDirty.equals(true)))
+        .get();
   }
 
-  Future<EncryptedNote?> getNoteById(String id) {
+  Future<EncryptedNote?> getNoteByRecordId(String recordId) {
     return (select(
       encryptedNotes,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    )..where((t) => t.id.equals(recordId))).getSingleOrNull();
+  }
+
+  Future<EncryptedNote?> getNoteByOrderRecordId(String orderRecordId) {
+    return (select(
+      encryptedNotes,
+    )..where((t) => t.orderId.equals(orderRecordId))).getSingleOrNull();
   }
 
   Future<void> saveNoteEntry(EncryptedNotesCompanion note) {
     return into(encryptedNotes).insertOnConflictUpdate(note);
   }
 
-  Future<void> updateNotesFolder(
-    List<String> ids,
-    String folder,
-    DateTime updatedAt,
-  ) {
-    return (update(encryptedNotes)..where((t) => t.id.isIn(ids))).write(
-      EncryptedNotesCompanion(
-        folder: Value(folder),
-        updatedAt: Value(updatedAt.toUtc()),
-        isDirty: const Value(true),
-      ),
-    );
-  }
-
-  Future<void> deleteNoteEntry(String id, {bool tombstone = true}) async {
-    if (tombstone) {
-      final existing = await getNoteById(id);
-      final now = DateTime.now().toUtc();
-      final updatedAt =
-          existing != null &&
-              (existing.updatedAt.isAfter(now) ||
-                  existing.updatedAt.isAtSameMomentAs(now))
-          ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
-          : now;
-      await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
-        EncryptedNotesCompanion(
-          deleted: const Value(true),
-          trashedAt: const Value(null),
-          updatedAt: Value(updatedAt),
-          isDirty: const Value(true),
-        ),
-      );
-      await (update(encryptedBlocks)..where((t) => t.noteId.equals(id))).write(
-        EncryptedBlocksCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(updatedAt),
-          isDirty: const Value(true),
-        ),
-      );
-      return;
-    }
-    await (delete(encryptedBlocks)..where((t) => t.noteId.equals(id))).go();
-    await (delete(encryptedNotes)..where((t) => t.id.equals(id))).go();
-  }
-
-  Future<void> deleteNotesEntries(
-    List<String> ids, {
-    bool tombstone = true,
-  }) async {
-    if (ids.isEmpty) return;
-    if (tombstone) {
-      final now = DateTime.now().toUtc();
-      for (final id in ids) {
-        final existing = await getNoteById(id);
-        final updatedAt =
-            existing != null &&
-                (existing.updatedAt.isAfter(now) ||
-                    existing.updatedAt.isAtSameMomentAs(now))
-            ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
-            : now;
-        await (update(encryptedNotes)..where((t) => t.id.equals(id))).write(
-          EncryptedNotesCompanion(
-            deleted: const Value(true),
-            trashedAt: const Value(null),
-            updatedAt: Value(updatedAt),
-            isDirty: const Value(true),
-          ),
-        );
-        await (update(
-          encryptedBlocks,
-        )..where((t) => t.noteId.equals(id))).write(
-          EncryptedBlocksCompanion(
-            deleted: const Value(true),
-            updatedAt: Value(updatedAt),
-            isDirty: const Value(true),
-          ),
-        );
-      }
-      return;
-    }
-    await (delete(encryptedBlocks)..where((t) => t.noteId.isIn(ids))).go();
-    await (delete(encryptedNotes)..where((t) => t.id.isIn(ids))).go();
-  }
-
-  Future<List<EncryptedBlock>> getBlocksForNote(String noteId) {
-    return (select(encryptedBlocks)
-          ..where((t) => t.noteId.equals(noteId) & t.deleted.equals(false))
-          ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)]))
-        .get();
-  }
-
-  Future<List<EncryptedBlock>> getActiveBlocks() {
-    return (select(encryptedBlocks)
-          ..where((t) => t.deleted.equals(false))
-          ..orderBy([(t) => OrderingTerm.asc(t.updatedAt)]))
-        .get();
-  }
-
   Future<List<EncryptedBlock>> getAllBlockEntries() {
     return select(encryptedBlocks).get();
   }
 
-  Future<List<EncryptedBlock>> getDirtyBlocks() {
+  Future<List<EncryptedBlock>> getBlocksForNoteHash(String noteIdHash) {
+    return (select(
+      encryptedBlocks,
+    )..where((t) => t.noteIdHash.equals(noteIdHash))).get();
+  }
+
+  Future<List<EncryptedBlock>> getDirtyBlockEntries() {
     return (select(
       encryptedBlocks,
     )..where((t) => t.isDirty.equals(true))).get();
   }
 
-  Future<EncryptedBlock?> getBlockById(String id) {
+  Future<EncryptedBlock?> getBlockByRecordId(String recordId) {
     return (select(
       encryptedBlocks,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    )..where((t) => t.id.equals(recordId))).getSingleOrNull();
   }
 
   Future<void> saveBlockEntry(EncryptedBlocksCompanion block) {
@@ -313,82 +190,147 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> saveBlockEntries(List<EncryptedBlocksCompanion> blocks) {
+    if (blocks.isEmpty) return Future.value();
     return batch((b) {
       b.insertAllOnConflictUpdate(encryptedBlocks, blocks);
     });
   }
 
-  Future<void> markNotesCleanIfMatching(
-    Map<String, DateTime> idToUpdatedAt,
-  ) async {
-    if (idToUpdatedAt.isEmpty) return;
-    await batch((b) {
-      for (final entry in idToUpdatedAt.entries) {
-        b.update(
+  Future<void> applyAckedRecords({
+    required Map<String, ({Uint8List pushedNonce, String newEtag})> noteAcks,
+    required Map<String, ({Uint8List pushedNonce, String newEtag})> orderAcks,
+    required Map<String, ({Uint8List pushedNonce, String newEtag})> blockAcks,
+  }) async {
+    if (noteAcks.isEmpty && orderAcks.isEmpty && blockAcks.isEmpty) return;
+    await transaction(() async {
+      for (final entry in noteAcks.entries) {
+        final existing = await getNoteByRecordId(entry.key);
+        if (existing == null) continue;
+        final matches = _startsWithBytes(
+          existing.payload,
+          entry.value.pushedNonce,
+        );
+        await (update(
           encryptedNotes,
-          const EncryptedNotesCompanion(isDirty: Value(false)),
-          where: (t) =>
-              t.id.equals(entry.key) & t.updatedAt.equals(entry.value.toUtc()),
+        )..where((t) => t.id.equals(entry.key))).write(
+          EncryptedNotesCompanion(
+            remoteEtag: Value(entry.value.newEtag),
+            isDirty: matches ? const Value(false) : const Value.absent(),
+          ),
         );
       }
-    });
-  }
-
-  Future<void> markBlocksCleanIfMatching(
-    Map<String, DateTime> idToUpdatedAt,
-  ) async {
-    if (idToUpdatedAt.isEmpty) return;
-    await batch((b) {
-      for (final entry in idToUpdatedAt.entries) {
-        b.update(
+      for (final entry in orderAcks.entries) {
+        final existing = await getNoteByOrderRecordId(entry.key);
+        if (existing == null) continue;
+        final matches = _startsWithBytes(
+          existing.orderPayload,
+          entry.value.pushedNonce,
+        );
+        await (update(
+          encryptedNotes,
+        )..where((t) => t.orderId.equals(entry.key))).write(
+          EncryptedNotesCompanion(
+            orderRemoteEtag: Value(entry.value.newEtag),
+            orderIsDirty: matches ? const Value(false) : const Value.absent(),
+          ),
+        );
+      }
+      for (final entry in blockAcks.entries) {
+        final existing = await getBlockByRecordId(entry.key);
+        if (existing == null) continue;
+        final matches = _startsWithBytes(
+          existing.payload,
+          entry.value.pushedNonce,
+        );
+        await (update(
           encryptedBlocks,
-          const EncryptedBlocksCompanion(isDirty: Value(false)),
-          where: (t) =>
-              t.id.equals(entry.key) & t.updatedAt.equals(entry.value.toUtc()),
+        )..where((t) => t.id.equals(entry.key))).write(
+          EncryptedBlocksCompanion(
+            remoteEtag: Value(entry.value.newEtag),
+            isDirty: matches ? const Value(false) : const Value.absent(),
+          ),
         );
       }
     });
   }
 
-  Future<void> markAllDirty() async {
-    await update(encryptedNotes)
-        .write(const EncryptedNotesCompanion(isDirty: Value(true)));
-    await update(encryptedBlocks)
-        .write(const EncryptedBlocksCompanion(isDirty: Value(true)));
+  static bool _startsWithBytes(Uint8List data, Uint8List prefix) {
+    if (prefix.isEmpty || data.length < prefix.length) return false;
+    for (int i = 0; i < prefix.length; i++) {
+      if (data[i] != prefix[i]) return false;
+    }
+    return true;
+  }
+
+  Future<void> markAllDirty({bool clearEtags = false}) async {
+    await update(encryptedNotes).write(
+      EncryptedNotesCompanion(
+        isDirty: const Value(true),
+        orderIsDirty: const Value(true),
+        remoteEtag: clearEtags ? const Value('') : const Value.absent(),
+        orderRemoteEtag: clearEtags ? const Value('') : const Value.absent(),
+      ),
+    );
+    await update(encryptedBlocks).write(
+      EncryptedBlocksCompanion(
+        isDirty: const Value(true),
+        remoteEtag: clearEtags ? const Value('') : const Value.absent(),
+      ),
+    );
     await update(localBlobs)
         .write(const LocalBlobsCompanion(isUploaded: Value(false)));
   }
 
-  Future<void> deleteBlockEntry(String id, {bool tombstone = true}) async {
-    if (tombstone) {
-      final existing = await getBlockById(id);
-      final now = DateTime.now().toUtc();
-      final updatedAt =
-          existing != null &&
-              (existing.updatedAt.isAfter(now) ||
-                  existing.updatedAt.isAtSameMomentAs(now))
-          ? existing.updatedAt.add(const Duration(milliseconds: 1)).toUtc()
-          : now;
-      await (update(encryptedBlocks)..where((t) => t.id.equals(id))).write(
-        EncryptedBlocksCompanion(
-          deleted: const Value(true),
-          updatedAt: Value(updatedAt),
-          isDirty: const Value(true),
-        ),
-      );
-      return;
-    }
-    await (delete(encryptedBlocks)..where((t) => t.id.equals(id))).go();
+  Future<void> markUnackedDirtyForReset(Set<String> ackedIds) async {
+    await transaction(() async {
+      final notes = await getAllNoteEntries();
+      for (final n in notes) {
+        final noteAcked = ackedIds.contains(n.id);
+        final orderAcked = ackedIds.contains(n.orderId);
+        if (!noteAcked || !orderAcked) {
+          await (update(encryptedNotes)..where((t) => t.id.equals(n.id))).write(
+            EncryptedNotesCompanion(
+              isDirty: noteAcked ? const Value.absent() : const Value(true),
+              remoteEtag: noteAcked ? const Value.absent() : const Value(''),
+              orderIsDirty: orderAcked
+                  ? const Value.absent()
+                  : const Value(true),
+              orderRemoteEtag: orderAcked
+                  ? const Value.absent()
+                  : const Value(''),
+            ),
+          );
+        }
+      }
+      final blocks = await getAllBlockEntries();
+      for (final b in blocks) {
+        if (!ackedIds.contains(b.id)) {
+          await (update(
+            encryptedBlocks,
+          )..where((t) => t.id.equals(b.id))).write(
+            const EncryptedBlocksCompanion(
+              isDirty: Value(true),
+              remoteEtag: Value(''),
+            ),
+          );
+        }
+      }
+      await update(localBlobs)
+          .write(const LocalBlobsCompanion(isUploaded: Value(false)));
+    });
   }
 
-  Future<SyncSetting?> getSyncSettings() {
-    return (select(
+  Future<Uint8List?> getSyncSettingsPayload() async {
+    final row = await (select(
       syncSettings,
     )..where((t) => t.id.equals('default'))).getSingleOrNull();
+    return row?.payload;
   }
 
-  Future<void> saveSyncSettings(SyncSettingsCompanion settings) {
-    return into(syncSettings).insertOnConflictUpdate(settings);
+  Future<void> saveSyncSettingsPayload(Uint8List payload) {
+    return into(syncSettings).insertOnConflictUpdate(
+      SyncSettingsCompanion.insert(id: 'default', payload: payload),
+    );
   }
 
   Future<LocalBlob?> getLocalBlob(String id) {
@@ -399,6 +341,12 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> saveLocalBlob(LocalBlobsCompanion blob) {
     return into(localBlobs).insertOnConflictUpdate(blob);
+  }
+
+  Future<void> updateBlobPayload(String id, Uint8List payload) {
+    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
+      LocalBlobsCompanion(payload: Value(payload)),
+    );
   }
 
   Future<List<LocalBlob>> getPendingUploadBlobs() {
@@ -418,22 +366,10 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<List<LocalBlob>> getUnpinnedDownloadedBlobs() {
-    return (select(localBlobs)
-          ..where((t) => t.isDownloaded.equals(true) & t.isPinned.equals(false))
-          ..orderBy([
-            (t) => OrderingTerm(
-              expression: t.lastAccessedAt,
-              mode: OrderingMode.asc,
-              nulls: NullsOrder.first,
-            ),
-          ]))
+    return (select(
+          localBlobs,
+        )..where((t) => t.isDownloaded.equals(true) & t.isPinned.equals(false)))
         .get();
-  }
-
-  Future<void> updateBlobAccessTime(String id, DateTime time) {
-    return (update(localBlobs)..where((t) => t.id.equals(id))).write(
-      LocalBlobsCompanion(lastAccessedAt: Value(time.toUtc())),
-    );
   }
 
   Future<void> setBlobPinned(String id, bool pinned) {

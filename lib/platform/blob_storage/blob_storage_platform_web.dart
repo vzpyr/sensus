@@ -144,14 +144,15 @@ class BlobStorageServiceWeb implements BlobStorageService {
   }
 
   @override
-  Future<int?> getBlobSize(String blobId) async {
+  Future<int?> getBlobSize(String blobId, {required SecretKey key}) async {
     final encrypted = await readEncryptedBlobBytes(blobId);
     if (encrypted == null || encrypted.length < ChunkedBlobHeader.headerSize) {
       return null;
     }
     try {
-      final header = ChunkedBlobHeader.fromBytes(
+      final header = await ChunkedBlobHeader.fromEncryptedBytes(
         encrypted.sublist(0, ChunkedBlobHeader.headerSize),
+        key: key,
       );
       return header.plaintextLength;
     } catch (_) {
