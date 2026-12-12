@@ -10,5 +10,5 @@ An encrypted Flutter-based notes app, inspired by Google Keep
 - Attach files and images, video, and audio with players
 - Organize with labels, search, archive, and trash
 - Lock everything behind a passphrase and biometrics
-- Encrypted sync across devices on your own server
-- Follow your system color and theme (Android/Material You)
+- Sync across devices on your own server with end-to-end encryption
+- Follow your system color and theme (Material You)
