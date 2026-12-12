@@ -1,5 +1,4 @@
 <img src="./assets/banner.png" width="400">
-<br>
 
 An encrypted Flutter-based notes app, inspired by Google Keep
 
