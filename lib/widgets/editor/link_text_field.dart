@@ -1,9 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/sensus_tokens.dart';
 import '../../utils/link_detector.dart';
 import '../common/sensus_snack_bar.dart';
+
+const Map<ShortcutActivator, Intent>
+_arrowShortcuts = <ShortcutActivator, Intent>{
+  SingleActivator(LogicalKeyboardKey.arrowLeft):
+      ExtendSelectionByCharacterIntent(forward: false, collapseSelection: true),
+  SingleActivator(LogicalKeyboardKey.arrowRight):
+      ExtendSelectionByCharacterIntent(forward: true, collapseSelection: true),
+  SingleActivator(
+    LogicalKeyboardKey.arrowUp,
+  ): ExtendSelectionVerticallyToAdjacentLineIntent(
+    forward: false,
+    collapseSelection: true,
+  ),
+  SingleActivator(
+    LogicalKeyboardKey.arrowDown,
+  ): ExtendSelectionVerticallyToAdjacentLineIntent(
+    forward: true,
+    collapseSelection: true,
+  ),
+};
 
 class LinkTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -171,16 +192,19 @@ class _LinkTextFieldState extends State<LinkTextField> {
             ),
           ),
       ],
-      builder: (context, controller, child) => TextField(
-        controller: widget.controller,
-        focusNode: widget.focusNode,
-        maxLines: null,
-        textAlignVertical: TextAlignVertical.top,
-        keyboardType: TextInputType.multiline,
-        decoration: InputDecoration.collapsed(hintText: widget.hintText),
-        onChanged: widget.onChanged,
-        onTap: _handleTap,
-        contentInsertionConfiguration: widget.contentInsertionConfiguration,
+      builder: (context, controller, child) => Shortcuts(
+        shortcuts: _arrowShortcuts,
+        child: TextField(
+          controller: widget.controller,
+          focusNode: widget.focusNode,
+          maxLines: null,
+          textAlignVertical: TextAlignVertical.top,
+          keyboardType: TextInputType.multiline,
+          decoration: InputDecoration.collapsed(hintText: widget.hintText),
+          onChanged: widget.onChanged,
+          onTap: _handleTap,
+          contentInsertionConfiguration: widget.contentInsertionConfiguration,
+        ),
       ),
     );
   }

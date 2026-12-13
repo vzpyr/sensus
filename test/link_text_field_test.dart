@@ -1,9 +1,52 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sensus/controllers/rich_markdown_editing_controller.dart';
 import 'package:sensus/widgets/editor/link_text_field.dart';
 
 void main() {
+  testWidgets('arrow keys move the caret instead of traversing focus', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: 'hello world');
+    final focusNode = FocusNode();
+    addTearDown(controller.dispose);
+    addTearDown(focusNode.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LinkTextField(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    focusNode.requestFocus();
+    await tester.pump();
+    controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(controller.selection.baseOffset, 1);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    expect(controller.selection.baseOffset, 0);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(controller.selection.start, 0);
+    expect(controller.selection.end, 1);
+  });
+
   testWidgets('link text field opens the link menu on tap', (tester) async {
     final controller = TextEditingController(text: 'https://example.com');
     addTearDown(controller.dispose);
