@@ -2,8 +2,6 @@
 
 An encrypted Flutter-based notes app, inspired by Google Keep
 
-[Download the latest release](https://github.com/vzpyr/sensus/releases)
-
 ## Features
 
 - Write notes with rich text, checklists, code, drawings, and tables
