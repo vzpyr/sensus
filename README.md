@@ -10,3 +10,7 @@ An encrypted Flutter-based notes app, inspired by Google Keep
 - Lock everything behind a passphrase and biometrics
 - Sync across devices on your own server with end-to-end encryption
 - Follow your system color and theme (Material You)
+
+## License
+
+[MIT](LICENSE)
